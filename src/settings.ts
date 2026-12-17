@@ -1,0 +1,242 @@
+import { Notice, Platform, PluginSettingTab, type App, type SettingDefinitionItem } from 'obsidian';
+import { startupCssFolder } from './android-helper.ts';
+import { t } from './i18n.ts';
+import {
+	AUTO_LOCK_CHOICES,
+	checkNewPassword,
+	MIN_PASSWORD_LENGTH,
+	parseData,
+	RECOMMENDED_PASSWORD_LENGTH,
+	RELOCK_GRACE_CHOICES,
+	type SaveResult,
+} from './logic.ts';
+import type BitjangPlugin from './main.ts';
+
+export class BitjangSettingTab extends PluginSettingTab {
+	private readonly plugin: BitjangPlugin;
+
+	constructor(app: App, plugin: BitjangPlugin) {
+		super(app, plugin);
+		this.plugin = plugin;
+	}
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		const helper: SettingDefinitionItem[] = this.plugin.helper ? [this.helperSetting()] : [];
+		// The snippet only has an effect where the app shows the last note while it loads.
+		const startupCss: SettingDefinitionItem[] = Platform.isAndroidApp
+			? [{ name: t('startupCss.name'), desc: t('startupCss.tip', { folder: startupCssFolder(this.app) }) }]
+			: [];
+		// Experimental, so only where it can work and only on request.
+		const linuxFingerprint: SettingDefinitionItem[] =
+			Platform.isLinux && Platform.isDesktopApp
+				? [
+						{
+							name: t('settings.linuxFp.name'),
+							desc: t('settings.linuxFp.desc'),
+							render: (setting) => {
+								setting.addToggle((toggle) =>
+									toggle.setValue(this.plugin.linuxFingerprint).onChange((on) => this.plugin.setLinuxFingerprint(on)),
+								);
+							},
+						},
+					]
+				: [];
+		return [
+			{ name: t('settings.status.name'), desc: this.statusText() },
+			...helper,
+			...linuxFingerprint,
+			{
+				name: t('settings.device.name'),
+				desc: t('settings.device.desc'),
+				render: (setting) => {
+					setting.addToggle((toggle) =>
+						toggle.setValue(this.plugin.deviceTimes.enabled).onChange((enabled) => {
+							// Starts from what applies now, so that nothing changes by itself.
+							const { autoLockMinutes, relockGraceSeconds } = this.plugin.times;
+							this.plugin.setDeviceTimes({
+								enabled,
+								autoLockMinutes: enabled ? autoLockMinutes : this.plugin.deviceTimes.autoLockMinutes,
+								relockGraceSeconds: enabled ? relockGraceSeconds : this.plugin.deviceTimes.relockGraceSeconds,
+							});
+							this.update();
+						}),
+					);
+				},
+			},
+			{
+				name: t('settings.autoLock.name'),
+				desc: t('settings.autoLock.desc'),
+				render: (setting) => {
+					setting.addDropdown((dropdown) => {
+						for (const minutes of AUTO_LOCK_CHOICES) {
+							dropdown.addOption(
+								String(minutes),
+								minutes === 0 ? t('settings.autoLock.off') : t('settings.autoLock.minutes', { n: minutes }),
+							);
+						}
+						dropdown.setValue(String(this.plugin.times.autoLockMinutes)).onChange(async (value) => {
+							const { autoLockMinutes } = parseData({ autoLockMinutes: Number(value) });
+							if (this.plugin.deviceTimes.enabled) {
+								this.plugin.setDeviceTimes({ ...this.plugin.deviceTimes, autoLockMinutes });
+								return;
+							}
+							const result = await this.plugin.setAutoLockMinutes(autoLockMinutes).catch((): SaveResult => 'failed');
+							if (result !== 'ok') this.saveFailed(result);
+						});
+					});
+				},
+			},
+			{
+				name: t('settings.relock.name'),
+				desc: t('settings.relock.desc'),
+				render: (setting) => {
+					setting.addDropdown((dropdown) => {
+						for (const seconds of RELOCK_GRACE_CHOICES) {
+							dropdown.addOption(String(seconds), relockLabel(seconds));
+						}
+						dropdown.setValue(String(this.plugin.times.relockGraceSeconds)).onChange(async (value) => {
+							const { relockGraceSeconds } = parseData({ relockGraceSeconds: Number(value) });
+							if (this.plugin.deviceTimes.enabled) {
+								this.plugin.setDeviceTimes({ ...this.plugin.deviceTimes, relockGraceSeconds });
+								return;
+							}
+							const result = await this.plugin.setRelockGraceSeconds(relockGraceSeconds).catch((): SaveResult => 'failed');
+							if (result !== 'ok') this.saveFailed(result);
+						});
+					});
+				},
+			},
+			{
+				name: t('settings.password.name'),
+				desc: t('settings.password.desc'),
+				render: (setting) => {
+					let first: HTMLInputElement | null = null;
+					let second: HTMLInputElement | null = null;
+					const input = (placeholder: string, assign: (el: HTMLInputElement) => void) =>
+						setting.addText((text) => {
+							text.setPlaceholder(placeholder);
+							text.inputEl.type = 'password';
+							text.inputEl.autocomplete = 'new-password';
+							text.inputEl.setAttribute('aria-label', placeholder);
+							assign(text.inputEl);
+						});
+					// The rules are shown before anything is typed or saved.
+					setting.descEl.createDiv({
+						cls: 'bitjang-tip',
+						text: t('settings.password.rules', { min: MIN_PASSWORD_LENGTH, rec: RECOMMENDED_PASSWORD_LENGTH }),
+					});
+					if (Platform.isAndroidApp) {
+						setting.descEl.createDiv({ cls: 'bitjang-hint', text: t('settings.password.androidStorage') });
+					}
+					// Shown while typing, so that the advice comes before the save.
+					const hint = setting.descEl.createDiv({ cls: 'bitjang-hint', attr: { role: 'status' } });
+					input(t('settings.password.new'), (el) => {
+						first = el;
+						el.addEventListener('input', () => hint.setText(isShort(el.value) ? shortWarning() : ''));
+					});
+					input(t('settings.password.confirm'), (el) => (second = el));
+					setting.addButton((button) =>
+						button.setButtonText(t('settings.save')).onClick(async () => {
+							if (!first || !second) return;
+							button.setDisabled(true);
+							try {
+								await this.save(first, second);
+							} finally {
+								button.setDisabled(false);
+							}
+						}),
+					);
+				},
+			},
+			...startupCss,
+		];
+	}
+
+	private statusText(): string {
+		const text = t(
+			this.plugin.data.passwordUnreadable
+				? 'settings.status.unreadable'
+				: this.plugin.lockOn
+					? 'settings.status.on'
+					: 'settings.status.off',
+		);
+		return this.plugin.dataIsNewer ? `${text} ${t('settings.status.newer')}` : text;
+	}
+
+	private helperSetting(): SettingDefinitionItem {
+		return {
+			name: t('settings.fingerprint.name'),
+			desc: t('settings.fingerprint.desc'),
+			render: (setting) => {
+				const helper = this.plugin.helper;
+				if (!helper) return;
+				const enabled = helper.enabled;
+				setting.addButton((button) =>
+					button.setButtonText(enabled ? t('settings.turnOff') : t('settings.connect')).onClick(() => {
+						if (enabled) {
+							helper.roundTrip.cancel();
+							helper.save(null);
+							this.plugin.setHelperNative();
+							new Notice(t('notice.fingerprintOff'));
+							this.update();
+						} else if (this.plugin.data.password === null) {
+							new Notice(t('notice.setPasswordFirst'));
+						} else {
+							helper.openSetup(() => {
+								this.plugin.setHelperNative();
+								this.update();
+							});
+						}
+					}),
+				);
+			},
+		};
+	}
+
+	private saveFailed(result: SaveResult): void {
+		new Notice(t(result === 'newer' ? 'notice.dataNewer' : 'notice.saveFailed'));
+		// The status line may be out of date now.
+		this.update();
+	}
+
+	// The old password is not asked for: an unlocked session can disable the plugin anyway.
+	private async save(first: HTMLInputElement, second: HTMLInputElement): Promise<void> {
+		const check = checkNewPassword(first.value, second.value);
+		if (check !== 'ok') {
+			new Notice(
+				{
+					'not-ascii': t('password.notAscii'),
+					'too-short': t('password.tooShort', { min: MIN_PASSWORD_LENGTH }),
+					mismatch: t('password.mismatch'),
+				}[check],
+			);
+			return;
+		}
+		const short = isShort(first.value);
+		const result = await this.plugin.setPassword(first.value).catch((): SaveResult => 'failed');
+		if (result !== 'ok') {
+			this.saveFailed(result);
+			return;
+		}
+		first.value = '';
+		second.value = '';
+		new Notice(t('notice.saved'));
+		// Not refused: a short password still locks. The user is told how to do better.
+		if (short) new Notice(shortWarning());
+		this.update();
+	}
+}
+
+function relockLabel(seconds: number): string {
+	if (seconds === 0) return t('settings.relock.now');
+	return seconds < 60 ? t('settings.relock.seconds', { n: seconds }) : t('settings.autoLock.minutes', { n: seconds / 60 });
+}
+
+/** Long enough to be accepted, but shorter than what is advised. */
+function isShort(password: string): boolean {
+	return password.length >= MIN_PASSWORD_LENGTH && password.length < RECOMMENDED_PASSWORD_LENGTH;
+}
+
+function shortWarning(): string {
+	return t('settings.password.short', { n: RECOMMENDED_PASSWORD_LENGTH });
+}

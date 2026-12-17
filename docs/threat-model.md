@@ -1,0 +1,77 @@
+# Threat model / 위협 모델
+
+Source of truth for the claims in `README.md` and `SECURITY.md`. Every row is backed by code or a recorded test (see "Evidence"). Keep this file and the README tables in sync.
+
+## English
+
+### What Bitjang is
+
+A screen lock for the whole Obsidian window of one vault. It is not encryption. Notes stay plain files in the vault folder.
+
+### Assumptions
+
+- The attacker has no more than the access listed in the first column.
+- Obsidian itself, the operating system, and the Android Keystore work as documented.
+- The user keeps the plugin enabled and does not run Obsidian in Restricted mode.
+
+### Attackers
+
+| Attacker | Stopped? | Evidence and notes |
+|---|---|---|
+| Person at a locked screen (keyboard, mouse, touch) | Yes | Cover over every window, rest of the UI inert, shortcuts captured (`src/lock-screen.ts`). The container test suite (`test/container`) checks this. |
+| Person reading files with another program, or copying the vault or disk | **No** | No encryption. Biggest source of misunderstanding; kept first in the README table. |
+| Anyone who can disable the plugin: Restricted mode, deleting the plugin folder, developer tools | No | Documented in the README. |
+| Another running plugin while unlocked, `obsidian://` links, CLI, widgets, Local REST API | No | These do not go through the lock screen. |
+| The moment before the plugin loads | Partly | Desktop: start-up snapshot blanked by `styles.css`, depends on undocumented behavior. Phone: only with `bitjang-mobile-startup.css` turned on. Measured by the author; confirmed on Mac, Windows, Android. |
+| Android recent-apps preview while unlocked | No | Reproduced on an emulator. The OS controls the preview. |
+| Whoever holds the Sync account or `data.json` | Hash exposed | The password hash can be attacked offline. Minimum length is 4 printable ASCII characters, so short passwords are weak against this. |
+| Whoever can change the password on any device | No | The old password is not asked for (`src/settings.ts`); the change reaches every synced device. |
+| Guessing the password at the lock screen | No limit | No delay or lockout exists today (no attempt counter in `src`). Verification is PBKDF2-SHA256, 600,000 iterations, one at a time. |
+| Another Android app that handles `bitjang-helper://` links | Partly | The key is pasted by hand, not delivered by link. The 6-digit check code is about 20 bits and does not stop a deliberate attack. What protects pairing is the test signature, which only the real private key can produce. An app chooser during pairing means another app handles the link; the README says to stop. The plugin cannot prove the helper app is genuine. |
+| Lost phone with the helper app | Not handled | The key lives only on that phone, and the plugin cannot revoke it remotely. Rely on the phone's screen lock and remote wipe, and change the password. |
+| A `password` entry in `data.json` that cannot be read (damaged, or a format of a newer version) | Stays locked | The lock stays on, no password opens it, and only Touch ID, Windows Hello, or the helper fingerprint can, where set up. The lock screen shows the recovery steps (restore or delete `data.json`, update the plugin, device authentication). The entry is never rewritten and a newer file is never overwritten. An absent or `null` password in a file of the current layout still means "no password set". A file of a newer layout version (`v` above 1) with no password this version can read is treated the same way as an unreadable one, because the newer version may keep the password under another key. |
+| `data.json` that is empty or not valid JSON, or password checking or the cover not working | Fails open (known limitation) | By design, a lock that cannot be opened is worse (for example on Android with the vault in the app's private storage). The plugin does not lock and shows a notice. With invalid JSON there is no way to tell whether a password was set. Not changed for now, a documented limitation (the author's decision). Whoever can edit the vault files can also delete `data.json` (same effect), so this is no new gap for that attacker; the real exposure is accidental: a file cut off by Sync or by a crash while writing, seen at start-up, opens the vault once. A save never overwrites such a file while a lock is on, except to set a new password. |
+| Linux fingerprint (`fprintd-verify`, experimental, off by default) | Not tested on hardware | Runs a fixed absolute path (never `PATH`; files others can write are refused), no shell, no arguments, an environment of only `LC_ALL=C` and `LANG=C` (nothing inherited, so `DBUS_SYSTEM_BUS_ADDRESS` and `HOME` cannot redirect it), 30 s timeout. Success needs exit code 0 and a last line of exactly `Verify result: verify-match (done)`. Sensor quality differs by device. Any failure falls back to the password. Only tested with a stand-in program. A fingerprint is a weaker method than the password. |
+
+### Password record
+
+`data.json` holds `pbkdf2-sha256$600000$<salt>$<hash>` in a single string, so a Sync merge cannot split salt and hash. The password is never stored. Android helper key: an EC P-256 signing key (SHA256withECDSA) in the Android Keystore, signs only after a strong-biometric prompt, invalidated when a fingerprint is added (`setInvalidatedByBiometricEnrollment`).
+
+### Out of scope for this project
+
+Encrypting notes, protecting against a compromised operating system, protecting against malware with the user's privileges, and protecting Sync accounts.
+
+### Evidence
+
+- Code: `src/` (the `lock-screen.ts`, `logic.ts`, `main.ts`, `settings.ts`, `platform/internals.ts`, `android-helper.ts`, `helper-auth.ts`).
+- Tests: `test/` unit tests and `test/container/` Linux container run.
+- Real-device checks (Mac, Windows, Android) were done by the author; the Android pairing flow was security-reviewed (see SECURITY.md for reporting).
+
+## 한국어
+
+### Bitjang이 무엇인가
+
+보관함 하나의 Obsidian 창 전체를 덮는 화면 잠금입니다. 암호화가 아닙니다. 노트는 보관함 폴더 안의 일반 파일로 남습니다.
+
+### 공격자별 표
+
+| 공격자 | 막는가 | 근거와 메모 |
+|---|---|---|
+| 잠긴 화면 앞의 사람(키보드·마우스·터치) | 예 | 모든 창을 덮고 나머지 화면은 비활성, 단축키 가로챔(`src/lock-screen.ts`). 컨테이너 자동 시험(`test/container`)이 이 동작을 확인합니다. |
+| 다른 프로그램으로 파일을 읽거나 보관함·디스크를 복사하는 사람 | **아니오** | 암호화가 없습니다. 가장 큰 오해 지점이라 README 표 맨 위에 둡니다. |
+| 플러그인을 끌 수 있는 사람(제한 모드, 폴더 삭제, 개발자 도구) | 아니오 | README에 적혀 있습니다. |
+| 잠금이 풀린 상태의 다른 플러그인, `obsidian://`, CLI, 위젯, Local REST API | 아니오 | 잠금 화면을 거치지 않습니다. |
+| 플러그인 로드 전 순간 | 일부 | 컴퓨터: `styles.css`가 시작 스냅샷을 비움(비공개 동작에 의존). 휴대폰: `bitjang-mobile-startup.css`를 켠 경우만. 작성자가 측정했고 Mac·Windows·Android 실기에서 확인했습니다. |
+| 잠금이 풀린 상태의 Android 최근 앱 미리보기 | 아니오 | 에뮬레이터에서 재현. 미리보기는 OS가 정합니다. |
+| Sync 계정이나 `data.json`을 가진 사람 | 해시 노출 | 비밀번호 해시를 오프라인으로 공격할 수 있습니다. 최소 4자 ASCII이므로 짧은 비밀번호는 약합니다. |
+| 어느 기기에서든 비밀번호를 바꿀 수 있는 사람 | 아니오 | 이전 비밀번호를 묻지 않고(`src/settings.ts`) 바뀐 값이 모든 동기화 기기로 퍼집니다. |
+| 잠금 화면에서 비밀번호 추측 | 제한 없음 | 현재 지연·잠김이 없습니다(`src`에 시도 횟수 카운터 없음). 검증은 PBKDF2-SHA256 600,000회, 한 번에 하나. |
+| `bitjang-helper://` 링크를 처리하는 다른 Android 앱 | 일부 | 키는 링크가 아니라 직접 붙여넣습니다. 6자리 확인 코드는 약 20비트라 의도적 공격을 막지 못합니다. 연결을 지키는 것은 진짜 개인키만 만들 수 있는 시험 서명입니다. 연결 중 앱 선택창이 뜨면 다른 앱이 링크를 처리한다는 뜻이며 README는 중단하라고 안내합니다. 도우미 앱이 진짜인지 플러그인이 증명할 수는 없습니다. |
+| 도우미 앱이 있는 휴대폰 분실 | 다루지 않음 | 키는 그 폰에만 있고 플러그인이 원격으로 폐기할 수 없습니다. 폰의 화면 잠금과 원격 초기화에 의존하고 비밀번호를 바꾸세요. |
+| `data.json`의 읽을 수 없는 `password` 항목(손상 또는 더 새 버전의 형식) | 잠금 유지 | 잠금을 유지하고 어떤 비밀번호도 열지 못하며, 설정된 Touch ID, Windows Hello, 도우미 지문만 엽니다. 잠금 화면이 복구 방법(`data.json` 복원·삭제, 플러그인 업데이트, 기기 인증)을 보여 줍니다. 그 항목은 고쳐 쓰지 않고 더 새 파일은 덮어쓰지 않습니다. 현재 형식의 파일에서 항목이 없거나 `null`이면 여전히 "비밀번호 없음"입니다. 더 새 형식(`v`가 1보다 큼)의 파일에 이 버전이 읽을 수 있는 비밀번호가 없으면 읽을 수 없는 항목과 같게 다룹니다. 더 새 버전이 비밀번호를 다른 키에 둘 수 있기 때문입니다. |
+| 비어 있거나 JSON으로 읽히지 않는 `data.json`, 또는 비밀번호 확인·덮개가 동작하지 않음 | 잠그지 않음(알려진 한계) | 열 수 없는 잠금이 더 나쁘다는 설계 때문입니다(예: 보관함이 Android 앱 전용 저장소에 있을 때). 알림만 띄웁니다. JSON이 깨졌으면 비밀번호가 있었는지 알 수 없습니다. 지금은 바꾸지 않는 문서화된 한계입니다(작성자 판단). 보관함 파일을 고칠 수 있는 사람은 `data.json`을 지워도 같은 결과이므로 그에게는 새 틈이 아닙니다. 실제 노출은 우발적인 경우입니다. Sync나 쓰는 도중의 강제 종료로 잘린 파일이 있는 채 시작하면 보관함이 한 번 열립니다. 잠금이 켜져 있으면 저장은 그런 파일을 덮어쓰지 않으며, 새 비밀번호를 정할 때만 예외입니다. |
+| Linux 지문(`fprintd-verify`, 실험적, 기본 꺼짐) | 기기에서 시험 안 함 | 고정 절대 경로(`PATH` 안 씀, 다른 사용자가 쓸 수 있는 파일은 거부), 셸 없음, 인자 없음, 환경 변수는 `LC_ALL=C`와 `LANG=C`뿐(물려받는 것이 없어 `DBUS_SYSTEM_BUS_ADDRESS`·`HOME`으로 돌려 놓을 수 없음), 30초 제한으로 실행합니다. 성공은 종료 코드 0이고 마지막 줄이 정확히 `Verify result: verify-match (done)`일 때뿐입니다. 센서 품질은 기기마다 다릅니다. 실패하면 비밀번호로 돌아갑니다. 대역 프로그램으로만 시험했습니다. 지문은 비밀번호보다 약한 수단입니다. |
+
+### 프로젝트 범위 밖
+
+노트 암호화, 침해된 운영체제에 대한 방어, 사용자 권한으로 도는 악성코드에 대한 방어, Sync 계정 보호.

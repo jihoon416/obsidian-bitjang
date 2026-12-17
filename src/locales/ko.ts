@@ -1,0 +1,139 @@
+// 한국어. 키는 en.ts와 같아야 한다(컴파일러가 확인한다). 문구는 이전 버전을 따른다.
+import type { Messages } from './en.ts';
+
+export const ko: Messages = {
+	'cmd.lockNow': '지금 잠그기',
+	'ribbon.lockNow': '지금 잠그기',
+
+	'lock.checking': '확인 중…',
+	'lock.title': '잠겨 있습니다',
+	'lock.passwordLabel': '비밀번호',
+	'lock.unlock': '잠금 해제',
+	'lock.forgotSummary': '비밀번호를 잊었다면',
+	'lock.forgot.device':
+		'Touch ID, Windows Hello, 지문으로 열 수 있다면 그것으로 연 뒤 플러그인 설정에서 새 예비 비밀번호를 정하세요.',
+	'lock.forgot.otherDevice': '잠금이 풀린 다른 기기에서 새로 정해도 됩니다. 동기화되면 이 기기에도 적용됩니다.',
+	'lock.forgot.folder': '컴퓨터에서는 Obsidian을 완전히 종료한 뒤 플러그인 폴더({path})를 삭제하세요.',
+	'lock.forgot.warning': '주의: 이 폴더나 data.json을 지우면 동기화되는 모든 기기의 잠금도 풀립니다.',
+	'lock.unreadable.title': '저장된 비밀번호를 읽을 수 없어 잠금을 유지합니다.',
+	'lock.unreadable.why':
+		'플러그인 데이터(data.json)가 손상되었거나 더 새 버전의 빗장이 쓴 것입니다. 비교할 비밀번호가 없습니다.',
+	'lock.unreadable.intro': '다시 들어가는 방법:',
+	'lock.unreadable.device':
+		'이 기기에 Touch ID, Windows Hello, 지문이 설정되어 있다면 그것으로 연 뒤 플러그인 설정에서 새 예비 비밀번호를 정하세요.',
+	'lock.unreadable.update': '이 기기의 빗장을 최신 버전으로 업데이트하세요.',
+	'lock.unreadable.file':
+		'Obsidian을 완전히 종료한 뒤 플러그인 폴더({path})의 data.json을 정상 사본으로 되돌리거나 삭제하세요. 삭제하면 동기화되는 모든 기기의 잠금이 풀립니다.',
+	'lock.unreadable.android':
+		'Android에서 보관함이 Obsidian 앱 전용 저장소에 있으면 이 파일들을 고칠 수 없으므로 지문만이 유일한 길입니다.',
+	'lock.nativeDenied': '인증이 완료되지 않았습니다. 다시 시도하거나 비밀번호를 사용하세요.',
+	'lock.nativeUnavailable': '이 기기에서는 사용할 수 없습니다. 비밀번호를 입력하세요.',
+	'lock.checkFailed': '확인 중 오류가 났습니다. 다시 시도하세요.',
+	'lock.wrongPassword': '비밀번호가 맞지 않습니다.',
+	'lock.hidePassword': '비밀번호 숨기기',
+	'lock.usePassword': '비밀번호 사용',
+
+	'native.touchIdReason': '보관함 잠금 해제',
+	'native.helloReason': 'Obsidian 잠금 해제',
+	'native.touchIdButton': 'Touch ID 또는 Mac 암호로 해제',
+	'native.helloButton': 'Windows Hello로 해제',
+	'native.fprintdButton': '지문으로 해제',
+	'native.fprintdWaiting': '지문 센서에 손가락을 대세요…',
+	'native.fprintdDenied': '지문이 맞지 않거나 시간이 지났습니다. 다시 시도하거나 비밀번호를 사용하세요.',
+	'native.fprintdUnavailable':
+		'이 기기에서는 지문 확인(fprintd)을 쓸 수 없거나 등록된 지문이 없습니다. 비밀번호를 입력하세요.',
+
+	'notice.setPasswordFirst': 'Bitjang: 예비 비밀번호를 먼저 정하세요.',
+	'notice.failedOpen': 'Bitjang: 오류로 잠금을 해제했습니다.',
+	'notice.noPasswordYet': 'Bitjang: 설정에서 예비 비밀번호를 정하면 잠금이 켜집니다.',
+	'notice.dataNewer':
+		'Bitjang: data.json을 더 새 버전의 플러그인이 썼습니다. 플러그인을 업데이트하세요. 그때까지 바꾼 내용을 저장할 수 없습니다.',
+	'notice.passwordUnreadable':
+		'Bitjang: 저장된 비밀번호를 읽을 수 없어 잠금을 유지합니다. 잠금 화면의 안내를 따르세요.',
+	'notice.saveFailed': '저장하지 못했습니다. 다시 시도하세요.',
+	'notice.saved': '저장했습니다. 다음에 열 때부터 잠깁니다.',
+	'notice.fingerprintOff': 'Bitjang: 지문으로 열기를 껐습니다. 도우미 앱은 직접 지울 수 있습니다.',
+	'notice.fingerprintOn': 'Bitjang: 이 휴대폰에서 지문으로 열기를 켰습니다.',
+
+	'settings.status.name': '잠금 상태',
+	'settings.status.on': '켜짐. Obsidian을 열 때 인증을 요구합니다.',
+	'settings.status.off': '꺼짐. 아래에서 예비 비밀번호를 정하면 켜집니다.',
+	'settings.status.newer': '설정을 바꿀 수 없습니다. data.json을 더 새 버전의 빗장이 썼습니다. 플러그인을 업데이트하세요.',
+	'settings.status.unreadable':
+		'켜짐. 하지만 저장된 비밀번호를 읽을 수 없습니다(손상되었거나 더 새 버전이 썼습니다). 아래에서 새 예비 비밀번호를 정하거나 플러그인을 업데이트하세요.',
+	'settings.autoLock.name': '자동 잠금',
+	'settings.autoLock.desc':
+		'Obsidian에 입력이 없는 시간이 지나면 잠급니다. 이 기기만 다른 값을 쓰도록 위 스위치를 켜지 않으면 모든 기기에서 같이 씁니다(동기화).',
+	'settings.autoLock.off': '끔',
+	'settings.autoLock.minutes': '{n}분',
+	'settings.relock.name': '앱을 떠났다 돌아오면 다시 잠금 (휴대폰·태블릿)',
+	'settings.relock.desc':
+		'휴대폰이나 태블릿에서 Obsidian을 이 시간 넘게 떠났다 돌아오면 다시 잠급니다. 컴퓨터에서는 아무 영향이 없습니다. 이 기기만 다른 값을 쓰도록 위 스위치를 켜지 않으면 모든 기기에서 같이 씁니다(동기화). 지문 도우미 앱을 연결하는 동안에는 적용되지 않습니다.',
+	'settings.relock.now': '즉시',
+	'settings.relock.seconds': '{n}초',
+	'settings.device.name': '이 기기에서만 다른 값 사용',
+	'settings.device.desc':
+		'자동 잠금과 다시 잠금 시간은 기본적으로 모든 기기에 동기화됩니다(data.json에 저장). 이 스위치를 켜면 이 기기에서만 따로 정한 값을 씁니다. 이 스위치와 아래 값은 이 기기에만 저장되고 동기화되지 않습니다. 비밀번호는 항상 공유됩니다.',
+	'settings.linuxFp.name': '실험적: Linux 지문',
+	'settings.linuxFp.desc':
+		'시스템 고정 폴더(/usr/bin 등)의 fprintd-verify 프로그램을 실행해 지문을 확인합니다. 지문은 비밀번호보다 약한 수단입니다. 실제 기기에서 시험되지 않아 이 기기에서 작동하지 않을 수 있으며, Flatpak 등 샌드박스 안에서는 쓸 수 없습니다. 기본은 꺼짐이고 비밀번호는 항상 쓸 수 있습니다. 이 스위치는 이 기기에서만 적용되며 동기화되지 않습니다.',
+	'settings.password.name': '예비 비밀번호',
+	'settings.password.desc':
+		'Touch ID, Windows Hello, 지문(Android)을 쓸 수 없을 때 씁니다. 정해야 잠금이 켜지며 모든 기기에서 같이 씁니다. 파일은 암호화되지 않습니다.',
+	'settings.password.new': '새 예비 비밀번호',
+	'settings.password.confirm': '새 예비 비밀번호 확인',
+	'settings.password.rules':
+		'{min}자 이상({rec}자 이상이 더 안전)이며 영문, 숫자, 기호(ASCII)만 쓸 수 있습니다. 동기화하는 모든 기기에서 같은 비밀번호를 입력할 수 있어야 하기 때문입니다.',
+	'settings.password.androidStorage':
+		'Android: 이 보관함이 Obsidian 앱 전용 저장소에 있으면 플러그인 폴더를 지워도 잊은 비밀번호를 초기화할 수 없고, 앱 데이터를 지우면 동기화하지 않은 노트가 사라집니다. 비밀번호를 잘 보관하고 먼저 동기화를 설정하세요.',
+	'settings.password.short': '짧은 비밀번호입니다. {n}자 이상이 더 안전합니다.',
+	'settings.save': '저장',
+	'settings.fingerprint.name': '지문으로 열기 (이 휴대폰)',
+	'settings.fingerprint.desc': '지문 도우미 앱이 지문을 확인합니다. 휴대폰마다 따로 연결하며 동기화되지 않습니다.',
+	'settings.connect': '연결',
+	'settings.turnOff': '끄기',
+	'startupCss.name': '시작할 때 노트 가리기',
+	'startupCss.tip':
+		'Obsidian이 시작되는 동안 마지막 노트가 잠깐 보이지 않게 하려면, README의 CSS 스니펫을 {folder}에 bitjang-mobile-startup.css로 저장하고 설정 → 모양 → CSS 스니펫에서 켜세요.',
+
+	'password.notAscii': '영문, 숫자, 기호(ASCII)만 쓸 수 있습니다. 다른 문자는 기기에 따라 입력할 수 없을 수 있습니다.',
+	'password.tooShort': '{min}자 이상 입력하세요.',
+	'password.mismatch': '두 값이 다릅니다.',
+
+	'helper.button': '지문으로 열기',
+	'helper.waiting': '지문 확인을 기다리는 중…',
+	'helper.unfinished': '지문 확인이 끝나지 않았습니다. 다시 누르거나 비밀번호를 입력하세요.',
+	'helper.notOpened': '지문 도우미 앱이 열리지 않았습니다. 설치를 확인하거나 비밀번호를 입력하세요.',
+	'helper.notOpenedShort': '지문 도우미 앱이 열리지 않았습니다. 설치를 확인하세요.',
+	'helper.retryPair': '지문 확인이 끝나지 않았습니다. "같습니다"를 눌러 다시 시도하세요.',
+	'helper.err.cancel': '지문 확인을 취소했습니다. 다시 누르거나 비밀번호를 입력하세요.',
+	'helper.err.lockout': '지문을 여러 번 틀려 잠시 쓸 수 없습니다. 비밀번호를 입력하세요.',
+	'helper.err.none_enrolled': '휴대폰에 등록된 지문이 없습니다. 비밀번호를 입력하세요.',
+	'helper.err.no_key':
+		'지문 도우미 앱에 키가 없습니다. 앱을 열어 키를 만들고, 비밀번호로 연 뒤 설정에서 지문을 끄고 다시 연결하세요.',
+	'helper.err.key_invalidated':
+		'지문이 새로 등록되어 키를 더 쓸 수 없습니다. 지문 도우미 앱을 열어 새 키를 만들고, 비밀번호로 연 뒤 설정에서 지문을 끄고 다시 연결하세요.',
+	'helper.err.version': '지문 도우미 앱과 플러그인의 버전이 맞지 않습니다. 둘 다 새 버전으로 바꾸고 비밀번호를 입력하세요.',
+	'helper.err.unsupported': '지문 도우미 앱이 서명하지 못했습니다. 비밀번호를 입력하세요.',
+	'helper.err.bad_answer': '지문 도우미 앱의 서명이 맞지 않습니다. 비밀번호로 연 뒤 설정에서 지문을 끄고 다시 연결하세요.',
+	'helper.modal.title': '지문으로 열기 연결',
+	'helper.modal.intro':
+		'지문 도우미 앱은 따로 설치하는 Android 앱으로, 지문을 확인하고 서명해 알려 줍니다. 플러그인은 앱을 내려받거나 설치하지 않으므로 먼저 앱을 설치하세요.',
+	'helper.modal.installFrom': '도우미 앱을 받을 곳:',
+	'helper.modal.installReadme': 'README에 도우미 앱을 받는 곳이 적혀 있습니다.',
+	'helper.modal.step1': '휴대폰 설정에 지문을 등록하고 지문 도우미 앱을 설치합니다.',
+	'helper.modal.step2': '홈 화면에서 지문 도우미 앱을 직접 열어 키를 만들고 "공개키 복사"를 누릅니다.',
+	'helper.modal.step3': '여기에 붙여넣고, 앱에 나온 6자리 확인 코드와 같은지 봅니다.',
+	'helper.modal.step4': '"같습니다"를 누르고 지문을 한 번 대면 끝납니다.',
+	'helper.modal.chooser':
+		'연결하거나 시험하는 중에 앱을 고르라는 선택창이 뜨면 중단하고, bitjang-helper 링크를 처리하는 다른 앱을 지우세요.',
+	'helper.modal.lockoutWarning': '지문을 여러 번 틀리면 휴대폰 자체가 잠길 수 있습니다.',
+	'helper.modal.keyLabel': '공개키',
+	'helper.modal.keyPlaceholder': '공개키 붙여넣기',
+	'helper.modal.showCode': '확인 코드 보기',
+	'helper.modal.notAKey': '공개키가 아닙니다. 도우미 앱에서 다시 복사해 붙여넣으세요.',
+	'helper.modal.codeQuestion': '확인 코드 {code} — 도우미 앱 화면의 코드와 같습니까?',
+	'helper.modal.same': '같습니다',
+	'helper.modal.different': '다릅니다',
+	'helper.modal.notPaired': '연결하지 않았습니다. 도우미 앱에서 공개키를 다시 복사하세요.',
+};

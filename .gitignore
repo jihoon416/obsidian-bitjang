@@ -1,0 +1,14 @@
+node_modules/
+main.js
+e2e-build/
+data.json
+*.log
+.DS_Store
+*.apk
+*.p12
+*.jks
+*.keystore
+*.pem
+secrets/
+android/build/
+results*/

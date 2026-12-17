@@ -1,0 +1,449 @@
+import { Platform, Scope, type App } from 'obsidian';
+import { t } from './i18n.ts';
+import type { NativeAuth } from './native-auth.ts';
+import { watchPopupInput, wrapWindowOpen } from './platform/internals.ts';
+import { guardTitle } from './title-guard.ts';
+
+const LOCKED_TITLE = 'Obsidian';
+
+// Set from JS because styles.css is loaded only after `onload` has finished.
+const ESSENTIAL_STYLES: Record<string, string> = {
+	position: 'fixed',
+	top: '0',
+	right: '0',
+	bottom: '0',
+	left: '0',
+	'z-index': '2147483647',
+	// The theme colour lies on top of a solid one (set in `createOverlay`): a theme
+	// that makes the variable transparent or invalid cannot open a view of the app.
+	'background-image': 'linear-gradient(var(--background-primary), var(--background-primary))',
+	display: 'flex',
+	visibility: 'visible',
+	opacity: '1',
+};
+
+export interface LockScreenDeps {
+	app: App;
+	verify(password: string): Promise<boolean>;
+	/** Documents of every open workspace window. */
+	documents(): Iterable<Document>;
+	/** Called after the right password was entered. */
+	passwordAccepted(): void;
+	/** The screen was unlocked, in whatever way. */
+	unlocked(): void;
+	/** A covered window got the focus. */
+	windowFocused(win: Window): void;
+	/** Vault-relative folder of this plugin, shown in the help for a lost password. */
+	pluginFolder(): string;
+	/** The saved password cannot be read: no password can open the screen. */
+	passwordUnreadable(): boolean;
+}
+
+interface Cover {
+	panel: HTMLElement;
+	form: HTMLFormElement;
+	password: HTMLInputElement;
+	submit: HTMLButtonElement;
+	/** Both null where the device has no authentication of its own. */
+	nativeButton: HTMLButtonElement | null;
+	passwordToggle: HTMLButtonElement | null;
+	status: HTMLElement;
+	/** The usual help for a forgotten password. */
+	help: HTMLElement;
+	/** Shown instead of the password form while the saved password cannot be read. */
+	recovery: HTMLElement;
+	disposers: (() => void)[];
+}
+
+// `doc.createElement` instead of Obsidian's helpers: a window that has just been
+// opened does not have them yet.
+function add<K extends keyof HTMLElementTagNameMap>(
+	parent: HTMLElement,
+	tag: K,
+	attributes: Record<string, string> = {},
+	text = '',
+): HTMLElementTagNameMap[K] {
+	const element = parent.ownerDocument.createElement(tag);
+	for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+	element.textContent = text;
+	parent.appendChild(element);
+	return element;
+}
+
+function createOverlay(doc: Document, cls: string): HTMLElement {
+	const element = doc.createElement('div');
+	element.className = cls;
+	const solid = doc.body.classList.contains('theme-light') ? '#ffffff' : '#1e1e1e';
+	element.style.setProperty('background-color', solid, 'important');
+	for (const [name, value] of Object.entries(ESSENTIAL_STYLES)) element.style.setProperty(name, value, 'important');
+	return element;
+}
+
+export class LockScreen {
+	private readonly deps: LockScreenDeps;
+	private readonly covers = new Map<Document, Cover>();
+	private readonly shades: HTMLElement[] = [];
+	private isLocked = false;
+	/** Changes on every lock, so that a late result of an earlier lock is ignored. */
+	private epoch = 0;
+	private verifying = false;
+	private nativeBusy = false;
+	/** Only matters next to a device button: without one the password form is always shown. */
+	private passwordOpen = false;
+	private message = '';
+	/** Styles the message as an error, not only by colour. */
+	private messageIsError = false;
+	private native: NativeAuth | null = null;
+	private stopWatching: (() => void)[] = [];
+
+	constructor(deps: LockScreenDeps) {
+		this.deps = deps;
+	}
+
+	private get mainDocument(): Document {
+		return this.deps.app.workspace.containerEl.doc;
+	}
+
+	get locked(): boolean {
+		return this.isLocked;
+	}
+
+	/** The cover goes up before native authentication is detected; this makes it the primary way in. */
+	setNative(native: NativeAuth | null): void {
+		this.native = native;
+		for (const [doc, cover] of this.covers) {
+			this.addNativeButton(doc, cover);
+		}
+		this.render();
+		for (const cover of this.covers.values()) cover.nativeButton?.focus();
+	}
+
+	/** Synchronous and idempotent. Throws if the main window cannot be covered. */
+	lock(): void {
+		if (this.isLocked) return;
+		this.isLocked = true;
+		this.epoch++;
+		this.verifying = false;
+		this.nativeBusy = false;
+		this.passwordOpen = false;
+		this.setMessage('');
+		this.cover(this.mainDocument);
+		for (const doc of this.deps.documents()) this.tryCover(doc);
+		this.stopWatching = [
+			wrapWindowOpen((win) => this.tryCover(win.document)),
+			watchPopupInput((doc, event) => {
+				if (doc === this.mainDocument || this.covers.has(doc)) return;
+				this.tryCover(doc);
+				event.preventDefault();
+				event.stopPropagation();
+			}),
+		];
+	}
+
+	/** Like `cover`, for secondary windows: a failure there must not open the main one. */
+	tryCover(doc: Document): void {
+		try {
+			this.cover(doc);
+		} catch (error) {
+			console.error('Bitjang: could not cover a window', error);
+		}
+	}
+
+	/** No-op when unlocked or already covered. */
+	cover(doc: Document): void {
+		if (!this.isLocked || this.covers.has(doc)) return;
+		const win = doc.defaultView;
+		const body = doc.body;
+		const root = createOverlay(doc, 'bitjang');
+		// A fullscreen element is drawn above any z-index.
+		if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => undefined);
+
+		const panel = add(root, 'div', {
+			class: 'bitjang-panel',
+			role: 'dialog',
+			'aria-modal': 'true',
+			'aria-labelledby': 'bitjang-title',
+		});
+		add(panel, 'h2', { id: 'bitjang-title' }, t('lock.title'));
+		const form = add(panel, 'form');
+		// Lets password managers offer autofill.
+		add(form, 'input', {
+			type: 'text',
+			name: 'username',
+			autocomplete: 'username',
+			value: this.deps.app.vault.getName(),
+			readonly: '',
+			tabindex: '-1',
+			'aria-hidden': 'true',
+			class: 'bitjang-username',
+		});
+		const password = add(form, 'input', {
+			type: 'password',
+			name: 'password',
+			autocomplete: 'current-password',
+			placeholder: t('lock.passwordLabel'),
+			'aria-label': t('lock.passwordLabel'),
+		});
+		const submit = add(form, 'button', { type: 'submit', class: 'mod-cta' }, t('lock.unlock'));
+		const status = add(panel, 'p', { class: 'bitjang-status', role: 'status' });
+		const help = add(panel, 'details');
+		add(help, 'summary', {}, t('lock.forgotSummary'));
+		add(help, 'p', {}, t('lock.forgot.device'));
+		add(help, 'p', {}, t('lock.forgot.otherDevice'));
+		add(help, 'p', {}, t('lock.forgot.folder', { path: this.deps.pluginFolder() }));
+		add(help, 'p', {}, t('lock.forgot.warning'));
+		const recovery = add(panel, 'div', { class: 'bitjang-recovery', role: 'alert', tabindex: '-1' });
+		recovery.hidden = true;
+		add(recovery, 'p', { class: 'bitjang-recovery-title' }, t('lock.unreadable.title'));
+		add(recovery, 'p', {}, t('lock.unreadable.why'));
+		add(recovery, 'p', {}, t('lock.unreadable.intro'));
+		const steps = add(recovery, 'ul');
+		add(steps, 'li', {}, t('lock.unreadable.device'));
+		add(steps, 'li', {}, t('lock.unreadable.update'));
+		add(steps, 'li', {}, t('lock.unreadable.file', { path: this.deps.pluginFolder() }));
+		if (Platform.isAndroidApp) add(recovery, 'p', {}, t('lock.unreadable.android'));
+
+		const cover: Cover = {
+			panel,
+			form,
+			password,
+			submit,
+			nativeButton: null,
+			passwordToggle: null,
+			status,
+			help,
+			recovery,
+			disposers: [],
+		};
+		this.addNativeButton(doc, cover);
+		// Registered before the DOM is touched, so `unlock` can undo a partial cover.
+		this.covers.set(doc, cover);
+
+		form.addEventListener('submit', (event) => {
+			event.preventDefault();
+			void this.submit(cover);
+		});
+
+		cover.disposers.push(() => root.remove());
+		body.appendChild(root);
+
+		// Everything behind the cover stops being clickable and focusable.
+		const inerted = new Set<Element>();
+		const makeInert = (node: Node) => {
+			if (node === root || node.nodeType !== Node.ELEMENT_NODE) return;
+			const element = node as Element;
+			if (element.hasAttribute('inert')) return;
+			element.setAttribute('inert', '');
+			inerted.add(element);
+		};
+		cover.disposers.push(() => inerted.forEach((element) => element.removeAttribute('inert')));
+		Array.from(body.children).forEach(makeInert);
+
+		// An empty scope without a parent swallows every Obsidian hotkey. Obsidian
+		// keeps one scope stack per window and can only push to the active one.
+		const keymap = this.deps.app.keymap;
+		const scope = new Scope();
+		const raise = () => {
+			if (!this.covers.has(doc) || activeWindow !== win) return;
+			keymap.popScope(scope);
+			keymap.pushScope(scope);
+		};
+		// Deferred: Obsidian updates `activeWindow` in its own focus listener.
+		const raiseSoon = () => void window.setTimeout(raise, 0);
+		cover.disposers.push(() => keymap.popScope(scope));
+		raise();
+		raiseSoon();
+
+		// Modals, menus and notices added later; the cover itself if something removes it.
+		const bodyObserver = new MutationObserver((mutations) => {
+			for (const mutation of mutations) mutation.addedNodes.forEach(makeInert);
+			if (root.parentNode !== body) body.appendChild(root);
+			raise();
+		});
+		bodyObserver.observe(body, { childList: true });
+		cover.disposers.push(() => bodyObserver.disconnect());
+
+		// The window title contains the note name (task bar, Mission Control).
+		cover.disposers.push(guardTitle(doc, LOCKED_TITLE));
+
+		const preferred = () => cover.nativeButton ?? password;
+		if (win) {
+			const onFocus = () => {
+				raiseSoon();
+				if (!root.contains(doc.activeElement)) preferred().focus();
+				this.deps.windowFocused(win);
+			};
+			const onPageHide = () => this.uncover(doc);
+			win.addEventListener('focus', onFocus);
+			doc.addEventListener('focusin', raiseSoon);
+			if (win !== window) win.addEventListener('pagehide', onPageHide);
+			cover.disposers.push(() => {
+				win.removeEventListener('focus', onFocus);
+				doc.removeEventListener('focusin', raiseSoon);
+				win.removeEventListener('pagehide', onPageHide);
+			});
+		}
+
+		this.render();
+		preferred().focus();
+	}
+
+	private addNativeButton(doc: Document, cover: Cover): void {
+		const native = this.native;
+		if (!native || cover.nativeButton) return;
+		const button = add(cover.panel, 'button', { type: 'button', class: 'mod-cta' }, native.label);
+		button.addEventListener('click', () => {
+			if (doc.defaultView) void this.runNative(doc.defaultView);
+		});
+		// A held Enter (e.g. from the command palette) must not press the button.
+		button.addEventListener('keydown', (event) => {
+			if (event.repeat) event.preventDefault();
+		});
+		cover.form.id = 'bitjang-form';
+		const toggle = add(cover.panel, 'button', {
+			type: 'button',
+			class: 'bitjang-toggle',
+			'aria-controls': cover.form.id,
+		});
+		toggle.addEventListener('click', () => {
+			this.passwordOpen = !this.passwordOpen;
+			this.render();
+			// Collapsing hides the field that may have the focus.
+			(this.passwordOpen ? cover.password : button).focus();
+		});
+		// Above the password form, which is now the backup and starts collapsed.
+		cover.panel.insertBefore(button, cover.form);
+		cover.panel.insertBefore(toggle, cover.form);
+		cover.submit.classList.remove('mod-cta');
+		cover.nativeButton = button;
+		cover.passwordToggle = toggle;
+	}
+
+	uncover(doc: Document): void {
+		const cover = this.covers.get(doc);
+		if (!cover) return;
+		this.covers.delete(doc);
+		// Reverse order: stop observing before the DOM is restored.
+		for (const dispose of cover.disposers.reverse()) {
+			try {
+				dispose();
+			} catch (error) {
+				console.error('Bitjang: cleanup failed', error);
+			}
+		}
+	}
+
+	/** Idempotent. Restores everything, including a shade. */
+	unlock(): void {
+		this.unshade();
+		if (!this.isLocked) return;
+		this.isLocked = false;
+		for (const stop of this.stopWatching.splice(0)) stop();
+		for (const doc of Array.from(this.covers.keys())) this.uncover(doc);
+		this.native?.cancel();
+		this.deps.unlocked();
+	}
+
+	/** Hides the screen only (no inert, no key blocking), for the recent-apps preview. */
+	shade(): void {
+		if (this.isLocked || this.shades.length > 0) return;
+		for (const doc of new Set([this.mainDocument, ...this.deps.documents()])) {
+			const shade = createOverlay(doc, 'bitjang');
+			doc.body.appendChild(shade);
+			this.shades.push(shade);
+		}
+	}
+
+	unshade(): void {
+		for (const shade of this.shades.splice(0)) shade.remove();
+	}
+
+	/** The data changed (read at start, or from Sync): show what applies now. */
+	refresh(): void {
+		this.render();
+		if (!this.isLocked || !this.deps.passwordUnreadable()) return;
+		// Nothing to type: the keyboard goes to the device button, else to the message.
+		for (const cover of this.covers.values()) (cover.nativeButton ?? cover.recovery).focus();
+	}
+
+	/** Opens the device's own authentication dialog. */
+	async runNative(win: Window): Promise<void> {
+		const native = this.native;
+		if (!native || !this.isLocked || this.nativeBusy) return;
+		const epoch = this.epoch;
+		this.nativeBusy = true;
+		this.setMessage(native.messages?.waiting ?? t('lock.checking'));
+		this.render();
+		const result = await native.authenticate(win);
+		if (!this.isLocked || epoch !== this.epoch) return;
+		this.nativeBusy = false;
+		if (result === 'ok') {
+			this.unlock();
+			return;
+		}
+		this.setMessage(
+			result === 'denied'
+				? (native.messages?.denied ?? t('lock.nativeDenied'))
+				: (native.messages?.unavailable ?? t('lock.nativeUnavailable')),
+			true,
+		);
+		if (result === 'unavailable' || native.openPasswordOnFailure) this.passwordOpen = true;
+		this.render();
+		// Disabling the button dropped the keyboard focus. Leave it alone if the
+		// user has started on the password meanwhile.
+		const cover = this.covers.get(win.document);
+		if (cover && win.document.activeElement !== cover.password) {
+			(result === 'denied' && cover.nativeButton ? cover.nativeButton : cover.password).focus();
+		}
+	}
+
+	private async submit(cover: Cover): Promise<void> {
+		const value = cover.password.value;
+		if (!value || this.verifying) return;
+		const epoch = this.epoch;
+		this.verifying = true;
+		this.setMessage(t('lock.checking'));
+		this.render();
+		let ok = false;
+		let failed = false;
+		try {
+			ok = await this.deps.verify(value);
+		} catch (error) {
+			// Stays locked: the self-test at start already proved that hashing works.
+			console.error('Bitjang: could not check the password', error);
+			failed = true;
+		}
+		if (!this.isLocked || epoch !== this.epoch) return;
+		this.verifying = false;
+		if (ok) {
+			this.deps.passwordAccepted();
+			this.unlock();
+			return;
+		}
+		this.setMessage(failed ? t('lock.checkFailed') : t('lock.wrongPassword'), true);
+		if (!failed) cover.password.value = '';
+		this.render();
+	}
+
+	private setMessage(message: string, isError = false): void {
+		this.message = message;
+		this.messageIsError = isError && message !== '';
+	}
+
+	private render(): void {
+		for (const cover of this.covers.values()) {
+			cover.status.textContent = this.message;
+			cover.status.classList.toggle('bitjang-error', this.messageIsError);
+			if (cover.nativeButton) cover.nativeButton.disabled = this.nativeBusy;
+			// No saved password to compare with: no form, no toggle, no help for a lost one.
+			const blocked = this.deps.passwordUnreadable();
+			cover.recovery.hidden = !blocked;
+			cover.help.hidden = blocked;
+			cover.form.hidden = blocked || (cover.nativeButton !== null && !this.passwordOpen);
+			if (!cover.passwordToggle) continue;
+			cover.passwordToggle.hidden = blocked;
+			cover.passwordToggle.textContent = this.passwordOpen ? t('lock.hidePassword') : t('lock.usePassword');
+			cover.passwordToggle.setAttribute('aria-expanded', String(this.passwordOpen));
+		}
+	}
+}

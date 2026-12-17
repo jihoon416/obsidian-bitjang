@@ -1,0 +1,67 @@
+# Privacy Policy / 개인정보처리방침
+
+## English
+
+**Bitjang (plugin for Obsidian) and Bitjang for Obsidian (Android helper app)**
+Effective date: 2026-12-18
+Developer: Jihoon Seo. Contact: open an issue at <https://github.com/jihoon416/obsidian-bitjang/issues> (do not put private information in a public issue). For security problems, use the private report form at <https://github.com/jihoon416/obsidian-bitjang/security/advisories/new>.
+
+Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
+
+### Summary
+Bitjang and its Android helper app do not collect, transmit, share or sell any data. Neither has network access code, an account, ads, analytics or telemetry. The Android helper app does not hold the internet permission.
+
+### What the Obsidian plugin stores (on your own device and vault only)
+- In the plugin's `data.json` inside your vault: a salted password hash (`password`, format `pbkdf2-sha256$600000$salt$hash`; not the password itself), the auto-lock time (`autoLockMinutes`), the mobile relock grace time (`relockGraceSeconds`) and a layout version (`v`). If you use a sync service for your vault, this file is synced by that service, not by us.
+- In Obsidian's per-device local storage (never in the vault, not synced): `bitjang-helper` (the helper app's public key and an enabled flag), `bitjang-helper-pending` (a one-time random request number and its time), `bitjang-inflight` (a marker while a check is running), `bitjang-device-times` (per-device lock times), `bitjang-linux-fingerprint` (an on/off flag).
+- On desktop the plugin asks the operating system for Touch ID, Windows Hello or fprintd. The operating system keeps your fingerprint data; the plugin never receives it.
+
+### What the Android helper app stores
+- One private key in the Android Keystore (alias `gate-v1`, EC P-256). It cannot be exported, and every signature needs a strong biometric (fingerprint) check. The app stores no notes, no fingerprint data, no files and no settings, and it cannot read your vault. Android backup is off for the app.
+- The public key is copied to the clipboard only when you press "Copy public key". It is not a secret.
+
+### Permissions
+The Android app requests one permission: `USE_BIOMETRIC` (to show the fingerprint prompt). It has no internet permission.
+
+### Data sharing, retention, deletion
+Nothing is sent to us or to anyone. Uninstalling the helper app removes its key. Removing the plugin and its `data.json` removes the plugin's data.
+
+### Children
+The software is not directed at children and collects no data.
+
+### Changes
+Changes to this policy will be published at the same address with a new effective date.
+
+---
+
+## 한국어
+
+**Bitjang(빗장, Obsidian 플러그인)과 Obsidian용 빗장(Android 도우미 앱)**
+시행일: 2026-12-18
+개발자: Jihoon Seo. 연락처: <https://github.com/jihoon416/obsidian-bitjang/issues>에 이슈를 열어 주세요(공개 이슈에 개인 정보를 적지 마세요). 보안 문제는 비공개 신고 양식 <https://github.com/jihoon416/obsidian-bitjang/security/advisories/new>를 쓰세요.
+
+비공식 소프트웨어입니다. Obsidian과 제휴·후원·승인 관계가 없습니다.
+
+### 요약
+Bitjang과 Android 도우미 앱은 어떤 데이터도 수집·전송·공유·판매하지 않습니다. 네트워크 접근 코드, 계정, 광고, 분석, 원격 측정이 없습니다. Android 앱에는 인터넷 권한이 없습니다.
+
+### Obsidian 플러그인이 저장하는 것 (사용자의 기기와 보관함에만)
+- 보관함 안 플러그인의 `data.json`: 소금 친 비밀번호 해시(`password`, 형식 `pbkdf2-sha256$600000$소금$해시`, 비밀번호 자체가 아님), 자동 잠금 시간(`autoLockMinutes`), 모바일 재잠금 유예 시간(`relockGraceSeconds`), 파일 형식 버전(`v`). 보관함을 동기화 서비스로 쓰면 이 파일은 그 서비스가 동기화하며, 저희는 받지 않습니다.
+- Obsidian의 기기별 로컬 저장소(보관함에 없고 동기화되지 않음): `bitjang-helper`(도우미 앱 공개키와 사용 여부), `bitjang-helper-pending`(일회용 무작위 요청 번호와 시각), `bitjang-inflight`(확인 중 표시), `bitjang-device-times`(기기별 잠금 시간), `bitjang-linux-fingerprint`(켬/끔 표시).
+- 데스크톱에서는 운영체제에 Touch ID, Windows Hello, fprintd를 요청합니다. 지문 정보는 운영체제가 보관하며 플러그인은 받지 않습니다.
+
+### Android 도우미 앱이 저장하는 것
+- Android Keystore의 개인키 하나(별칭 `gate-v1`, EC P-256). 밖으로 꺼낼 수 없고 서명할 때마다 강한 생체인증(지문)이 필요합니다. 노트·지문 정보·파일·설정을 저장하지 않고 보관함을 읽지 못합니다. 앱의 Android 백업은 꺼져 있습니다.
+- 공개키는 "공개키 복사"를 누를 때만 클립보드에 복사됩니다. 비밀이 아닙니다.
+
+### 권한
+Android 앱의 권한은 `USE_BIOMETRIC`(지문 확인 창 표시) 하나이며 인터넷 권한이 없습니다.
+
+### 공유·보관·삭제
+저희나 제3자에게 보내는 것이 없습니다. 도우미 앱을 지우면 키가 사라지고, 플러그인과 `data.json`을 지우면 플러그인 데이터가 사라집니다.
+
+### 아동
+아동을 대상으로 하지 않으며 데이터를 수집하지 않습니다.
+
+### 변경
+정책이 바뀌면 같은 주소에 새 시행일로 게시합니다.

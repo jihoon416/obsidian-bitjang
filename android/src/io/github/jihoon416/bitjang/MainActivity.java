@@ -1,0 +1,136 @@
+package io.github.jihoon416.bitjang;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.hardware.biometrics.BiometricManager;
+import android.os.Bundle;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.security.InvalidKeyException;
+
+/**
+ * Opened by the user from the launcher, for pairing: the key is carried to
+ * Obsidian by hand, so no other app can slip in its own.
+ */
+public class MainActivity extends Activity {
+    private LinearLayout page;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        int gap = Math.round(24 * getResources().getDisplayMetrics().density);
+        page.setPadding(gap, gap, gap, gap);
+        ScrollView scroll = new ScrollView(this);
+        // Android 15+ draws behind the system bars otherwise.
+        scroll.setFitsSystemWindows(true);
+        scroll.addView(page);
+        setContentView(scroll);
+    }
+
+    /** Again on every return: a finger may have been enrolled meanwhile. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        show();
+    }
+
+    private void show() {
+        page.removeAllViews();
+        text(getString(R.string.app_name), 22);
+        BiometricManager manager = getSystemService(BiometricManager.class);
+        int can = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG);
+        if (can != BiometricManager.BIOMETRIC_SUCCESS) {
+            text(can == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
+                    ? getString(R.string.no_fingerprint_enrolled)
+                    : getString(R.string.sensor_unavailable), 16);
+            return;
+        }
+        try {
+            if (Keys.signer() == null) {
+                text(getString(R.string.no_key_yet), 16);
+                button(getString(R.string.create_key), view -> createKey());
+                return;
+            }
+        } catch (KeyPermanentlyInvalidatedException e) {
+            text(getString(R.string.key_invalidated), 16);
+            button(getString(R.string.create_new_key), view -> createKey());
+            return;
+        } catch (InvalidKeyException e) {
+            // May pass by itself, so the old key goes only on an explicit yes.
+            Log.w("Bitjang", "key problem", e);
+            text(getString(R.string.key_unusable), 16);
+            button(getString(R.string.replace_key), view -> confirmReplace());
+            return;
+        } catch (Exception e) {
+            failed(e);
+            return;
+        }
+        try {
+            byte[] publicKey = Keys.publicKey();
+            String encoded = Keys.encode(publicKey);
+            text(getString(R.string.confirmation_code), 16);
+            text(Keys.confirmationCode(publicKey), 40);
+            text(getString(R.string.pairing_steps), 16);
+            button(getString(R.string.copy_public_key), view -> {
+                getSystemService(ClipboardManager.class)
+                        .setPrimaryClip(ClipData.newPlainText(getString(R.string.clip_label), encoded));
+                Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+            });
+            text(getString(R.string.public_key_note), 14);
+            text(encoded, 12).setTextIsSelectable(true);
+        } catch (Exception e) {
+            failed(e);
+        }
+    }
+
+    private void confirmReplace() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.discard_title)
+                .setMessage(R.string.discard_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.discard_confirm, (dialog, which) -> createKey())
+                .show();
+    }
+
+    private void createKey() {
+        try {
+            Keys.create();
+            show();
+        } catch (Exception e) {
+            failed(e);
+        }
+    }
+
+    private void failed(Exception e) {
+        Log.w("Bitjang", "key problem", e);
+        text(getString(R.string.key_error), 16);
+    }
+
+    private TextView text(String value, int sp) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        view.setPadding(0, 0, 0, sp);
+        page.addView(view);
+        return view;
+    }
+
+    private void button(String label, View.OnClickListener action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setOnClickListener(action);
+        page.addView(button);
+    }
+}

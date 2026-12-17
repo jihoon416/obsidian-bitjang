@@ -1,0 +1,50 @@
+# Not yet run: no tag has been pushed. Based on the Obsidian docs
+# "Release your plugin with GitHub Actions". Review before the first release.
+# Needs the repository setting Actions > General > Workflow permissions = Read and write.
+name: Release Obsidian plugin
+
+on:
+  push:
+    tags:
+      # Obsidian wants tags without a leading "v": 0.1.0, not v0.1.0.
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+      - name: Tag must equal the manifest version
+        run: test "${GITHUB_REF_NAME}" = "$(node -p "require('./manifest.json').version")"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+
+      # Created as a draft: publish it by hand after checking the assets.
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME}" \
+            --draft \
+            main.js manifest.json styles.css

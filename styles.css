@@ -1,0 +1,107 @@
+/* Looks only. What the cover needs in order to hide the app is set in src/lock-screen.ts. */
+
+.bitjang {
+	padding: var(--size-4-4);
+	overflow: auto;
+	color: var(--text-normal);
+}
+
+/*
+ * `margin: auto` in a flex container centres the panel, and unlike
+ * `align-items: center` it does not push the top out of reach when the panel is
+ * taller than the screen (landscape, on-screen keyboard, large text).
+ */
+.bitjang-panel {
+	width: 100%;
+	max-width: 20rem;
+	margin: auto;
+	text-align: center;
+}
+
+.bitjang-panel form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+/* The rule above would otherwise override the `hidden` attribute. */
+.bitjang-panel form[hidden] {
+	display: none;
+}
+
+/* Elements the lock screen hides (the password parts while the saved password cannot be read). */
+.bitjang-panel [hidden] {
+	display: none !important;
+}
+
+/* Saved password cannot be read: what to do, instead of a password form. */
+.bitjang-recovery {
+	text-align: left;
+	margin-top: var(--size-4-3);
+}
+
+.bitjang-recovery .bitjang-recovery-title {
+	color: var(--text-error);
+	font-weight: var(--font-semibold);
+}
+
+.bitjang-recovery ul {
+	padding-left: var(--size-4-5);
+}
+
+.bitjang-panel input,
+.bitjang-panel button {
+	width: 100%;
+}
+
+.bitjang-panel > button {
+	margin-bottom: var(--size-4-2);
+}
+
+.bitjang-panel input.bitjang-username {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.bitjang-status {
+	min-height: 1.5em;
+	color: var(--text-muted);
+}
+
+/* Not by colour alone: bold as well. */
+.bitjang-status.bitjang-error {
+	color: var(--text-error);
+	font-weight: var(--font-semibold);
+}
+
+/* Short password warning in the settings. */
+.bitjang-hint {
+	color: var(--text-warning);
+}
+
+/* Tip in the helper app dialog. */
+.bitjang-tip {
+	color: var(--text-muted);
+}
+
+/* Android: the pasted public key. */
+.bitjang-key {
+	width: 100%;
+	/* The mobile app squeezes a text area in a long dialog to one cut-off line. */
+	flex-shrink: 0;
+	min-height: 7em;
+	font-family: var(--font-monospace);
+}
+
+/*
+ * Obsidian 1.15+ (desktop) saves a copy of the workspace when the app is closed
+ * or loses focus and shows it at the next start, before any plugin runs. Only
+ * that copy has `inert` on its body. The plugin's styles are saved with it.
+ */
+body.bitjang-private[inert] :is(.titlebar, .app-container),
+body.bitjang-private[inert] :is(.titlebar, .app-container) * {
+	visibility: hidden !important;
+}

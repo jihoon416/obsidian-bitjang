@@ -1,0 +1,444 @@
+import { getLanguage, Notice, Platform, Plugin } from 'obsidian';
+import { AndroidHelper } from './android-helper.ts';
+import { DataStore } from './data-store.ts';
+import { DeviceAuth } from './device-auth.ts';
+import { companion } from './helper-companion.ts';
+import { setLocale, t } from './i18n.ts';
+import { LockScreen } from './lock-screen.ts';
+import {
+	DEFAULT_AUTO_LOCK_MINUTES,
+	DEFAULT_RELOCK_GRACE_SECONDS,
+	effectiveTimes,
+	hashPassword,
+	isIdleExpired,
+	isLockOn,
+	isNewerData,
+	parseData,
+	parseDeviceTimes,
+	selfTest,
+	shouldRelock,
+	suspendsRelock,
+	verifyPassword,
+	type DataChange,
+	type DeviceTimes,
+	type PluginData,
+	type SaveResult,
+} from './logic.ts';
+import { getNativeAuth, type NativeAuth } from './native-auth.ts';
+import { closeSettings, wrapWindowOpen } from './platform/internals.ts';
+import { BitjangSettingTab } from './settings.ts';
+
+const INFLIGHT_KEY = 'bitjang-inflight';
+// Both are `saveLocalStorage` values: per vault and per device, never synced.
+const DEVICE_TIMES_KEY = 'bitjang-device-times';
+const LINUX_FINGERPRINT_KEY = 'bitjang-linux-fingerprint';
+// styles.css blanks Obsidian's start-up snapshot while this class is on the body.
+const PRIVATE_CLASS = 'bitjang-private';
+const IDLE_CHECK_MS = 5_000;
+const INPUT_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'] as const;
+
+export default class BitjangPlugin extends Plugin {
+	data: PluginData = {
+		password: null,
+		passwordUnreadable: false,
+		autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
+		relockGraceSeconds: DEFAULT_RELOCK_GRACE_SECONDS,
+	};
+	/** Values of this device only; used when `enabled`. */
+	deviceTimes: DeviceTimes = parseDeviceTimes(null);
+	/** Experimental, Linux only, this device only. */
+	linuxFingerprint = false;
+	private lastInput = Date.now();
+	/** True once the password can be checked on this device. */
+	private armed = false;
+	private readonly watched = new WeakSet<Document>();
+	private screen!: LockScreen;
+	private native: NativeAuth | null = null;
+	private deviceAuth!: DeviceAuth;
+	/** Null except in the Android app. */
+	helper: AndroidHelper | null = null;
+	private ready: Promise<void> = Promise.resolve();
+	private hiddenAt: number | null = null;
+	private disposed = false;
+	/** data.json was written by a newer version: this one reads it but never writes it. */
+	private newerData = false;
+	/** Kept so its status line can be redrawn once data.json has been read. */
+	private settingTab: BitjangSettingTab | null = null;
+	/** Every write of data.json goes through here, one at a time. */
+	private readonly store = new DataStore(
+		{ load: () => this.loadData() as Promise<unknown>, save: (data) => this.saveData(data) },
+		() => this.lockOn,
+	);
+
+	// Not async: nothing may be awaited before the cover is up, and Obsidian
+	// offers to disable a plugin whose `onload` takes more than 3 seconds.
+	onload(): void {
+		// First, so that every text of the cover is in the right language. Never
+		// throws: whatever goes wrong here leaves English, and the lock unaffected.
+		try {
+			setLocale(getLanguage());
+		} catch (error) {
+			console.error('Bitjang: could not read the app language', error);
+		}
+		try {
+			this.deviceTimes = parseDeviceTimes(this.app.loadLocalStorage(DEVICE_TIMES_KEY));
+			this.linuxFingerprint = this.app.loadLocalStorage(LINUX_FINGERPRINT_KEY) === true;
+		} catch (error) {
+			console.error('Bitjang: could not read the settings of this device', error);
+		}
+		this.deviceAuth = new DeviceAuth(window, {
+			isSet: () => this.app.loadLocalStorage(INFLIGHT_KEY) !== null,
+			set: (on) => this.app.saveLocalStorage(INFLIGHT_KEY, on ? { at: Date.now() } : null),
+		});
+		this.screen = new LockScreen({
+			app: this.app,
+			verify: (password) => this.verify(password),
+			documents: () => this.workspaceDocuments(),
+			passwordAccepted: () => this.deviceAuth.passwordAccepted(),
+			unlocked: () => (this.lastInput = Date.now()),
+			windowFocused: (win) => this.deviceAuth.focused(win, (target) => void this.screen.runNative(target)),
+			pluginFolder: () => this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`,
+			passwordUnreadable: () => this.data.passwordUnreadable,
+		});
+		this.disposed = false;
+		this.native = null;
+		// Settings and the plugin browser emit no window-open event. Wrapped before
+		// the lock screen wraps the same function, so that each can undo its own.
+		this.register(wrapWindowOpen((win) => this.watchInput(win.document)));
+		// On until `boot` finds that there is no password.
+		this.app.workspace.containerEl.doc.body.classList.add(PRIVATE_CLASS);
+		this.register(() => this.app.workspace.containerEl.doc.body.classList.remove(PRIVATE_CLASS));
+		this.register(() => {
+			this.disposed = true;
+			this.native?.cancel();
+			this.screen.unlock();
+		});
+
+		try {
+			this.screen.lock();
+		} catch (error) {
+			this.failOpen(error);
+		}
+		// Right after the cover: whatever fails below, the password keeps working.
+		this.ready = this.boot();
+
+		try {
+			if (Platform.isAndroidApp) {
+				this.helper = new AndroidHelper(this.app, companion);
+				this.helper.register(this, () => {
+					// Before the test of a new key has passed, a signature opens nothing.
+					if (this.helper?.enabled) this.screen.unlock();
+				});
+				if (this.helper.enabled) this.setHelperNative();
+			} else {
+				this.setDesktopNative();
+			}
+		} catch (error) {
+			console.error('Bitjang: device authentication is not available', error);
+		}
+		try {
+			this.registerFeatures();
+		} catch (error) {
+			console.error('Bitjang: could not finish loading', error);
+		}
+	}
+
+	private registerFeatures(): void {
+		this.settingTab = new BitjangSettingTab(this.app, this);
+		this.addSettingTab(this.settingTab);
+		this.addCommand({ id: 'lock-now', name: t('cmd.lockNow'), callback: () => this.lockNow(true) });
+		this.addRibbonIcon('lock', t('ribbon.lockNow'), () => this.lockNow(true));
+		this.lastInput = Date.now();
+		this.watchInput(this.app.workspace.containerEl.doc);
+		// Timers stop during sleep: check as soon as the app is back.
+		this.registerDomEvent(window, 'focus', () => void this.checkIdle());
+		this.registerDomEvent(this.app.workspace.containerEl.doc, 'visibilitychange', () => void this.checkIdle());
+		this.registerInterval(window.setInterval(() => this.checkIdle(), IDLE_CHECK_MS));
+		this.registerEvent(
+			this.app.workspace.on('window-open', (_, win) => {
+				this.screen.tryCover(win.document);
+				this.watchInput(win.document);
+			}),
+		);
+		this.registerEvent(this.app.workspace.on('window-close', (_, win) => this.screen.uncover(win.document)));
+		this.app.workspace.onLayoutReady(() => {
+			if (this.disposed) return;
+			for (const doc of this.workspaceDocuments()) {
+				this.screen.tryCover(doc);
+				this.watchInput(doc);
+			}
+		});
+		if (Platform.isMobile) {
+			const doc = this.app.workspace.containerEl.doc;
+			this.registerDomEvent(doc, 'visibilitychange', () => {
+				if (doc.visibilityState === 'hidden') this.onBackground();
+				else this.onForeground();
+			});
+			this.registerDomEvent(window, 'pagehide', () => this.onBackground());
+			this.registerDomEvent(window, 'pageshow', () => this.onForeground());
+		}
+	}
+
+	private watchInput(doc: Document): void {
+		if (this.watched.has(doc)) return;
+		this.watched.add(doc);
+		const onInput = (event: Event) => {
+			// Checked before the clock is reset: the first input after a sleep must not
+			// keep the screen open, and must not reach the note either.
+			if (this.checkIdle()) {
+				event.preventDefault();
+				event.stopPropagation();
+				return;
+			}
+			this.lastInput = Date.now();
+		};
+		for (const type of INPUT_EVENTS) this.registerDomEvent(doc, type, onInput, { capture: true });
+		// Obsidian's hotkeys stop at the window, before the document listener above.
+		if (doc.defaultView) this.registerDomEvent(doc.defaultView, 'keydown', onInput, { capture: true });
+	}
+
+	/** True if this call locked the screen. */
+	private checkIdle(): boolean {
+		// In the background on a phone the relock on return decides, which also asks
+		// for the fingerprint; locking here first would suppress that.
+		if (this.hiddenAt !== null) return false;
+		if (!isIdleExpired(this.lastInput, Date.now(), this.times.autoLockMinutes)) return false;
+		return this.lockNow(false);
+	}
+
+	/** Locks without opening the device's dialog: that waits for its button. */
+	private lockNow(byCommand: boolean): boolean {
+		if (this.disposed || !this.armed || this.screen.locked) return false;
+		if (!this.lockOn) {
+			if (byCommand) new Notice(t('notice.setPasswordFirst'));
+			return false;
+		}
+		try {
+			this.deviceAuth.stopWaiting();
+			this.screen.lock();
+			closeSettings(this.app);
+			this.helper?.closeSetup();
+			return true;
+		} catch (error) {
+			this.failOpen(error);
+			return false;
+		}
+	}
+
+	/** Desktop: the device's own dialog, if there is one (on Linux only with the experimental switch). */
+	private setDesktopNative(): void {
+		const native = getNativeAuth({ linuxFingerprint: this.linuxFingerprint });
+		this.native = native ? this.deviceAuth.wrap(native) : null;
+		this.screen.setNative(this.native);
+	}
+
+	/** Settings: the experimental Linux fingerprint, for this device. */
+	setLinuxFingerprint(on: boolean): void {
+		this.linuxFingerprint = on;
+		this.app.saveLocalStorage(LINUX_FINGERPRINT_KEY, on ? true : null);
+		if (Platform.isAndroidApp) return;
+		this.native?.cancel();
+		this.setDesktopNative();
+	}
+
+	/** After pairing, or after it was turned off. */
+	setHelperNative(): void {
+		this.native = this.helper?.enabled ? this.helper.native() : null;
+		this.screen.setNative(this.native);
+	}
+
+	async onExternalSettingsChange(): Promise<void> {
+		const raw: unknown = await this.loadData();
+		// Obsidian returns undefined for a file it cannot parse (e.g. half synced).
+		if (raw === undefined) return;
+		const next = parseData(raw);
+		// A synced file never opens a locked screen; removal applies at the next start.
+		// An unreadable password counts as a lock that is on: it is applied, and
+		// neither unlocks a locked screen nor lets an unlocked session skip the lock.
+		if (this.screen.locked && !isLockOn(next)) return;
+		this.newerData = isNewerData(raw);
+		this.apply(next);
+		this.refreshSettingTab();
+	}
+
+	/**
+	 * The settings tab worked out its status line in onload, before data.json was
+	 * read, and Obsidian keeps that text. Redo it when data arrives from outside
+	 * (start-up, sync). Not from apply(): saving from the tab redraws it already,
+	 * and a redraw while someone is typing would lose the input.
+	 */
+	private refreshSettingTab(): void {
+		try {
+			this.settingTab?.update();
+		} catch (error) {
+			// Only the display is affected; the lock must not depend on it.
+			console.error('Bitjang: could not refresh the settings tab', error);
+		}
+	}
+
+	/** Whether the lock is on: a password can be checked on this device. */
+	get lockOn(): boolean {
+		return isLockOn(this.data);
+	}
+
+	/** Auto lock and relock time that apply on this device. */
+	get times(): { autoLockMinutes: number; relockGraceSeconds: number } {
+		return effectiveTimes(this.data, this.deviceTimes);
+	}
+
+	/** True while data.json is from a newer version; saving is refused then. */
+	get dataIsNewer(): boolean {
+		return this.newerData;
+	}
+
+	async setPassword(password: string): Promise<SaveResult> {
+		const hash = await hashPassword(password);
+		return this.save({ password: hash });
+	}
+
+	/** Synced value (data.json). */
+	async setAutoLockMinutes(autoLockMinutes: number): Promise<SaveResult> {
+		return this.save({ autoLockMinutes });
+	}
+
+	/** Synced value (data.json). */
+	async setRelockGraceSeconds(relockGraceSeconds: number): Promise<SaveResult> {
+		return this.save({ relockGraceSeconds });
+	}
+
+	/** Values of this device only: stored here, so there is nothing to merge or to refuse. */
+	setDeviceTimes(next: DeviceTimes): void {
+		this.deviceTimes = parseDeviceTimes(next);
+		this.app.saveLocalStorage(DEVICE_TIMES_KEY, this.deviceTimes);
+	}
+
+	/**
+	 * One change at a time, on top of what the file holds at that moment. Only
+	 * `setPassword` brings a password; the others leave the file's one alone.
+	 */
+	private async save(change: DataChange): Promise<SaveResult> {
+		const outcome = await this.store.update(change);
+		this.newerData = outcome.newer;
+		if (outcome.result === 'ok' && outcome.data) this.apply(outcome.data);
+		return outcome.result;
+	}
+
+	private apply(data: PluginData): void {
+		this.data = data;
+		this.app.workspace.containerEl.doc.body.classList.toggle(PRIVATE_CLASS, isLockOn(data));
+		// The lock screen shows the password form, or what to do without one.
+		this.screen.refresh();
+	}
+
+	private async boot(): Promise<void> {
+		try {
+			if (!(await selfTest())) throw new Error('PBKDF2 does not work on this device');
+			const raw: unknown = await this.loadData();
+			if (this.disposed) return;
+			this.armed = true;
+			this.newerData = isNewerData(raw);
+			this.apply(parseData(raw));
+			this.refreshSettingTab();
+			if (!this.lockOn) {
+				this.screen.unlock();
+				// undefined: the file exists but cannot be read as JSON.
+				new Notice(raw === undefined ? t('notice.failedOpen') : t('notice.noPasswordYet'));
+				return;
+			}
+			// A password that is there but cannot be read keeps the lock on.
+			if (this.data.passwordUnreadable) new Notice(t('notice.passwordUnreadable'));
+			if (this.newerData) new Notice(t('notice.dataNewer'));
+			// An open settings window could switch the plugin off. Not done before
+			// this point: without a password the user needs it to set one.
+			closeSettings(this.app);
+			if (!this.native) return;
+			if (this.helper) this.autoCallHelper(true);
+			else this.autoPrompt();
+		} catch (error) {
+			this.failOpen(error);
+		}
+	}
+
+	/** Once per lock, in a focused window or else when one first gets the focus. */
+	private autoPrompt(): void {
+		const main = this.app.workspace.containerEl.doc;
+		const focused = [main, ...this.workspaceDocuments()].find((doc) => doc.hasFocus());
+		this.deviceAuth.start(focused?.defaultView ?? undefined, window, !__NO_AUTOPROMPT__, (win) => {
+			void this.screen.runNative(win);
+		});
+	}
+
+	/** Android: once after a cold start and once per relock. */
+	private autoCallHelper(coldStart: boolean): void {
+		const roundTrip = this.helper?.roundTrip;
+		if (!roundTrip || !this.native || __NO_AUTOPROMPT__) return;
+		// The app was closed during a call: its answer may be on the way, and a new
+		// nonce would make it worthless. `runNative` then only waits.
+		if (coldStart && roundTrip.hasPending()) {
+			roundTrip.resume();
+			this.app.workspace.onLayoutReady(() => roundTrip.loaded());
+		}
+		void this.screen.runNative(window);
+	}
+
+	private async verify(password: string): Promise<boolean> {
+		await this.ready;
+		return this.data.password !== null && verifyPassword(password, this.data.password);
+	}
+
+	private onBackground(): void {
+		if (this.screen.locked || !this.lockOn) return;
+		this.hiddenAt ??= Date.now();
+		this.screen.shade();
+	}
+
+	private onForeground(): void {
+		const hiddenAt = this.hiddenAt;
+		this.hiddenAt = null;
+		try {
+			// An already locked screen is not relocked, so it does not call again.
+			// While the connect dialog's own call is out with the helper app, the short
+			// trip is part of the flow: no relock (it would close the dialog), and the
+			// idle clock starts anew. Only for a call that is still pending and a short
+			// absence; after that the app relocks as usual.
+			const now = Date.now();
+			const suspended = suspendsRelock(
+				this.helper?.setupOpen === true,
+				this.helper?.roundTrip.hasPending() === true,
+				hiddenAt,
+				now,
+			);
+			if (suspended) this.lastInput = now;
+			const relock =
+				!this.screen.locked &&
+				this.lockOn &&
+				shouldRelock(hiddenAt, now, this.times.relockGraceSeconds, suspended);
+			if (relock) {
+				this.screen.lock();
+				closeSettings(this.app);
+				// Before the automatic call: closing also ends the dialog's own call.
+				this.helper?.closeSetup();
+			}
+			if (!relock) this.checkIdle();
+			this.screen.unshade();
+			if (relock && this.helper) this.autoCallHelper(false);
+		} catch (error) {
+			this.failOpen(error);
+		}
+	}
+
+	private workspaceDocuments(): Set<Document> {
+		const documents = new Set<Document>();
+		this.app.workspace.iterateAllLeaves((leaf) => {
+			documents.add(leaf.view.containerEl.doc);
+		});
+		return documents;
+	}
+
+	/** Only for failures that leave no working password path. */
+	private failOpen(error: unknown): void {
+		console.error('Bitjang: unlocked after an error', error);
+		this.screen.unlock();
+		new Notice(t('notice.failedOpen'));
+	}
+}

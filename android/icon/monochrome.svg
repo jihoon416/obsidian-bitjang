@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Themed-icon (monochrome) layer, drawn as shapes (see gen-monochrome.js). Keep the pathData
+       in res/drawable/ic_launcher_monochrome.xml identical (icon/make-icons.sh checks it).
+       Everything stays inside the 66 dp circle around the centre. -->
+  <path id="monochrome" fill="#000000" fill-rule="evenodd" d="M30 48.4 V41 A24 18 0 0 1 52.5 23.04 V48.4 H48.03 A8.6 8.6 0 0 0 34.97 48.4 H30 Z M30 59.6 H34.97 A8.6 8.6 0 0 0 48.03 59.6 H52.5 V77 H32 A2 2 0 0 1 30 75 Z M78 48.4 V41 A24 18 0 0 0 55.5 23.04 V48.4 H59.97 A8.6 8.6 0 0 1 73.03 48.4 H78 Z M78 59.6 H73.03 A8.6 8.6 0 0 1 59.97 59.6 H55.5 V77 H76 A2 2 0 0 0 78 75 Z M26.3 50.8 H33.52 A8.6 8.6 0 0 0 33.52 57.2 H26.3 A1.8 1.8 0 0 1 24.5 55.4 V52.6 A1.8 1.8 0 0 1 26.3 50.8 Z M49.48 50.8 H58.52 A8.6 8.6 0 0 0 58.52 57.2 H49.48 A8.6 8.6 0 0 0 49.48 50.8 Z M74.48 50.8 H81.7 A1.8 1.8 0 0 1 83.5 52.6 V55.4 A1.8 1.8 0 0 1 81.7 57.2 H74.48 A8.6 8.6 0 0 1 74.48 50.8 Z M34.9 54 A6.6 6.6 0 1 0 48.1 54 A6.6 6.6 0 1 0 34.9 54 Z M37.6 54 A3.9 3.9 0 1 0 45.4 54 A3.9 3.9 0 1 0 37.6 54 Z M59.9 54 A6.6 6.6 0 1 0 73.1 54 A6.6 6.6 0 1 0 59.9 54 Z M62.6 54 A3.9 3.9 0 1 0 70.4 54 A3.9 3.9 0 1 0 62.6 54 Z"/>
+</svg>

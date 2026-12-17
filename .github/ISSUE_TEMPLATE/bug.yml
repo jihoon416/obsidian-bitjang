@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not work
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security problems here; see SECURITY.md.
+        Do not paste or attach real notes or screenshots that show them.
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+    validations:
+      required: true
+  - type: input
+    id: obsidian-version
+    attributes:
+      label: Obsidian version (app and installer)
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [macOS, Windows, Linux, Android, iOS or iPadOS]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS version
+  - type: dropdown
+    id: method
+    attributes:
+      label: Unlock method in use
+      options: [Touch ID, Windows Hello, Android fingerprint (helper app), Password]
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce, what you expected, what happened
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Other lock plugins, themes, or CSS snippets in use

@@ -1,0 +1,148 @@
+// The reference language and the fallback. Sentence case; only proper nouns are
+// capitalised. A new language is a new file in this folder plus one line in
+// ../i18n.ts: it must have every key of this file (the compiler checks).
+//
+// Glossary shared with the helper app's strings.xml (android/res): "helper app",
+// "public key", "confirmation code", "backup password", "vault".
+export const en = {
+	'cmd.lockNow': 'Lock now',
+	'ribbon.lockNow': 'Lock now',
+
+	'lock.checking': 'Checking…',
+	'lock.title': 'Locked',
+	'lock.passwordLabel': 'Password',
+	'lock.unlock': 'Unlock',
+	'lock.forgotSummary': 'Forgot your password?',
+	'lock.forgot.device':
+		'If Touch ID, Windows Hello, or your fingerprint still works, unlock with it and set a new backup password in the plugin settings.',
+	'lock.forgot.otherDevice': 'You can also set a new one on another device that is unlocked. Sync brings it here.',
+	'lock.forgot.folder': 'On a computer, quit Obsidian first, then delete the plugin folder ({path}).',
+	'lock.forgot.warning': 'Warning: deleting that folder or its data.json also removes the lock on every device that syncs it.',
+	'lock.unreadable.title': 'The saved password cannot be read, so the vault stays locked.',
+	'lock.unreadable.why':
+		'The plugin data (data.json) is damaged, or it was written by a newer version of Bitjang. There is no password to compare with.',
+	'lock.unreadable.intro': 'Ways back in:',
+	'lock.unreadable.device':
+		'Unlock with Touch ID, Windows Hello, or fingerprint if it is set up on this device, then set a new backup password in the plugin settings.',
+	'lock.unreadable.update': 'Update Bitjang on this device to the newest version.',
+	'lock.unreadable.file':
+		'Quit Obsidian, then restore a good copy of data.json in the plugin folder ({path}), or delete it. Deleting it turns the lock off on every device that syncs it.',
+	'lock.unreadable.android':
+		"On Android, if the vault is in the Obsidian app's own storage, you cannot edit those files, so fingerprint is the only way in.",
+	'lock.nativeDenied': 'Verification did not finish. Try again or use your password.',
+	'lock.nativeUnavailable': 'Not available on this device. Enter your password.',
+	'lock.checkFailed': 'Something went wrong while checking. Try again.',
+	'lock.wrongPassword': 'Incorrect password.',
+	'lock.hidePassword': 'Hide password',
+	'lock.usePassword': 'Use password',
+
+	'native.touchIdReason': 'Unlock vault',
+	'native.helloReason': 'Unlock Obsidian',
+	'native.touchIdButton': 'Unlock with Touch ID or Mac password',
+	'native.helloButton': 'Unlock with Windows Hello',
+	'native.fprintdButton': 'Unlock with fingerprint',
+	'native.fprintdWaiting': 'Touch the fingerprint sensor…',
+	'native.fprintdDenied': 'The fingerprint was not recognised, or the check timed out. Try again or use your password.',
+	'native.fprintdUnavailable':
+		'Fingerprint check (fprintd) is not available on this device, or no fingerprint is enrolled. Enter your password.',
+
+	'notice.setPasswordFirst': 'Bitjang: set a backup password first.',
+	'notice.failedOpen': 'Bitjang: unlocked because of an error.',
+	'notice.noPasswordYet': 'Bitjang: the lock turns on once you set a backup password in settings.',
+	'notice.dataNewer':
+		'Bitjang: data.json was written by a newer version of this plugin. Update the plugin. Changes cannot be saved until then.',
+	'notice.passwordUnreadable':
+		'Bitjang: the saved password cannot be read, so the vault stays locked. The lock screen shows what to do.',
+	'notice.saveFailed': 'Could not save. Try again.',
+	'notice.saved': 'Saved. The vault will lock from the next time you open it.',
+	'notice.fingerprintOff': 'Bitjang: fingerprint unlock is off. You can uninstall the helper app yourself.',
+	'notice.fingerprintOn': 'Bitjang: fingerprint unlock is on for this phone.',
+
+	'settings.status.name': 'Lock status',
+	'settings.status.on': 'On. Obsidian asks for authentication when it opens.',
+	'settings.status.off': 'Off. The lock turns on once you set a backup password below.',
+	'settings.status.newer':
+		'Settings cannot be changed: data.json was written by a newer version of Bitjang. Update the plugin.',
+	'settings.status.unreadable':
+		'On, but the saved password cannot be read (damaged, or written by a newer version). Set a new backup password below, or update the plugin.',
+	'settings.autoLock.name': 'Auto lock',
+	'settings.autoLock.desc':
+		'Locks after Obsidian has had no input for this long. Synced to all devices, unless this device uses its own values (switch above).',
+	'settings.autoLock.off': 'Off',
+	'settings.autoLock.minutes': '{n} min',
+	'settings.relock.name': 'Lock again after leaving the app (phone and tablet)',
+	'settings.relock.desc':
+		'On a phone or tablet, the vault locks again if you come back after being away from Obsidian for this long. Does nothing on a computer. Synced to all devices, unless this device uses its own values (switch above). It does not apply while you set up the fingerprint helper app.',
+	'settings.relock.now': 'Immediately',
+	'settings.relock.seconds': '{n} sec',
+	'settings.device.name': 'Use different values on this device',
+	'settings.device.desc':
+		'Auto lock and the lock-again time are synced to all your devices by default (they are saved in data.json). Turn this on to use separate values on this device only. This switch and the values below are saved on this device and are not synced. The password is always shared.',
+	'settings.linuxFp.name': 'Experimental: fingerprint on Linux',
+	'settings.linuxFp.desc':
+		'Runs the fprintd-verify program from a fixed system folder (such as /usr/bin) to check your fingerprint. A fingerprint is a weaker method than your password. Untested on real hardware, so it may not work on your device, and it is not available inside Flatpak or other sandboxes. Off by default. The password always works. This switch is for this device only and is not synced.',
+	'settings.password.name': 'Backup password',
+	'settings.password.desc':
+		'Used when Touch ID, Windows Hello, or fingerprint (Android) is not available. The lock turns on only after you set one, and it applies to all devices. Files are not encrypted.',
+	'settings.password.new': 'New backup password',
+	'settings.password.confirm': 'Confirm new backup password',
+	'settings.password.rules':
+		'At least {min} characters ({rec} or more is safer). Only English letters, numbers, and symbols (ASCII) are allowed, because the same password has to be typeable on every device you sync.',
+	'settings.password.androidStorage':
+		'Android: if this vault is kept in the Obsidian app\'s own storage, you cannot reset a forgotten password by deleting the plugin folder, and clearing the app\'s data deletes notes that are not synced. Keep the password safe, and set up Sync first.',
+	'settings.password.short': 'This password is short. {n} or more characters are safer.',
+	'settings.save': 'Save',
+	'settings.fingerprint.name': 'Unlock with fingerprint (this phone)',
+	'settings.fingerprint.desc':
+		'The fingerprint helper app checks your fingerprint. Set up each phone separately; this is not synced.',
+	'settings.connect': 'Connect',
+	'settings.turnOff': 'Turn off',
+	'startupCss.name': 'Hide notes while Obsidian starts',
+	'startupCss.tip':
+		'To keep your last note from showing for a moment while Obsidian starts, save the CSS snippet from the README as bitjang-mobile-startup.css in {folder}, then turn it on in Settings > Appearance > CSS snippets.',
+
+	'password.notAscii': 'Use only English letters, numbers, and symbols (ASCII). Other characters may not be typeable on every device.',
+	'password.tooShort': 'Enter at least {min} characters.',
+	'password.mismatch': 'The two entries do not match.',
+
+	'helper.button': 'Unlock with fingerprint',
+	'helper.waiting': 'Waiting for fingerprint…',
+	'helper.unfinished': 'Fingerprint check did not finish. Press the button again or enter your password.',
+	'helper.notOpened': 'The helper app did not open. Check that it is installed, or enter your password.',
+	'helper.notOpenedShort': 'The helper app did not open. Check that it is installed.',
+	'helper.retryPair': 'Fingerprint check did not finish. Select "They match" to try again.',
+	'helper.err.cancel': 'Fingerprint check cancelled. Press the button again or enter your password.',
+	'helper.err.lockout': 'Too many wrong fingerprints, so fingerprint is unavailable for a while. Enter your password.',
+	'helper.err.none_enrolled': 'No fingerprint is enrolled on this phone. Enter your password.',
+	'helper.err.no_key':
+		'The helper app has no key. Open the app and create one, then unlock with your password and turn fingerprint off and on again in settings.',
+	'helper.err.key_invalidated':
+		'A new fingerprint was enrolled, so the key can no longer be used. Open the helper app and create a new key, then unlock with your password and turn fingerprint off and on again in settings.',
+	'helper.err.version': 'The helper app and the plugin versions do not match. Update both, then enter your password.',
+	'helper.err.unsupported': 'The helper app could not sign. Enter your password.',
+	'helper.err.bad_answer':
+		"The helper app's signature is not valid. Unlock with your password and turn fingerprint off and on again in settings.",
+	'helper.modal.title': 'Set up fingerprint unlock',
+	'helper.modal.intro':
+		'The helper app is a separate Android app that checks your fingerprint and signs the result. This plugin does not download or install it, so install the helper app first.',
+	'helper.modal.installFrom': 'Get the helper app from:',
+	'helper.modal.installReadme': 'The README explains where to get the helper app.',
+	'helper.modal.step1': "Enroll a fingerprint in your phone's settings and install the helper app.",
+	'helper.modal.step2': 'Open the helper app from your home screen, create a key, and select "Copy public key".',
+	'helper.modal.step3': 'Paste it here and check that the 6-digit code matches the one in the app.',
+	'helper.modal.step4': 'Select "They match", then touch the fingerprint sensor once.',
+	'helper.modal.chooser':
+		'If an app chooser appears while setting up or testing, stop and remove the other app that handles bitjang-helper links.',
+	'helper.modal.lockoutWarning': 'Too many wrong fingerprints can lock the phone itself.',
+	'helper.modal.keyLabel': 'Public key',
+	'helper.modal.keyPlaceholder': 'Paste the public key',
+	'helper.modal.showCode': 'Show confirmation code',
+	'helper.modal.notAKey': 'That is not a public key. Copy it again from the helper app and paste it.',
+	'helper.modal.codeQuestion': 'Confirmation code {code}. Is it the same as the code in the helper app?',
+	'helper.modal.same': 'They match',
+	'helper.modal.different': 'They differ',
+	'helper.modal.notPaired': 'Not connected. Copy the public key again from the helper app.',
+} as const;
+
+export type MessageKey = keyof typeof en;
+export type Messages = Record<MessageKey, string>;

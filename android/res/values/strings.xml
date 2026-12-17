@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default (English). Every string must exist here: a missing default breaks the app
+     on devices whose language has no translation. Protocol values (bitjang-helper://,
+     "cancel", "lockout", ...) are not strings and are never translated.
+     app_name: the name says what it is for. Not an official
+     Obsidian app; the store description must say so. -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_name">Bitjang for Obsidian</string>
+
+    <string name="gate_title">Unlock Obsidian</string>
+    <!-- %1$s: vault name -->
+    <string name="gate_subtitle">Vault: <xliff:g id="vault" example="Notes">%1$s</xliff:g></string>
+    <string name="cancel">Cancel</string>
+    <string name="obsidian_not_found">Could not find Obsidian.</string>
+
+    <string name="no_fingerprint_enrolled">Enroll a fingerprint in your phone\'s settings first.</string>
+    <string name="sensor_unavailable">This phone\'s fingerprint sensor is not available right now.</string>
+    <string name="no_key_yet">There is no key yet.</string>
+    <string name="create_key">Create key</string>
+    <string name="key_invalidated">A new fingerprint was enrolled, so the old key can no longer be used. Create a new key and connect again in Obsidian.</string>
+    <string name="create_new_key">Create new key</string>
+    <string name="key_unusable">The key cannot be used right now. Unlock the phone and open this app again.</string>
+    <string name="replace_key">Discard the old key and create a new one</string>
+    <string name="confirmation_code">Confirmation code</string>
+    <string name="pairing_steps">1. Select \"Copy public key\" below.\n2. In Obsidian, open Bitjang settings → Unlock with fingerprint → Connect and paste it.\n3. Select \"They match\" only if Obsidian shows the same code as above.</string>
+    <string name="copy_public_key">Copy public key</string>
+    <string name="clip_label">Bitjang public key</string>
+    <string name="copied">Copied.</string>
+    <string name="public_key_note">Public key (not a secret)</string>
+    <string name="discard_title">Discard the old key?</string>
+    <string name="discard_message">This cannot be undone. You will need to connect every vault again in Obsidian.</string>
+    <string name="discard_confirm">Discard and create new</string>
+    <string name="key_error">Could not create or read the key.</string>
+</resources>

@@ -1,0 +1,267 @@
+// Pure functions only: no `obsidian` import, so `node --test` can load this file.
+
+export interface PluginData {
+	/** `pbkdf2-sha256$600000$<saltB64>$<hashB64>`, one string so a Sync merge cannot split it. */
+	password: string | null;
+	/**
+	 * True if data.json has a `password` that this version cannot read (damaged, or
+	 * a format of a newer version). Never written: the lock stays on, and the stored
+	 * value is left exactly as it is.
+	 */
+	passwordUnreadable: boolean;
+	/** Lock after this many minutes without input in Obsidian; 0 is off. */
+	autoLockMinutes: number;
+	/** Mobile: lock again if the app was away for this many seconds; 0 is at once. */
+	relockGraceSeconds: number;
+}
+
+export type SaveResult = 'ok' | 'failed' | 'newer';
+
+export type NativeResult = 'ok' | 'denied' | 'unavailable';
+
+export const PBKDF2_ITERATIONS = 600_000;
+export const MIN_PASSWORD_LENGTH = 4;
+/** Shorter passwords are accepted (not below the minimum) but the user is warned. */
+export const RECOMMENDED_PASSWORD_LENGTH = 8;
+/** Version of the file layout this build writes as `v` in data.json. */
+export const DATA_VERSION = 1;
+export const AUTO_LOCK_CHOICES: readonly number[] = [0, 1, 5, 10, 15, 30, 60];
+export const DEFAULT_AUTO_LOCK_MINUTES = 10;
+/** Immediately, 15 s, 30 s, 1 min, 5 min. There is no "off": a locked phone would never relock. */
+export const RELOCK_GRACE_CHOICES: readonly number[] = [0, 15, 30, 60, 300];
+export const DEFAULT_RELOCK_GRACE_SECONDS = 60;
+export const RELOCK_AFTER_MS = DEFAULT_RELOCK_GRACE_SECONDS * 1000;
+
+/**
+ * Relock policy (mobile only): lock again if the app stayed in the background for
+ * the grace time or more, or if the clock went backwards in the meantime.
+ * `suspended`: the helper app is being set up, which leaves this app on purpose.
+ */
+export function shouldRelock(
+	hiddenAt: number | null,
+	now: number,
+	graceSeconds: number = DEFAULT_RELOCK_GRACE_SECONDS,
+	suspended = false,
+): boolean {
+	if (suspended || hiddenAt === null) return false;
+	return now - hiddenAt >= graceSeconds * 1000 || now < hiddenAt;
+}
+
+/** How long the helper dialog's own call may keep this app from relocking while it is in the background. */
+export const SETUP_AWAY_MAX_MS = 60_000;
+
+/**
+ * The connect dialog of the helper app suspends the relock only for the short trip
+ * of one call: the dialog is open, its call is still pending, and the app has been
+ * away for less than `SETUP_AWAY_MAX_MS` (a clock that went backwards does not count).
+ * Anything else relocks as usual, whatever dialog is open.
+ */
+export function suspendsRelock(
+	setupOpen: boolean,
+	callPending: boolean,
+	hiddenAt: number | null,
+	now: number,
+): boolean {
+	if (!setupOpen || !callPending || hiddenAt === null) return false;
+	return now >= hiddenAt && now - hiddenAt < SETUP_AWAY_MAX_MS;
+}
+
+/** Values that can be kept for one device only (never in data.json, so Sync cannot touch them). */
+export interface DeviceTimes {
+	enabled: boolean;
+	autoLockMinutes: number;
+	relockGraceSeconds: number;
+}
+
+/** Anything malformed: off, with the defaults. */
+export function parseDeviceTimes(raw: unknown): DeviceTimes {
+	const { enabled, autoLockMinutes, relockGraceSeconds } =
+		typeof raw === 'object' && raw !== null ? (raw as Partial<DeviceTimes>) : ({} as Partial<DeviceTimes>);
+	return {
+		enabled: enabled === true,
+		autoLockMinutes:
+			typeof autoLockMinutes === 'number' && AUTO_LOCK_CHOICES.includes(autoLockMinutes)
+				? autoLockMinutes
+				: DEFAULT_AUTO_LOCK_MINUTES,
+		relockGraceSeconds:
+			typeof relockGraceSeconds === 'number' && RELOCK_GRACE_CHOICES.includes(relockGraceSeconds)
+				? relockGraceSeconds
+				: DEFAULT_RELOCK_GRACE_SECONDS,
+	};
+}
+
+/** What applies on this device: its own values if it has them turned on, else the synced ones. */
+export function effectiveTimes(
+	data: Pick<PluginData, 'autoLockMinutes' | 'relockGraceSeconds'>,
+	device: DeviceTimes,
+): { autoLockMinutes: number; relockGraceSeconds: number } {
+	return device.enabled
+		? { autoLockMinutes: device.autoLockMinutes, relockGraceSeconds: device.relockGraceSeconds }
+		: { autoLockMinutes: data.autoLockMinutes, relockGraceSeconds: data.relockGraceSeconds };
+}
+
+/** A clock that went backwards counts as expired. */
+export function isIdleExpired(lastInput: number, now: number, minutes: number): boolean {
+	return minutes > 0 && (now - lastInput >= minutes * 60_000 || now < lastInput);
+}
+
+interface PasswordRecord {
+	iterations: number;
+	salt: Uint8Array<ArrayBuffer>;
+	hash: Uint8Array<ArrayBuffer>;
+}
+
+function toBase64(bytes: Uint8Array): string {
+	return btoa(String.fromCharCode(...bytes));
+}
+
+function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+	return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+}
+
+function decodeRecord(encoded: string): PasswordRecord | null {
+	const match = /^pbkdf2-sha256\$([1-9]\d{0,6})\$([A-Za-z0-9+/]+={0,2})\$([A-Za-z0-9+/]+={0,2})$/.exec(encoded);
+	if (!match) return null;
+	const [, iterations = '', salt = '', hash = ''] = match;
+	try {
+		return { iterations: Number(iterations), salt: fromBase64(salt), hash: fromBase64(hash) };
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Layout version of a stored file. A file without `v` (everything written before
+ * versions existed) is version 1. A `v` that is not a whole number cannot be told
+ * from a future one, so it counts as newer: such a file is never overwritten.
+ */
+export function dataVersion(raw: unknown): number {
+	if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || !('v' in raw)) return 1;
+	const { v } = raw;
+	return typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : Number.POSITIVE_INFINITY;
+}
+
+/** True if a newer version of the plugin wrote the file: this one must not save over it. */
+export function isNewerData(raw: unknown): boolean {
+	return dataVersion(raw) > DATA_VERSION;
+}
+
+/** What one save changes. A key that is absent is left as the file has it. */
+export interface DataChange {
+	/** Only `setPassword` sets this: no other save writes the password. */
+	password?: string;
+	autoLockMinutes?: number;
+	relockGraceSeconds?: number;
+}
+
+/**
+ * What to write: everything already in the file (keys of newer or other versions
+ * included), then the version, then the three known keys. Each of them comes from
+ * the change if it has one and else from the file itself, never from what this
+ * device holds in memory: that may be older than the file. So the password is
+ * rewritten only by a change that brings one, and else stays as the file has it
+ * (even an unreadable one); a file without a `password` key gets `null`, as before.
+ */
+export function mergeData(raw: unknown, change: DataChange): Record<string, unknown> {
+	const rest: Record<string, unknown> =
+		typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+	const stored = parseData(raw);
+	return {
+		...rest,
+		v: DATA_VERSION,
+		...(change.password !== undefined ? { password: change.password } : 'password' in rest ? {} : { password: null }),
+		autoLockMinutes: change.autoLockMinutes ?? stored.autoLockMinutes,
+		relockGraceSeconds: change.relockGraceSeconds ?? stored.relockGraceSeconds,
+	};
+}
+
+/**
+ * Anything malformed becomes the default: no password, and the default times.
+ * An absent or null `password` means that none is set. A `password` that is there
+ * but cannot be read (damaged, or a format of a newer version) is not "none": it
+ * is reported as `passwordUnreadable`, and the lock must stay on. So is a file
+ * of a newer layout version (`v`) with no password that can be read.
+ */
+export function parseData(raw: unknown): PluginData {
+	const data = typeof raw === 'object' && raw !== null ? (raw as Partial<PluginData>) : {};
+	const { password, autoLockMinutes, relockGraceSeconds } = data;
+	const readable = typeof password === 'string' && decodeRecord(password) !== null;
+	return {
+		password: readable ? password : null,
+		// A file of a newer version without a password this version can read is not
+		// "no password": the newer version may keep it under another key.
+		passwordUnreadable: !readable && ((password !== undefined && password !== null) || isNewerData(raw)),
+		autoLockMinutes:
+			typeof autoLockMinutes === 'number' && AUTO_LOCK_CHOICES.includes(autoLockMinutes)
+				? autoLockMinutes
+				: DEFAULT_AUTO_LOCK_MINUTES,
+		relockGraceSeconds:
+			typeof relockGraceSeconds === 'number' && RELOCK_GRACE_CHOICES.includes(relockGraceSeconds)
+				? relockGraceSeconds
+				: DEFAULT_RELOCK_GRACE_SECONDS,
+	};
+}
+
+/** Whether the lock is on: a password can be checked, or one is there that cannot be read. */
+export function isLockOn(data: Pick<PluginData, 'password' | 'passwordUnreadable'>): boolean {
+	return data.password !== null || data.passwordUnreadable;
+}
+
+async function derive(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number): Promise<Uint8Array> {
+	// NFC: macOS and Windows may compose Hangul differently.
+	const bytes = new TextEncoder().encode(password.normalize('NFC'));
+	const key = await crypto.subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveBits']);
+	const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
+	return new Uint8Array(bits);
+}
+
+// PBKDF2-HMAC-SHA256 of "password" with salt "salt", 1 iteration, 32 bytes.
+const KNOWN_HASH = 'Eg+2z/z4syxD5yJSVsT4N6hlSMkszDVICAWYfLcL4Xs=';
+
+/** False if this device cannot derive a correct hash, so no password could ever match. */
+export async function selfTest(): Promise<boolean> {
+	try {
+		const salt = new TextEncoder().encode('salt');
+		return toBase64(await derive('password', salt, 1)) === KNOWN_HASH;
+	} catch {
+		return false;
+	}
+}
+
+export async function hashPassword(password: string): Promise<string> {
+	const salt = crypto.getRandomValues(new Uint8Array(16));
+	const hash = await derive(password, salt, PBKDF2_ITERATIONS);
+	return `pbkdf2-sha256$${PBKDF2_ITERATIONS}$${toBase64(salt)}$${toBase64(hash)}`;
+}
+
+export async function verifyPassword(password: string, encoded: string): Promise<boolean> {
+	const record = decodeRecord(encoded);
+	if (!record) return false;
+	const hash = await derive(password, record.salt, record.iterations);
+	return hash.length === record.hash.length && hash.every((byte, i) => byte === record.hash[i]);
+}
+
+export function checkNewPassword(a: string, b: string): 'ok' | 'not-ascii' | 'too-short' | 'mismatch' {
+	// Printable ASCII only: macOS password fields cannot type e.g. Hangul.
+	if (/[^\x20-\x7e]/.test(a)) return 'not-ascii';
+	if (a.length < MIN_PASSWORD_LENGTH) return 'too-short';
+	return a === b ? 'ok' : 'mismatch';
+}
+
+/** Success needs exit code 0 AND a line that is exactly `BITJANG:VERIFIED`. */
+export function parseHelloOutput(stdout: string, exitCode: number): NativeResult {
+	const lines = stdout.split(/\r?\n/);
+	if (exitCode === 0 && lines.includes('BITJANG:VERIFIED')) return 'ok';
+	if (lines.includes('BITJANG:CANCELED') || lines.includes('BITJANG:FAILED')) return 'denied';
+	return 'unavailable';
+}
+
+/** Base64 of UTF-16LE, the format of `powershell.exe -EncodedCommand`. */
+export function encodePowerShell(script: string): string {
+	let binary = '';
+	for (let i = 0; i < script.length; i++) {
+		const code = script.charCodeAt(i);
+		binary += String.fromCharCode(code & 0xff, code >> 8);
+	}
+	return btoa(binary);
+}
