@@ -1,6 +1,6 @@
 # Bitjang
 
-<p align="center"><img src="assets/bitjang-hero.png" width="240" alt="Bitjang icon: a tiled-roof Korean gate held shut by an amber bar through two turtle-shaped holders"></p>
+<p align="center"><img src="assets/bitjang-hero.png" width="240" alt="Bitjang icon: a purple Korean gate with a tiled roof, a bar across its two doors and two turtle-shaped bar holders, on a dark purple background"></p>
 
 Open Obsidian with Touch ID, Windows Hello, or your Android fingerprint. A screen lock, not encryption.
 

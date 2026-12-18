@@ -1,6 +1,6 @@
 # Bitjang
 
-<p align="center"><img src="assets/bitjang-hero.png" width="240" alt="Bitjang 아이콘: 거북 모양 둔테 두 개에 호박색 빗장을 지른 기와 대문"></p>
+<p align="center"><img src="assets/bitjang-hero.png" width="240" alt="Bitjang 아이콘: 짙은 보라 바탕에, 기와지붕 아래 두 문짝에 빗장을 지르고 거북 모양 둔테 두 개를 단 보라색 대문"></p>
 
 Touch ID, Windows Hello, 지문으로 여는 Obsidian. 화면 잠금이며 암호화는 아닙니다.
 
