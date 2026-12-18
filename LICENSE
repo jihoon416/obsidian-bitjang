@@ -19,17 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-party notice
-
-src/platform/hello-script.ts (and therefore the built main.js) contains Windows
-Hello interop code adapted from "Fingerprint Lock",
-https://github.com/alexpazzy/obsidian-fingerprint (native/WindowsHelloAuth.ps1),
-used under the MIT License:
-
-Copyright (c) 2026 Alex Paz
-
-The permission notice and disclaimer above apply to that code, with the
-copyright line of its author.
