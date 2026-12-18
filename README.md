@@ -10,9 +10,11 @@ Bitjang (빗장, "door bar") asks for your device's biometrics, or a backup pass
 
 It locks the whole vault window, not individual notes. If you only want to protect some notes, this plugin is the wrong tool.
 
+Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
+
 [Korean / 한국어](README.ko.md)
 
-> Status: version 0.1.0, written for one person's vaults and being prepared for public release. It is not in the Obsidian community plugin list yet.
+> Status: an early (0.x) public release, written for one person's vaults. It is not in the Obsidian community plugin list yet.
 > Source and releases: <https://github.com/jihoon416/obsidian-bitjang>.
 
 ## Platform status
@@ -21,11 +23,13 @@ It locks the whole vault window, not individual notes. If you only want to prote
 
 | Platform | Unlock methods | Status |
 |---|---|---|
-| macOS | Touch ID (the system dialog also accepts the Mac login password), plugin password | Tested on a real Mac: the Touch ID dialog opens when the vault locks, the plugin password unlocks, and the settings shortcut (`Cmd+,`) is blocked while locked. |
-| Windows 11 | Windows Hello, plugin password | Tested on a real PC: Windows Hello unlocks, and the plugin password unlocks. Not separately checked: whether the Hello window always appears in front of Obsidian. |
+| macOS | Touch ID (the system dialog also accepts the Mac login password), plugin password | Tested on a real Mac: the Touch ID dialog opens when Obsidian starts, Touch ID and the plugin password unlock, and the settings shortcut (`Cmd+,`) is blocked while locked. |
+| Windows 11 | Windows Hello (the system dialog also accepts the Windows PIN), plugin password | Tested on a real PC: Windows Hello unlocks, and the plugin password unlocks. Not separately checked: whether the Hello window always appears in front of Obsidian. |
 | Android | Fingerprint through the helper app, Bitjang for Obsidian (optional), plugin password | Tested on a real phone (Samsung, One UI): the password unlocks, and the fingerprint unlocks after the helper app is installed and paired. The startup snippet (see below) and its switch in the settings also work on the same phone. |
 | Linux | Plugin password; fingerprint through fprintd (experimental, off by default) | The lock screen and password were exercised in an automated Linux test container, not on a real Linux desktop. **The fingerprint option is not tested on real hardware.** Its fallback paths (missing, failing, or hanging `fprintd-verify`) were tested only with a stand-in program in the container. |
 | iOS and iPadOS | Plugin password only | Not tested on a device. The plugin loads on mobile and should behave like the Android password path, but there is no evidence for that. No biometric unlock: Obsidian cannot call it, and a helper app would need a paid Apple developer account. |
+
+The device checks in this table were made on development builds, before release 0.1.1. The 0.1.1 text changes (Korean line wrapping and helper app text) were checked only on an Android emulator.
 
 Not confirmed on a real device on any platform: the re-lock when the app returns from the background (60 seconds by default, and the other choices in the settings), the screen shade while the app is in the background, and the Obsidian 1.16 native mobile UI. If you rely on these, test them yourself first.
 
@@ -50,7 +54,7 @@ A person who is at your computer or holding your phone while the vault is locked
 | Someone who can change the password on any device | No | Changing the password does not ask for the old one, and the change spreads to your other devices with Sync. |
 | Repeated password guessing at the lock screen | No limit | There is no delay or lockout after wrong passwords today. |
 
-The same table, with more detail, is in `docs/threat-model.md`.
+The same table, with more detail, is in [docs/threat-model.md](docs/threat-model.md).
 
 ## Install
 
@@ -67,13 +71,42 @@ The password is for devices that have no biometrics, or when biometrics fail. On
 
 On Android the settings also show a warning next to the password field about vaults kept in the Obsidian app's own storage (see Recovery).
 
+### Update
+
+A manual installation does not update itself. To hear about new versions, open the repository on GitHub and choose Watch, Custom, Releases. To update, replace `main.js`, `manifest.json`, and `styles.css` in the plugin folder, keep `data.json`, then close Obsidian completely and open it again. Check that the lock screen appears. Update the helper app from the same source you installed it from.
+
+### Verify a download
+
+The three plugin files of a release are built by GitHub Actions and have a build provenance attestation. With the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify main.js -R jihoon416/obsidian-bitjang
+gh attestation verify manifest.json -R jihoon416/obsidian-bitjang
+gh attestation verify styles.css -R jihoon416/obsidian-bitjang
+```
+
+This shows which repository and workflow built a file. It is not a security audit.
+
+The helper APK on GitHub releases is built and signed on the maintainer's computer, so it has no attestation. Check its package name and signing certificate SHA-256:
+
+```
+io.github.jihoon416.bitjang
+66:69:40:79:90:8E:34:5F:B9:EE:A3:7C:29:07:8E:67:8A:38:C9:DA:50:E4:F6:56:FA:90:C9:FD:26:49:7F:C7
+```
+
+```sh
+apksigner verify --print-certs bitjang-helper.apk
+```
+
+`apksigner` (Android SDK build tools) prints the digest in lowercase without colons. The certificate name reads "Auth gate helper", the project's earlier working name.
+
 ### Why ASCII only
 
 The same password has to be typeable on every device you sync, and some devices and keyboards cannot type many non-ASCII characters (the macOS password field is one). Restricting it to ASCII avoids a password you can set on one device but not type on another.
 
 ## Using it
 
-- **Unlocking.** On macOS and Windows, a biometric dialog opens once when the vault locks, if an Obsidian window has focus. If it ends without a result, it does not reopen on its own; use the button on the lock screen. If biometrics are unavailable on the device, the password field opens.
+- **Unlocking.** On macOS and Windows, a biometric dialog opens once when Obsidian starts (when the plugin loads), as soon as an Obsidian window has focus. If it ends without a result, it does not reopen on its own; use the button on the lock screen. On Windows, if Windows Hello is not available on the device, the password field opens. On a Mac, select **Use password** if Touch ID does not work.
 - **Auto-lock.** The vault locks after a period with no keyboard, mouse, scroll, or touch input in Obsidian. The default is 10 minutes. Choose off, 1, 5, 10, 15, 30, or 60 minutes in the settings. Input inside an embedded frame such as a web viewer may not be counted, so the vault can lock while you read there.
 - **Lock now.** Click the lock icon in the left ribbon, or run the **Lock now** command from the command palette (you can bind it to a hotkey in Settings, Hotkeys). After auto-lock and Lock now, the biometric dialog does not open by itself; press the button.
 - **Phones and tablets.** The vault locks again when the app has been in the background for the chosen time or more: immediately, 15 seconds, 30 seconds, 1 minute (the default), or 5 minutes. There is no "off". While the app is in the background it is covered, and if you come back sooner the cover is removed without asking. While you are connecting the Android helper app, this re-lock is paused only while the dialog's own fingerprint check is waiting for the helper app and you have been away for less than a minute; after that, or when no check is waiting, the vault locks again as usual (which closes the dialog).
@@ -113,7 +146,6 @@ Obsidian plugins cannot call Android biometrics directly. A small helper app, **
 
 - Google Play: not published yet.
 - F-Droid: not published yet.
-- IzzyOnDroid: not published yet.
 - Aurora Store installs from Google Play or F-Droid, so it works once one of them lists the app.
 - APK from the [GitHub releases](https://github.com/jihoon416/obsidian-bitjang/releases). Each release's notes list the signing certificate SHA-256 of that APK.
 
@@ -143,7 +175,7 @@ If you leave Obsidian for longer than your re-lock time (1 minute by default) wh
 
 ### After pairing
 
-- The fingerprint dialog opens once when the app starts and once when the vault locks again. If you cancel or it fails, it does not reopen on its own. Use the button or the password.
+- The fingerprint dialog opens once when the app starts, and once when the vault locks again as you return to the app. After auto-lock and Lock now it does not open by itself. If you cancel or it fails, it does not reopen on its own. Use the button or the password.
 - **Several wrong fingerprints can lock the phone itself.** This happened on an emulator.
 - A new fingerprint added in Android makes the key unusable. Open the helper app, create a new key, unlock with the password, then turn the setting off and pair again. Clearing the helper app's data or reinstalling it has the same effect.
 - One key per phone, paired separately for each vault. A link can only ask for a signature; it cannot create or replace a key.
@@ -178,19 +210,21 @@ A lock screen that is already showing keeps the old password if Sync deletes the
 
 **A saved password that cannot be read keeps the lock on.** If `data.json` has a `password` entry that this version cannot understand (damaged, or a format of a newer version), the plugin does not open the vault. It covers it, accepts no password, and opens only through Touch ID, Windows Hello, or fingerprint where those are set up. The plugin never rewrites that entry, and it never saves over a file written by a newer version. A file with a layout version newer than this plugin knows (a `v` above 1) and no password this version can read is treated the same way, because the newer version may keep the password under another key. A password entry that is absent or `null` in a file of the current layout still means that no password is set, and nothing is locked.
 
-Two cases still leave the vault unlocked, with a notice, on purpose, because a lock that cannot be opened would be worse: `data.json` is not valid JSON at all (so there is no way to tell what it held), and password checking or the lock screen itself does not work on the device.
+**After an error the plugin opens the vault, on purpose,** with the notice that it was unlocked because of an error, because a lock that cannot be opened would be worse. This happens when `data.json` is not valid JSON (there is no way to tell what it held), and on an unexpected error while the plugin starts, locks, or locks again (for example, password checking or the lock screen does not work on the device, or reading `data.json` fails).
+
+**If the plugin does not run, there is no lock,** and Bitjang cannot show a notice: Restricted mode, the plugin turned off, or the plugin failing to load (which an Obsidian update could cause). After updating Obsidian or the plugin, check that the lock screen appears.
 
 ## Disclosures
 
 This section follows the Obsidian developer policies.
 
 - **Network:** none. The plugin and the helper app make no network requests, and the helper app has no internet permission. No telemetry, no ads, no account, no payment.
-- **Files outside the vault:** the plugin code reads and writes none. On Windows, PowerShell may create temporary files while it compiles the Windows Hello helper code.
+- **Files outside the vault:** the plugin code reads the contents of none and writes none. With the experimental Linux fingerprint switch on, it checks the type and permissions of `fprintd-verify` at the fixed system paths listed below before running it. On Windows, PowerShell may create temporary files while it compiles the Windows Hello helper code.
 - **Files it writes in the config folder:** besides its own `data.json`, on Android only, `snippets/bitjang-mobile-startup.css` when it is missing (bundled in `main.js`, never overwritten). When the plugin turns the snippet on (once) or you use the switch, Obsidian records the change in `appearance.json`.
 - **Programs it runs:** on Linux, only if you turn on the experimental fingerprint switch: `fprintd-verify`, found only at the fixed paths `/usr/bin`, `/usr/sbin`, `/bin`, or `/usr/local/bin` (never through `PATH`; a file that other users can write is refused). It is started with `execFile` without a shell and without arguments, with an environment of only `LC_ALL=C` and `LANG=C` (nothing is inherited from Obsidian, so no `HOME`, `PATH`, or `DBUS_SYSTEM_BUS_ADDRESS`) and a 30-second timeout, and counts as success only if it exits with code 0 and its last result line is exactly `Verify result: verify-match (done)`. On Windows only, `powershell.exe` (Windows PowerShell 5.1) with a fixed script (`src/platform/hello-script.ts`) to show Windows Hello. No user input is placed in the command line. The plugin passes a copy of Obsidian's environment variables to PowerShell, plus the window handle, a mode flag, and the text of the dialog (in the app's language, passed as data and never inserted into the script). It loads `child_process` through `window.require` only on desktop.
 - **Desktop-only code in a mobile-capable plugin:** the manifest has `isDesktopOnly: false` because the Android helper path needs mobile. Desktop-only calls run only after a platform check, so they are not loaded on phones.
 - **macOS:** Touch ID is shown through Electron's remote module (`window.electron.remote.systemPreferences.promptTouchID`).
-- **Private or undocumented Obsidian behavior** the plugin relies on. All of it is in `src/platform/internals.ts`, `styles.css`, and `src/title-guard.ts`, is checked for before use, and is restored on unload:
+- **Private or undocumented Obsidian behavior** the plugin relies on. Most of it is in `src/platform/internals.ts`, `styles.css`, and `src/title-guard.ts`, is checked for before use, and is restored on unload:
   - `window.electronWindow` and `window.electron.remote.getCurrentWindow().getNativeWindowHandle()`: the window handle that owns the Windows Hello dialog.
   - `app.setting.close()`: closes the settings window when the lock engages.
   - `app.customCss` (`enabledSnippets`, `readSnippets()`, `setCssEnabledStatus()`): the switch for the Android startup snippet. It changes state once by itself when a password is set, and afterwards only when you use the switch; after adding the file the plugin asks Obsidian to re-read the snippets folder.
@@ -199,6 +233,7 @@ This section follows the Obsidian developer policies.
   - Obsidian's start-up snapshot, which is an inert copy of the previous screen; `styles.css` blanks it. The phone snippet uses the `mod-loading` class on `.app-container` for the same purpose.
   - While locked, `document.title` is forced to `Obsidian` so a pop-out title does not show a note name.
   - Styles on the lock cover are set inline with `!important`, because `styles.css` is loaded only after the plugin's `onload`, and the cover must be in place before that.
+  - In the Android app, the `pause` event that Capacitor fires on the document, to notice that the helper app opened (`src/android-helper.ts`).
 - **Android helper app:** separate install, never downloaded by the plugin. Permission: `USE_BIOMETRIC` only. Cloud backup is disabled. The plugin calls it through `bitjang-helper://` links, and it answers through `obsidian://bitjang`, addressed only to Obsidian.
 - **Obfuscation:** none. `main.js` is minified by the build, the source is in this repository.
 
@@ -209,6 +244,13 @@ This section follows the Obsidian developer policies.
 | `<vault>/<config folder>/plugins/bitjang/data.json` (synced if Sync includes it) | The password as a PBKDF2-SHA256 hash with 600,000 iterations and a random salt, the auto-lock minutes, and the re-lock seconds. The password itself is never stored. |
 | Per vault and per device local storage (not synced) | `bitjang-inflight` (a marker that a biometric dialog was started), `bitjang-helper` (the helper's public key and whether fingerprint unlock is on), `bitjang-helper-pending` (a one-time request code and its timestamp), `bitjang-device-times` (the per-device switch and its two values), `bitjang-linux-fingerprint` (the experimental Linux switch), `bitjang-startup-css-done` (the Android startup snippet was turned on once, or you used its switch). None of it is secret. |
 | Helper app on the phone | A private key in the Android Keystore, which cannot be exported. |
+
+### Uninstall
+
+1. In the Bitjang settings, turn off fingerprint unlock (Android) and **Hide notes while Obsidian starts** (Android).
+2. Disable the plugin, then delete it (or delete the `plugins/bitjang` folder).
+3. Delete `snippets/bitjang-mobile-startup.css` in the config folder, if it is there.
+4. Uninstall the helper app.
 
 ### What is left after you uninstall
 
@@ -254,3 +296,5 @@ The Android helper app is in `android/`; see `android/build.sh`. The plugin and 
 ## License
 
 MIT License. See `LICENSE`.
+
+The Windows Hello code is adapted from [Fingerprint Lock](https://github.com/alexpazzy/obsidian-fingerprint) by Alex Paz (MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

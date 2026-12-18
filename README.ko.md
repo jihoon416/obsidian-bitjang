@@ -10,9 +10,11 @@ Touch ID, Windows Hello, 지문으로 여는 Obsidian. 화면 잠금이며 암�
 
 보관함 전체의 창을 잠급니다. 노트 몇 개만 골라 보호하는 용도에는 맞지 않습니다.
 
+비공식 소프트웨어입니다. Obsidian과 제휴·후원·승인 관계가 없습니다.
+
 [English](README.md)
 
-> 상태: 버전 0.1.0. 한 사람의 보관함용으로 만들어 공개를 준비하는 중이며 아직 Obsidian 커뮤니티 플러그인 목록에 없습니다.
+> 상태: 초기(0.x) 공개판. 한 사람의 보관함용으로 만들었으며 아직 Obsidian 커뮤니티 플러그인 목록에 없습니다.
 > 소스와 릴리스: <https://github.com/jihoon416/obsidian-bitjang>
 
 ## 플랫폼별 상태
@@ -21,11 +23,13 @@ Touch ID, Windows Hello, 지문으로 여는 Obsidian. 화면 잠금이며 암�
 
 | 플랫폼 | 해제 방법 | 상태 |
 |---|---|---|
-| macOS | Touch ID(시스템 창은 Mac 로그인 암호도 받음), 플러그인 비밀번호 | 실제 Mac에서 시험함: 잠길 때 Touch ID 창이 뜸, 비밀번호로 열림, 잠긴 동안 설정 단축키(`Cmd+,`) 차단. |
-| Windows 11 | Windows Hello, 플러그인 비밀번호 | 실제 PC에서 시험함: Windows Hello로 열림, 비밀번호로 열림. 따로 확인하지 않은 것: Hello 창이 항상 Obsidian 앞에 뜨는지. |
+| macOS | Touch ID(시스템 창은 Mac 로그인 암호도 받음), 플러그인 비밀번호 | 실제 Mac에서 시험함: Obsidian을 시작할 때 Touch ID 창이 뜸, Touch ID와 비밀번호로 열림, 잠긴 동안 설정 단축키(`Cmd+,`) 차단. |
+| Windows 11 | Windows Hello(시스템 창은 Windows PIN도 받음), 플러그인 비밀번호 | 실제 PC에서 시험함: Windows Hello로 열림, 비밀번호로 열림. 따로 확인하지 않은 것: Hello 창이 항상 Obsidian 앞에 뜨는지. |
 | Android | 도우미 앱을 통한 지문(선택), 플러그인 비밀번호 | 실제 휴대폰(Samsung, One UI)에서 시험함: 비밀번호로 열림, 도우미 앱을 설치·연결한 뒤 지문으로 열림. 시작 스니펫(아래)과 설정의 스위치도 같은 폰에서 작동을 확인함. |
 | Linux | 플러그인 비밀번호, fprintd 지문(실험적, 기본 꺼짐) | 잠금 화면과 비밀번호는 자동 시험용 Linux 컨테이너에서 확인했고 실제 Linux 데스크톱에서는 확인하지 않음. **지문 기능은 실제 기기에서 시험하지 않았습니다.** `fprintd-verify`가 없거나 실패하거나 멈출 때의 대체 동작은 컨테이너에서 대역 프로그램으로만 시험했습니다. |
 | iOS, iPadOS | 플러그인 비밀번호만 | 기기에서 시험 안 함. 모바일에서 플러그인이 로드되므로 Android 비밀번호 경로와 비슷하게 동작할 것으로 보이나 근거는 없음. 생체인증 없음: Obsidian 안에서 부를 수 없고, 도우미 앱은 유료 Apple 개발자 계정이 필요함. |
+
+표의 실기기 확인은 0.1.1 릴리스 전의 개발 빌드로 한 것입니다. 0.1.1의 글자 관련 변경(한국어 줄바꿈, 도우미 앱 글자)은 Android 에뮬레이터에서만 확인했습니다.
 
 어느 플랫폼에서도 실기기로 확인하지 않은 것: 앱이 백그라운드에서 돌아올 때의 재잠금(기본 60초, 설정에서 다른 시간도 고를 수 있음), 백그라운드 동안의 화면 가림막, Obsidian 1.16의 네이티브 모바일 UI. 이 기능에 기대려면 먼저 직접 시험하세요.
 
@@ -50,7 +54,7 @@ Obsidian 1.13.0 이상이 필요합니다. Android 도우미 앱은 Android 11 �
 | 어느 기기에서든 비밀번호를 바꿀 수 있는 사람 | 아니오 | 비밀번호를 바꿀 때 이전 비밀번호를 묻지 않으며, 바뀐 값은 Sync로 다른 기기에 퍼집니다. |
 | 잠금 화면에서 비밀번호를 반복해 넣는 것 | 제한 없음 | 현재는 틀려도 지연이나 잠김이 없습니다. |
 
-같은 표의 자세한 판은 `docs/threat-model.md`에 있습니다.
+같은 표의 자세한 판은 [docs/threat-model.md](docs/threat-model.md)에 있습니다.
 
 ## 설치
 
@@ -67,13 +71,42 @@ Obsidian 1.13.0 이상이 필요합니다. Android 도우미 앱은 Android 11 �
 
 Android에서는 비밀번호 칸 옆에, Obsidian 앱 전용 저장소의 보관함에 대한 경고도 표시됩니다(복구 절 참고).
 
+### 업데이트
+
+직접 설치한 플러그인은 저절로 업데이트되지 않습니다. 새 버전 알림을 받으려면 GitHub 저장소에서 Watch → Custom → Releases를 고르세요. 업데이트할 때는 플러그인 폴더의 `main.js`, `manifest.json`, `styles.css`를 덮어쓰고 `data.json`은 그대로 둔 뒤, Obsidian을 완전히 종료했다가 다시 여세요. 잠금 화면이 뜨는지 확인하세요. 도우미 앱은 처음 설치한 곳에서 업데이트하세요.
+
+### 받은 파일 확인하기
+
+릴리스의 플러그인 파일 3개는 GitHub Actions에서 빌드되며 빌드 출처 증명(attestation)이 있습니다. [GitHub CLI](https://cli.github.com/)로 확인합니다.
+
+```sh
+gh attestation verify main.js -R jihoon416/obsidian-bitjang
+gh attestation verify manifest.json -R jihoon416/obsidian-bitjang
+gh attestation verify styles.css -R jihoon416/obsidian-bitjang
+```
+
+어느 저장소의 어느 워크플로가 그 파일을 만들었는지를 보여 줄 뿐, 보안 감사는 아닙니다.
+
+GitHub 릴리스의 도우미 APK는 관리자의 컴퓨터에서 빌드·서명하므로 출처 증명이 없습니다. 패키지 이름과 서명 인증서 SHA-256을 확인하세요.
+
+```
+io.github.jihoon416.bitjang
+66:69:40:79:90:8E:34:5F:B9:EE:A3:7C:29:07:8E:67:8A:38:C9:DA:50:E4:F6:56:FA:90:C9:FD:26:49:7F:C7
+```
+
+```sh
+apksigner verify --print-certs bitjang-helper.apk
+```
+
+`apksigner`(Android SDK build tools)는 이 값을 콜론 없이 소문자로 보여 줍니다. 인증서 이름은 프로젝트의 옛 작업명인 "Auth gate helper"로 표시됩니다.
+
 ### ASCII만 쓰는 이유
 
 같은 비밀번호가 동기화하는 모든 기기에서 입력되어야 하는데, 기기와 키보드에 따라 한글 같은 문자를 입력할 수 없는 경우가 있습니다(macOS의 비밀번호 칸이 그렇습니다). ASCII로 제한하면 한 기기에서 정했는데 다른 기기에서 칠 수 없는 비밀번호를 피할 수 있습니다.
 
 ## 사용
 
-- **해제:** macOS와 Windows에서는 Obsidian 창에 포커스가 있을 때 잠기면 생체인증 창이 한 번 뜹니다. 결과 없이 끝나면 저절로 다시 뜨지 않으니 잠금 화면의 버튼을 누르세요. 기기에서 생체인증을 쓸 수 없으면 비밀번호 칸이 펼쳐집니다.
+- **해제:** macOS와 Windows에서는 Obsidian을 시작할 때(플러그인이 로드될 때) Obsidian 창에 포커스가 있으면, 또는 처음 포커스를 받을 때 생체인증 창이 한 번 뜹니다. 결과 없이 끝나면 저절로 다시 뜨지 않으니 잠금 화면의 버튼을 누르세요. Windows에서는 기기에서 Windows Hello를 쓸 수 없으면 비밀번호 칸이 펼쳐집니다. Mac에서는 Touch ID가 되지 않으면 **비밀번호 사용**을 누르세요.
 - **자동 잠금:** Obsidian에 입력(키보드, 마우스, 스크롤, 터치)이 없는 시간이 지나면 잠급니다. 기본 10분이며 설정에서 끔·1·5·10·15·30·60분 중 고릅니다. 웹 뷰어 같은 별도 틀 안의 입력은 세지 못할 수 있어 읽는 중에도 잠길 수 있습니다.
 - **지금 잠그기:** 왼쪽 리본의 자물쇠 아이콘을 누르거나, 커맨드 팔레트의 **지금 잠그기**(영어 화면에서는 **Lock now**) 커맨드를 실행합니다. 설정 → 단축키에서 키를 지정할 수 있습니다. 자동 잠금과 지금 잠그기 뒤에는 생체인증 창이 저절로 뜨지 않으니 버튼을 누르세요.
 - **휴대폰·태블릿:** 앱이 정한 시간 이상 백그라운드에 있다가 돌아오면 다시 잠깁니다. 즉시, 15초, 30초, 1분(기본), 5분 중에서 고르며 "끄기"는 없습니다. 백그라운드에 있는 동안 화면이 가려지고, 그보다 빨리 돌아오면 묻지 않고 걷힙니다. Android 도우미 앱을 연결하는 동안에는 연결 창의 지문 확인이 도우미 앱의 응답을 기다리는 중이고 자리를 비운 시간이 1분 미만일 때만 이 재잠금이 멈춥니다. 그 뒤이거나 기다리는 확인이 없으면 평소처럼 다시 잠깁니다(연결 창도 닫힘).
@@ -102,7 +135,7 @@ Android에서는 비밀번호 칸 옆에, Obsidian 앱 전용 저장소의 보�
 
 ## Android 지문
 
-Obsidian 플러그인은 Android 생체인증을 직접 부를 수 없어서, 작은 도우미 앱 **Obsidian용 빗장**(영어 이름 Bitjang for Obsidian, 패키지 `io.github.jihoon416.bitjang`, 소스는 `android/`)가 지문을 확인하고 요청에 서명합니다. 선택 기능이며 휴대폰마다 따로 설정합니다. **플러그인은 아무것도 내려받지 않으며 앱을 설치하지 않습니다.** 앱은 직접 설치합니다.
+Obsidian 플러그인은 Android 생체인증을 직접 부를 수 없어서, 작은 도우미 앱 **Obsidian용 빗장**(영어 이름 Bitjang for Obsidian, 패키지 `io.github.jihoon416.bitjang`, 소스는 `android/`)이 지문을 확인하고 요청에 서명합니다. 선택 기능이며 휴대폰마다 따로 설정합니다. **플러그인은 아무것도 내려받지 않으며 앱을 설치하지 않습니다.** 앱은 직접 설치합니다.
 
 - 앱의 권한은 `USE_BIOMETRIC` 하나입니다. 인터넷 권한이 없습니다.
 - 개인키는 Android Keystore 밖으로 나가지 않고 지문을 댈 때만 서명합니다. 플러그인은 공개키만 그 기기에 저장합니다(Sync 안 됨).
@@ -113,7 +146,6 @@ Obsidian 플러그인은 Android 생체인증을 직접 부를 수 없어서, �
 
 - Google Play: 아직 게시 전.
 - F-Droid: 아직 게시 전.
-- IzzyOnDroid: 아직 게시 전.
 - Aurora Store는 Google Play나 F-Droid의 앱을 받으므로, 둘 중 하나에 앱이 올라온 뒤에 쓸 수 있습니다.
 - [GitHub 릴리스](https://github.com/jihoon416/obsidian-bitjang/releases)의 APK: 각 릴리스 설명에 그 APK의 서명 인증서 SHA-256을 적습니다.
 
@@ -134,7 +166,7 @@ Obsidian 플러그인은 Android 생체인증을 직접 부를 수 없어서, �
 
 1. 휴대폰 설정에 지문을 등록합니다.
 2. Obsidian에서 플러그인 비밀번호를 먼저 정합니다.
-3. 앱 목록에서 **Obsidian용 빗장**를 열고 "키 만들기"를 누른 뒤 "공개키 복사"를 누릅니다. 6자리 확인 코드가 보입니다.
+3. 앱 목록에서 **Obsidian용 빗장**을 열고 "키 만들기"를 누른 뒤 "공개키 복사"를 누릅니다. 6자리 확인 코드가 보입니다.
 4. Obsidian → Bitjang 설정 → "지문으로 열기 (이 휴대폰)" → "연결" → 공개키 붙여넣기 → 확인 코드 보기 버튼.
 5. 코드가 도우미 앱의 코드와 같을 때만 "같습니다"를 누릅니다. 다르면 취소하고 키를 다시 복사하세요. 이 코드는 키의 짧은 지문이며 클립보드에 옛 키가 남은 것 같은 착오를 잡아 줍니다. 약 20비트뿐이라 의도적인 공격은 막지 못합니다.
 6. 지문을 한 번 댑니다. 이 시험이 실제 보호입니다. 붙여넣은 공개키에 맞는 개인키로 도우미 앱이 시험 메시지에 서명해야만 지문 해제가 켜집니다.
@@ -143,7 +175,7 @@ Obsidian 플러그인은 Android 생체인증을 직접 부를 수 없어서, �
 
 ### 연결 뒤
 
-- 앱을 새로 켤 때와 다시 잠길 때 지문 창이 **한 번** 뜹니다. 취소하거나 실패하면 저절로 다시 뜨지 않으니 버튼이나 비밀번호를 쓰세요.
+- 앱을 새로 켤 때와, 앱으로 돌아와 다시 잠길 때 지문 창이 **한 번** 뜹니다. 자동 잠금과 지금 잠그기 뒤에는 저절로 뜨지 않습니다. 취소하거나 실패하면 저절로 다시 뜨지 않으니 버튼이나 비밀번호를 쓰세요.
 - **지문을 여러 번 틀리면 휴대폰 자체가 잠길 수 있습니다.** 에뮬레이터에서 확인했습니다.
 - Android에 지문을 새로 등록하면 키를 더 쓸 수 없습니다. 도우미 앱에서 새 키를 만들고 비밀번호로 연 뒤 설정에서 끄고 다시 연결하세요. 도우미 앱의 데이터를 지우거나 다시 설치한 때도 같습니다.
 - 키는 휴대폰에 하나이며 보관함마다 따로 연결합니다. 링크로는 서명만 요청할 수 있고 키를 만들거나 바꿀 수 없습니다.
@@ -176,19 +208,21 @@ Obsidian 플러그인은 Android 생체인증을 직접 부를 수 없어서, �
 
 **저장된 비밀번호를 읽을 수 없으면 잠금을 유지합니다.** `data.json`에 이 버전이 이해하지 못하는 `password` 항목이 있으면(손상되었거나 더 새 버전의 형식) 플러그인은 보관함을 열지 않습니다. 덮개를 씌우고 어떤 비밀번호도 받지 않으며, 설정되어 있는 Touch ID, Windows Hello, 지문으로만 열립니다. 그 항목을 고쳐 쓰지 않고, 더 새 버전이 쓴 파일 위에 저장하지도 않습니다. 이 플러그인이 아는 것보다 새로운 파일 형식(`v`가 1보다 큼)인데 이 버전이 읽을 수 있는 비밀번호가 없는 파일도 같게 다룹니다. 더 새 버전이 비밀번호를 다른 키에 둘 수 있기 때문입니다. 현재 형식의 파일에서 `password` 항목이 없거나 `null`이면 예전처럼 "비밀번호 없음"이며 아무것도 잠그지 않습니다.
 
-두 경우에는 열 수 없는 잠금이 더 나쁘기 때문에 일부러 알림만 띄우고 잠그지 않습니다. `data.json`이 JSON으로 읽히지 않는 경우(무엇이 들어 있었는지 알 수 없으므로), 그리고 기기에서 비밀번호 확인이나 잠금 화면 자체가 동작하지 않는 경우입니다.
+**오류가 나면 플러그인은 일부러 보관함을 열고** "오류로 잠금을 해제했습니다" 알림을 띄웁니다. 열 수 없는 잠금이 더 나쁘기 때문입니다. `data.json`이 JSON으로 읽히지 않는 경우(무엇이 들어 있었는지 알 수 없으므로), 그리고 플러그인이 시작하거나 잠그거나 다시 잠그는 동안 예상하지 못한 오류가 난 경우(예: 기기에서 비밀번호 확인이나 잠금 화면이 동작하지 않음, `data.json` 읽기 실패)입니다.
+
+**플러그인이 실행되지 않으면 잠금이 없으며** Bitjang은 알림도 띄울 수 없습니다. 제한 모드, 플러그인 끔, 플러그인 로드 실패(Obsidian 업데이트 때문에 생길 수 있음)가 그렇습니다. Obsidian이나 플러그인을 업데이트한 뒤에는 잠금 화면이 뜨는지 확인하세요.
 
 ## 공개 사항 (Disclosures)
 
 Obsidian 개발자 정책에 따른 고지입니다.
 
 - **네트워크:** 없음. 플러그인과 도우미 앱 모두 네트워크 요청을 하지 않으며 도우미 앱에는 인터넷 권한이 없습니다. 텔레메트리, 광고, 계정, 결제 없음.
-- **보관함 밖 파일:** 플러그인 코드는 읽거나 쓰지 않습니다. Windows에서는 PowerShell이 Windows Hello 코드를 컴파일하는 동안 임시 파일을 만들 수 있습니다.
+- **보관함 밖 파일:** 플러그인 코드는 내용을 읽지도 쓰지도 않습니다. 실험적 Linux 지문 스위치를 켜면, 실행하기 전에 아래 고정 시스템 경로의 `fprintd-verify`의 종류와 권한을 확인합니다. Windows에서는 PowerShell이 Windows Hello 코드를 컴파일하는 동안 임시 파일을 만들 수 있습니다.
 - **설정 폴더에 쓰는 파일:** 자기 `data.json` 말고는, Android에서만 `snippets/bitjang-mobile-startup.css`가 없을 때 만듭니다(`main.js`에 포함된 내용, 덮어쓰지 않음). 플러그인이 스니펫을 (한 번) 켜거나 스위치를 쓰면 Obsidian이 `appearance.json`에 기록합니다.
 - **실행하는 프로그램:** Linux에서는 실험적 지문 스위치를 켰을 때만 `fprintd-verify`를 실행합니다. 고정 경로 `/usr/bin`, `/usr/sbin`, `/bin`, `/usr/local/bin`에서만 찾고(`PATH`는 쓰지 않음, 다른 사용자가 쓸 수 있는 파일은 거부), 셸 없이 인자 없이 `execFile`로, 환경 변수는 `LC_ALL=C`와 `LANG=C`뿐(Obsidian의 환경에서 아무것도 물려받지 않으므로 `HOME`, `PATH`, `DBUS_SYSTEM_BUS_ADDRESS`도 없음)이고 30초 제한으로 시작합니다. 종료 코드 0이고 마지막 결과 줄이 정확히 `Verify result: verify-match (done)`일 때만 성공으로 칩니다. Windows에서만 `powershell.exe`(Windows PowerShell 5.1)를 고정 스크립트(`src/platform/hello-script.ts`)로 실행해 Windows Hello를 띄웁니다. 사용자 입력을 명령줄에 넣지 않습니다. Obsidian 환경 변수의 사본과 창 핸들, 모드 값, 창에 표시할 문구(앱 언어, 자료로만 넘기고 스크립트에는 넣지 않음)를 PowerShell에 넘깁니다. `child_process`는 컴퓨터에서만 `window.require`로 불러옵니다.
 - **모바일을 지원하는 플러그인 안의 데스크톱 전용 코드:** Android 도우미 경로 때문에 매니페스트는 `isDesktopOnly: false`입니다. 데스크톱 전용 호출은 플랫폼 검사 뒤에서만 실행되므로 휴대폰에서는 불러오지 않습니다.
 - **macOS:** Touch ID는 Electron의 remote 모듈(`window.electron.remote.systemPreferences.promptTouchID`)로 띄웁니다.
-- **공개되지 않았거나 문서화되지 않은 Obsidian 동작.** 모두 `src/platform/internals.ts`, `styles.css`, `src/title-guard.ts`에 있고, 쓰기 전에 존재를 확인하며, 플러그인을 끌 때 원복합니다.
+- **공개되지 않았거나 문서화되지 않은 Obsidian 동작.** 대부분 `src/platform/internals.ts`, `styles.css`, `src/title-guard.ts`에 있고, 쓰기 전에 존재를 확인하며, 플러그인을 끌 때 원복합니다.
   - `window.electronWindow`와 `window.electron.remote.getCurrentWindow().getNativeWindowHandle()`: Windows Hello 창을 소유할 창 핸들.
   - `app.setting.close()`: 잠길 때 설정 창을 닫음.
   - `app.customCss`(`enabledSnippets`, `readSnippets()`, `setCssEnabledStatus()`): Android 시작 스니펫의 스위치. 비밀번호가 설정되면 한 번 저절로 켜고, 그 뒤에는 스위치를 눌렀을 때만 바꾸며, 파일을 만든 뒤에는 Obsidian에 스니펫 폴더를 다시 읽게 합니다.
@@ -197,6 +231,7 @@ Obsidian 개발자 정책에 따른 고지입니다.
   - Obsidian의 시작 스냅샷(이전 화면의 비활성 사본): `styles.css`가 비웁니다. 휴대폰 스니펫은 같은 목적으로 `.app-container`의 `mod-loading` 클래스를 씁니다.
   - 잠긴 동안 `document.title`을 `Obsidian`으로 고정: 팝아웃 제목에 노트 이름이 보이지 않게 함.
   - 잠금 덮개의 스타일은 `!important` 인라인으로 지정합니다. `styles.css`는 플러그인의 `onload` 뒤에야 로드되는데 덮개는 그 전에 있어야 하기 때문입니다.
+  - Android 앱에서 Capacitor가 document에 보내는 `pause` 이벤트: 도우미 앱이 열린 것을 알기 위함(`src/android-helper.ts`).
 - **Android 도우미 앱:** 별도 설치이며 플러그인이 내려받지 않습니다. 권한은 `USE_BIOMETRIC`만. 클라우드 백업 꺼짐. 플러그인은 `bitjang-helper://` 링크로 부르고, 앱은 Obsidian에게만 `obsidian://bitjang`로 답합니다.
 - **난독화:** 없음. `main.js`는 빌드가 압축하며 소스는 이 저장소에 있습니다.
 
@@ -207,6 +242,13 @@ Obsidian 개발자 정책에 따른 고지입니다.
 | `<보관함>/<설정 폴더>/plugins/bitjang/data.json` (Sync가 포함하면 동기화됨) | PBKDF2-SHA256(600,000회, 무작위 salt)으로 만든 비밀번호 해시, 자동 잠금 분, 재잠금 초. 비밀번호 자체는 저장하지 않습니다. |
 | 보관함·기기별 로컬 저장소 (동기화 안 됨) | `bitjang-inflight`(생체인증 창을 띄웠다는 표시), `bitjang-helper`(도우미 공개키와 지문 해제 켜짐 여부), `bitjang-helper-pending`(1회용 요청 코드와 시각), `bitjang-device-times`(기기별 값 스위치와 두 값), `bitjang-linux-fingerprint`(실험적 Linux 스위치), `bitjang-startup-css-done`(Android 시작 스니펫을 한 번 켰거나 스위치를 씀). 비밀은 없습니다. |
 | 휴대폰의 도우미 앱 | Android Keystore의 개인키(꺼낼 수 없음). |
+
+### 제거 순서
+
+1. Bitjang 설정에서 지문 해제(Android)와 **시작할 때 노트 가리기**(Android)를 끕니다.
+2. 플러그인을 끈 뒤 삭제합니다(또는 `plugins/bitjang` 폴더 삭제).
+3. 설정 폴더의 `snippets/bitjang-mobile-startup.css`가 있으면 지웁니다.
+4. 도우미 앱을 지웁니다.
 
 ### 제거한 뒤에 남는 것
 
@@ -252,3 +294,5 @@ Android 도우미 앱은 `android/`에 있습니다(`android/build.sh`). 플러�
 ## 라이선스
 
 MIT 라이선스입니다. `LICENSE`를 보세요.
+
+Windows Hello 코드는 Alex Paz의 [Fingerprint Lock](https://github.com/alexpazzy/obsidian-fingerprint)(MIT)을 고쳐 쓴 것입니다. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 보세요.
