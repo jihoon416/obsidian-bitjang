@@ -70,7 +70,9 @@ build_unsigned() {
 		-bootclasspath "$PLATFORM:$TOOLS/core-lambda-stubs.jar" \
 		-d "$OUT/classes" "$HERE"/src/io/github/jihoon416/bitjang/*.java "$OUT/gen/io/github/jihoon416/bitjang/R.java"
 	"$TOOLS/d8" --release --min-api 30 --lib "$PLATFORM" --output "$OUT" "$OUT"/classes/io/github/jihoon416/bitjang/*.class
-	(cd "$OUT" && zip -q -X -D unsigned.apk classes.dex)
+	# A fixed entry time, so that the same source and tools give the same file.
+	TZ=UTC touch -t 198001010000.00 "$OUT/classes.dex"
+	(cd "$OUT" && TZ=UTC zip -q -X -D unsigned.apk classes.dex)
 	"$TOOLS/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/unsigned-aligned.apk"
 	rm -f "$OUT/unsigned.apk"
 	echo "Built $OUT/unsigned-aligned.apk (versionCode $VERSION_CODE, versionName $VERSION_NAME)"
