@@ -1,6 +1,6 @@
 # Bitjang
 
-<p align="center"><img src="assets/bitjang-hero.png" width="240" alt="Bitjang icon: an arched double door held shut by an amber bar with two iron ring pulls"></p>
+<p align="center"><img src="assets/bitjang-hero.png" width="240" alt="Bitjang icon: a tiled-roof Korean gate held shut by an amber bar through two turtle-shaped holders"></p>
 
 Open Obsidian with Touch ID, Windows Hello, or your Android fingerprint. A screen lock, not encryption.
 

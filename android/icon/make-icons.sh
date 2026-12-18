@@ -1,12 +1,11 @@
 #!/bin/sh
-# Consistency check for the launcher assets (no output files are produced):
+# Consistency check for the icon assets (no output files are produced):
 #  - the themed-icon path in icon/monochrome.svg equals the pathData of
-#    res/drawable/ic_launcher_monochrome.xml (regenerate both with `node scripts/icons/gen-monochrome.cjs`)
-#  - the background colour in res/drawable/ic_launcher_background.xml equals icon/background-color.txt
+#    res/drawable/ic_launcher_monochrome.xml
+#  - the background colour in res/drawable/ic_launcher_background.xml equals the master's (icon/icon.svg)
 #  - the foreground layer is a 432x432 PNG with alpha, the store icon a 512x512 PNG < 1024 KB
-# The raster files are made from the source illustration with `node scripts/icons/build-assets.cjs <art.png>`
-# (the illustration itself is not part of the public tree).
-# Needs sips (macOS) for the PNG checks; without it only the XML checks run.
+# All of them are made from icon/icon.svg with `node scripts/icons/build-assets.cjs` (needs rsvg-convert).
+# Needs sips (macOS) for the PNG size checks; without it those are skipped.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 RES=$HERE/../res
@@ -16,9 +15,9 @@ path_svg=$(tr '\n' ' ' < "$HERE/monochrome.svg" | sed -n 's/.*id="monochrome"[^>
 path_xml=$(sed -n 's/.*android:pathData="\([^"]*\)".*/\1/p' "$RES/drawable/ic_launcher_monochrome.xml")
 [ "$path_xml" = "$path_svg" ] || { echo "ic_launcher_monochrome.xml differs from monochrome.svg" >&2; exit 1; }
 
-want=$(tr -d '\n ' < "$HERE/background-color.txt")
+want=$(sed -n 's/.*<g id="background"><rect [^>]*fill="\(#[0-9A-Fa-f]*\)".*/\1/p' "$HERE/icon.svg" | tr a-f A-F)
 have=$(sed -n 's/.*android:fillColor="\(#[0-9A-Fa-f]*\)".*/\1/p' "$RES/drawable/ic_launcher_background.xml")
-[ "$have" = "$want" ] || { echo "background colour $have differs from background-color.txt ($want)" >&2; exit 1; }
+[ -n "$want" ] && [ "$have" = "$want" ] || { echo "background colour $have differs from icon.svg ($want)" >&2; exit 1; }
 
 for layer in "$RES/mipmap-anydpi/ic_launcher.xml" "$RES/mipmap-anydpi/ic_launcher_round.xml"; do
 	for tag in background foreground monochrome; do
