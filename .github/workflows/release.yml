@@ -1,6 +1,7 @@
-# Not yet run: no tag has been pushed. Based on the Obsidian docs
-# "Release your plugin with GitHub Actions". Review before the first release.
-# Needs the repository setting Actions > General > Workflow permissions = Read and write.
+# Based on the Obsidian docs "Release your plugin with GitHub Actions". Creates a
+# draft release for a version tag. The `permissions` block below is enough: the
+# repository's default workflow permissions can stay read-only.
+# The Android APK is signed outside CI and attached to the draft by hand.
 name: Release Obsidian plugin
 
 on:

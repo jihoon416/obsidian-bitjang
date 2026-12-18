@@ -93,6 +93,10 @@ export const ko: Messages = {
 	'settings.connect': '연결',
 	'settings.turnOff': '끄기',
 	'startupCss.name': '시작할 때 노트 가리기',
+	'startupCss.desc':
+		'CSS 스니펫 bitjang-mobile-startup.css로, Obsidian이 시작되는 동안 마지막 노트가 잠깐 보이지 않게 합니다. 비밀번호가 설정되면 한 번 자동으로 켜지며, 끌 수 있습니다. 다음에 시작할 때부터 적용됩니다.',
+	'startupCss.pointer':
+		'Bitjang 설정의 "{name}"가 Obsidian이 시작되는 동안 마지막 노트가 보이지 않게 합니다.',
 	'startupCss.tip':
 		'Obsidian이 시작되는 동안 마지막 노트가 잠깐 보이지 않게 하려면, README의 CSS 스니펫을 {folder}에 bitjang-mobile-startup.css로 저장하고 설정 → 모양 → CSS 스니펫에서 켜세요.',
 

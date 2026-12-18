@@ -10,6 +10,7 @@ import {
 import { HELPER_INSTALL_URL } from './constants.ts';
 import { t, type MessageKey } from './i18n.ts';
 import type { NativeAuth } from './native-auth.ts';
+import { snippetSwitch } from './platform/internals.ts';
 
 // `saveLocalStorage` is per vault and per device, and Sync never sees it.
 const CONFIG_KEY = 'bitjang-helper';
@@ -162,7 +163,10 @@ class HelperSetupModal extends Modal {
 		el.createEl('p', { text: t('helper.modal.chooser') });
 		el.createEl('p', { text: t('helper.modal.lockoutWarning') });
 		el.createEl('p', {
-			text: t('startupCss.tip', { folder: startupCssFolder(this.app) }),
+			// Points to the switch in the settings, where there is one.
+			text: snippetSwitch(this.app)
+				? t('startupCss.pointer', { name: t('startupCss.name') })
+				: t('startupCss.tip', { folder: startupCssFolder(this.app) }),
 			cls: 'bitjang-tip',
 		});
 

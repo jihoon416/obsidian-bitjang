@@ -1,5 +1,6 @@
 /* Bitjang, phones: hide Obsidian's preview of the last note while plugins load.
-   Copy it, with this file name, to <vault>/.obsidian/snippets/ and turn it on under Settings > Appearance. */
+   On Android the plugin adds this file to <vault>/.obsidian/snippets/ and turns it on once
+   when a password is set. Turn it off or on in the Bitjang settings, or under Appearance. */
 .app-container.mod-loading .workspace {
 	visibility: hidden;
 	opacity: 0;

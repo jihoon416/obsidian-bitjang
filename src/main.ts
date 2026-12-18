@@ -1,4 +1,5 @@
 import { getLanguage, Notice, Platform, Plugin } from 'obsidian';
+import startupCss from '../bitjang-mobile-startup.css';
 import { AndroidHelper } from './android-helper.ts';
 import { DataStore } from './data-store.ts';
 import { DeviceAuth } from './device-auth.ts';
@@ -25,13 +26,15 @@ import {
 	type SaveResult,
 } from './logic.ts';
 import { getNativeAuth, type NativeAuth } from './native-auth.ts';
-import { closeSettings, wrapWindowOpen } from './platform/internals.ts';
+import { closeSettings, snippetSwitch, wrapWindowOpen } from './platform/internals.ts';
 import { BitjangSettingTab } from './settings.ts';
+import { createStartupSnippet, StartupSnippet } from './startup-snippet.ts';
 
 const INFLIGHT_KEY = 'bitjang-inflight';
 // Both are `saveLocalStorage` values: per vault and per device, never synced.
 const DEVICE_TIMES_KEY = 'bitjang-device-times';
 const LINUX_FINGERPRINT_KEY = 'bitjang-linux-fingerprint';
+const STARTUP_DECIDED_KEY = 'bitjang-startup-css-done';
 // styles.css blanks Obsidian's start-up snapshot while this class is on the body.
 const PRIVATE_CLASS = 'bitjang-private';
 const IDLE_CHECK_MS = 5_000;
@@ -64,6 +67,18 @@ export default class BitjangPlugin extends Plugin {
 	private newerData = false;
 	/** Kept so its status line can be redrawn once data.json has been read. */
 	private settingTab: BitjangSettingTab | null = null;
+	/** The phone start-up snippet; used in the Android app only. */
+	readonly startupSnippet = new StartupSnippet({
+		create: async () => {
+			const { adapter, configDir } = this.app.vault;
+			if (await createStartupSnippet(adapter, configDir, startupCss)) await snippetSwitch(this.app)?.reload();
+		},
+		snippets: () => snippetSwitch(this.app),
+		isDecided: () => this.app.loadLocalStorage(STARTUP_DECIDED_KEY) === true,
+		setDecided: () => this.app.saveLocalStorage(STARTUP_DECIDED_KEY, true),
+	});
+	/** The latest automatic turning on of the snippet; never rejects. */
+	private snippetTurnedOn: Promise<void> = Promise.resolve();
 	/** Every write of data.json goes through here, one at a time. */
 	private readonly store = new DataStore(
 		{ load: () => this.loadData() as Promise<unknown>, save: (data) => this.saveData(data) },
@@ -135,6 +150,12 @@ export default class BitjangPlugin extends Plugin {
 			}
 		} catch (error) {
 			console.error('Bitjang: device authentication is not available', error);
+		}
+		// Only the Android app shows the last note while it loads. Not awaited.
+		if (Platform.isAndroidApp) {
+			this.startupSnippet.create().catch((error: unknown) => {
+				console.error('Bitjang: could not add the start-up snippet', error);
+			});
 		}
 		try {
 			this.registerFeatures();
@@ -258,6 +279,7 @@ export default class BitjangPlugin extends Plugin {
 		if (this.screen.locked && !isLockOn(next)) return;
 		this.newerData = isNewerData(raw);
 		this.apply(next);
+		await this.snippetTurnedOn;
 		this.refreshSettingTab();
 	}
 
@@ -293,7 +315,10 @@ export default class BitjangPlugin extends Plugin {
 
 	async setPassword(password: string): Promise<SaveResult> {
 		const hash = await hashPassword(password);
-		return this.save({ password: hash });
+		const result = await this.save({ password: hash });
+		// So that the switch in the settings is right when the tab is redrawn.
+		await this.snippetTurnedOn;
+		return result;
 	}
 
 	/** Synced value (data.json). */
@@ -328,6 +353,12 @@ export default class BitjangPlugin extends Plugin {
 		this.app.workspace.containerEl.doc.body.classList.toggle(PRIVATE_CLASS, isLockOn(data));
 		// The lock screen shows the password form, or what to do without one.
 		this.screen.refresh();
+		// Every way a password shows up comes through here: load, settings, sync.
+		if (Platform.isAndroidApp && isLockOn(data)) {
+			this.snippetTurnedOn = this.startupSnippet.turnOnOnce().catch((error: unknown) => {
+				console.error('Bitjang: could not turn on the start-up snippet', error);
+			});
+		}
 	}
 
 	private async boot(): Promise<void> {

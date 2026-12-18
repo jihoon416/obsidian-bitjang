@@ -38,6 +38,8 @@ const context = await esbuild.context({
 		...builtinModules,
 	],
 	format: 'cjs',
+	// bitjang-mobile-startup.css is bundled as text and written by the plugin.
+	loader: { '.css': 'text' },
 	target: 'es2021',
 	logLevel: 'info',
 	sourcemap: prod || e2e ? false : 'inline',

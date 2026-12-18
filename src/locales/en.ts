@@ -98,6 +98,10 @@ export const en = {
 	'settings.connect': 'Connect',
 	'settings.turnOff': 'Turn off',
 	'startupCss.name': 'Hide notes while Obsidian starts',
+	'startupCss.desc':
+		'Keeps your last note from showing for a moment while Obsidian starts, with the CSS snippet bitjang-mobile-startup.css. It is turned on once when a password is set, and you can turn it off. Takes effect from the next start.',
+	'startupCss.pointer':
+		'"{name}" in the Bitjang settings keeps your last note from showing while Obsidian starts.',
 	'startupCss.tip':
 		'To keep your last note from showing for a moment while Obsidian starts, save the CSS snippet from the README as bitjang-mobile-startup.css in {folder}, then turn it on in Settings > Appearance > CSS snippets.',
 

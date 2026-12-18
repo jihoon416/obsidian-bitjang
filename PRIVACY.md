@@ -13,7 +13,8 @@ Bitjang and its Android helper app do not collect, transmit, share or sell any d
 
 ### What the Obsidian plugin stores (on your own device and vault only)
 - In the plugin's `data.json` inside your vault: a salted password hash (`password`, format `pbkdf2-sha256$600000$salt$hash`; not the password itself), the auto-lock time (`autoLockMinutes`), the mobile relock grace time (`relockGraceSeconds`) and a layout version (`v`). If you use a sync service for your vault, this file is synced by that service, not by us.
-- In Obsidian's per-device local storage (never in the vault, not synced): `bitjang-helper` (the helper app's public key and an enabled flag), `bitjang-helper-pending` (a one-time random request number and its time), `bitjang-inflight` (a marker while a check is running), `bitjang-device-times` (per-device lock times), `bitjang-linux-fingerprint` (an on/off flag).
+- In Obsidian's per-device local storage (never in the vault, not synced): `bitjang-helper` (the helper app's public key and an enabled flag), `bitjang-helper-pending` (a one-time random request number and its time), `bitjang-inflight` (a marker while a check is running), `bitjang-device-times` (per-device lock times), `bitjang-linux-fingerprint` (an on/off flag), `bitjang-startup-css-done` (a marker that the start-up style was turned on or chosen).
+- On Android the plugin creates `snippets/bitjang-mobile-startup.css` (a small style sheet, no personal data) in your vault's config folder if it is missing, and turns it on once when a password is set (you can turn it off). Turning it on or off changes Obsidian's `appearance.json`. These files stay after you remove the plugin, and a sync service may sync them.
 - On desktop the plugin asks the operating system for Touch ID, Windows Hello or fprintd. The operating system keeps your fingerprint data; the plugin never receives it.
 
 ### What the Android helper app stores
@@ -47,7 +48,8 @@ Bitjang과 Android 도우미 앱은 어떤 데이터도 수집·전송·공유·
 
 ### Obsidian 플러그인이 저장하는 것 (사용자의 기기와 보관함에만)
 - 보관함 안 플러그인의 `data.json`: 소금 친 비밀번호 해시(`password`, 형식 `pbkdf2-sha256$600000$소금$해시`, 비밀번호 자체가 아님), 자동 잠금 시간(`autoLockMinutes`), 모바일 재잠금 유예 시간(`relockGraceSeconds`), 파일 형식 버전(`v`). 보관함을 동기화 서비스로 쓰면 이 파일은 그 서비스가 동기화하며, 저희는 받지 않습니다.
-- Obsidian의 기기별 로컬 저장소(보관함에 없고 동기화되지 않음): `bitjang-helper`(도우미 앱 공개키와 사용 여부), `bitjang-helper-pending`(일회용 무작위 요청 번호와 시각), `bitjang-inflight`(확인 중 표시), `bitjang-device-times`(기기별 잠금 시간), `bitjang-linux-fingerprint`(켬/끔 표시).
+- Obsidian의 기기별 로컬 저장소(보관함에 없고 동기화되지 않음): `bitjang-helper`(도우미 앱 공개키와 사용 여부), `bitjang-helper-pending`(일회용 무작위 요청 번호와 시각), `bitjang-inflight`(확인 중 표시), `bitjang-device-times`(기기별 잠금 시간), `bitjang-linux-fingerprint`(켬/끔 표시), `bitjang-startup-css-done`(시작 스타일을 켰거나 선택했다는 표시).
+- Android에서는 `snippets/bitjang-mobile-startup.css`(작은 스타일 파일, 개인 정보 없음)가 없으면 보관함의 설정 폴더에 만들고, 비밀번호가 설정되면 한 번 켭니다(끌 수 있음). 켜고 끄면 Obsidian의 `appearance.json`이 바뀝니다. 이 파일들은 플러그인을 지워도 남으며 동기화 서비스가 동기화할 수 있습니다.
 - 데스크톱에서는 운영체제에 Touch ID, Windows Hello, fprintd를 요청합니다. 지문 정보는 운영체제가 보관하며 플러그인은 받지 않습니다.
 
 ### Android 도우미 앱이 저장하는 것

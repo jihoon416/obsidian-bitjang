@@ -23,7 +23,7 @@ It locks the whole vault window, not individual notes. If you only want to prote
 |---|---|---|
 | macOS | Touch ID (the system dialog also accepts the Mac login password), plugin password | Tested on a real Mac: the Touch ID dialog opens when the vault locks, the plugin password unlocks, and the settings shortcut (`Cmd+,`) is blocked while locked. |
 | Windows 11 | Windows Hello, plugin password | Tested on a real PC: Windows Hello unlocks, and the plugin password unlocks. Not separately checked: whether the Hello window always appears in front of Obsidian. |
-| Android | Fingerprint through the helper app, Bitjang for Obsidian (optional), plugin password | Tested on a real phone (Samsung, One UI): the password unlocks, and the fingerprint unlocks after the helper app is installed and paired. The startup snippet (see below) was tested on the same phone. |
+| Android | Fingerprint through the helper app, Bitjang for Obsidian (optional), plugin password | Tested on a real phone (Samsung, One UI): the password unlocks, and the fingerprint unlocks after the helper app is installed and paired. The startup snippet (see below) was tested on the same phone, copied by hand; creating the file, turning it on once, and the switch in the settings were tested only on an Android emulator. |
 | Linux | Plugin password; fingerprint through fprintd (experimental, off by default) | The lock screen and password were exercised in an automated Linux test container, not on a real Linux desktop. **The fingerprint option is not tested on real hardware.** Its fallback paths (missing, failing, or hanging `fprintd-verify`) were tested only with a stand-in program in the container. |
 | iOS and iPadOS | Plugin password only | Not tested on a device. The plugin loads on mobile and should behave like the Android password path, but there is no evidence for that. No biometric unlock: Obsidian cannot call it, and a helper app would need a paid Apple developer account. |
 
@@ -44,7 +44,7 @@ A person who is at your computer or holding your phone while the vault is locked
 | Someone reading the files with another program, or copying the vault folder or disk | No | The notes are plain files. Use FileVault or BitLocker, or an encrypted notes plugin, if you need this. |
 | Someone who can turn off or remove the plugin | No | Restricted mode, deleting the plugin folder, or opening developer tools removes the lock. |
 | Other plugins, `obsidian://` links, the Obsidian CLI, home screen widgets, Local REST API | No | They keep working while the vault is locked. |
-| The moment Obsidian starts, before the plugin loads | Partly | On desktop the plugin blanks Obsidian's start-up snapshot. On a phone you must turn on the startup snippet (below). Both depend on undocumented Obsidian behavior and can break after an Obsidian update. |
+| The moment Obsidian starts, before the plugin loads | Partly | On desktop the plugin blanks Obsidian's start-up snapshot. On Android the plugin adds a startup snippet (below) and turns it on once when a password is set; you can turn it off. Both depend on undocumented Obsidian behavior and can break after an Obsidian update. |
 | Android recent-apps preview while the vault is unlocked | No | The notes are visible in the preview. Android decides this, not the plugin. |
 | Someone who has your Obsidian Sync account or `data.json` | The password hash is exposed | The hash can be attacked offline. A 4-character password gives little protection against that. |
 | Someone who can change the password on any device | No | Changing the password does not ask for the old one, and the change spreads to your other devices with Sync. |
@@ -83,12 +83,17 @@ The same password has to be typeable on every device you sync, and some devices 
 ### Hide notes while Obsidian starts
 
 - **Desktop:** nothing to do. The plugin blanks the snapshot of your last screen that Obsidian shows while starting. The first start right after installing a new version may still show the old snapshot once.
-- **Phone:** copy [`bitjang-mobile-startup.css`](bitjang-mobile-startup.css) (the file in this repository, shown below) to `<vault>/.obsidian/snippets/` **with the same name**, then turn it on in Settings, Appearance, CSS snippets. The plugin settings on Android show the exact folder. Without it, your last open note can be visible for a moment before the plugin loads. On the test phone, the notes stayed hidden once the snippet was on.
+- **Android:** the plugin turns on **Hide notes while Obsidian starts** once, the first time a password is set (or is already set, or arrives through Sync). You can turn it off in the Bitjang settings, and it then stays off. If your sync service also syncs appearance settings, turning it on once on another Android device can turn it on here again. It takes effect from the next start, so the very first start after installing is not covered. With it off, your last open note can be visible for a moment before the plugin loads.
+  - The plugin registry installs only `main.js`, `manifest.json`, and `styles.css`, so when the plugin loads on Android and `<config folder>/snippets/bitjang-mobile-startup.css` is missing, it creates that file (content below). It never overwrites a file that is already there. If you delete the file, it is created again the next time the plugin loads.
+  - Turning it on happens at most once on each device and vault. It is recorded on that device only (not synced); using the switch in the Bitjang settings also counts. A file of your own with that name is what gets turned on.
+  - The switch is the same one as in Settings, Appearance, CSS snippets. It uses an undocumented Obsidian API; where that is missing, the settings show the manual steps instead.
+- **Other phones (iOS, not tested):** the plugin does not create the file. Copy [`bitjang-mobile-startup.css`](bitjang-mobile-startup.css) to `<vault>/<config folder>/snippets/` with the same name and turn it on in Settings, Appearance, CSS snippets.
 - This depends on undocumented Obsidian behavior. Check it again after updating Obsidian.
 
 ```css
 /* Bitjang, phones: hide Obsidian's preview of the last note while plugins load.
-   Copy it, with this file name, to <vault>/.obsidian/snippets/ and turn it on under Settings > Appearance. */
+   On Android the plugin adds this file to <vault>/.obsidian/snippets/ and turns it on once
+   when a password is set. Turn it off or on in the Bitjang settings, or under Appearance. */
 .app-container.mod-loading .workspace {
 	visibility: hidden;
 	opacity: 0;
@@ -97,7 +102,7 @@ The same password has to be typeable on every device you sync, and some devices 
 
 ## Android fingerprint
 
-Obsidian plugins cannot call Android biometrics directly. A small helper app, **Bitjang for Obsidian** (package `io.github.jihoon416.bitjang`, source in `android/`), checks the fingerprint and signs a request. It is optional and set up per phone. **The plugin never downloads or installs anything.** You install the app yourself.
+Obsidian plugins cannot call Android biometrics directly. A small helper app, **Bitjang for Obsidian** (package `io.github.jihoon416.bitjang`, source in `android/`), checks the fingerprint and signs a request. It is optional and set up per phone. **The plugin never downloads anything, and it does not install the app.** You install it yourself.
 
 - The app has one permission, `USE_BIOMETRIC`. It has no internet permission.
 - The private key stays in the Android Keystore and signs only after a fingerprint. The plugin keeps only the public key, on that device (it is not synced).
@@ -181,12 +186,14 @@ This section follows the Obsidian developer policies.
 
 - **Network:** none. The plugin and the helper app make no network requests, and the helper app has no internet permission. No telemetry, no ads, no account, no payment.
 - **Files outside the vault:** the plugin code reads and writes none. On Windows, PowerShell may create temporary files while it compiles the Windows Hello helper code.
+- **Files it writes in the config folder:** besides its own `data.json`, on Android only, `snippets/bitjang-mobile-startup.css` when it is missing (bundled in `main.js`, never overwritten). When the plugin turns the snippet on (once) or you use the switch, Obsidian records the change in `appearance.json`.
 - **Programs it runs:** on Linux, only if you turn on the experimental fingerprint switch: `fprintd-verify`, found only at the fixed paths `/usr/bin`, `/usr/sbin`, `/bin`, or `/usr/local/bin` (never through `PATH`; a file that other users can write is refused). It is started with `execFile` without a shell and without arguments, with an environment of only `LC_ALL=C` and `LANG=C` (nothing is inherited from Obsidian, so no `HOME`, `PATH`, or `DBUS_SYSTEM_BUS_ADDRESS`) and a 30-second timeout, and counts as success only if it exits with code 0 and its last result line is exactly `Verify result: verify-match (done)`. On Windows only, `powershell.exe` (Windows PowerShell 5.1) with a fixed script (`src/platform/hello-script.ts`) to show Windows Hello. No user input is placed in the command line. The plugin passes a copy of Obsidian's environment variables to PowerShell, plus the window handle, a mode flag, and the text of the dialog (in the app's language, passed as data and never inserted into the script). It loads `child_process` through `window.require` only on desktop.
 - **Desktop-only code in a mobile-capable plugin:** the manifest has `isDesktopOnly: false` because the Android helper path needs mobile. Desktop-only calls run only after a platform check, so they are not loaded on phones.
 - **macOS:** Touch ID is shown through Electron's remote module (`window.electron.remote.systemPreferences.promptTouchID`).
 - **Private or undocumented Obsidian behavior** the plugin relies on. All of it is in `src/platform/internals.ts`, `styles.css`, and `src/title-guard.ts`, is checked for before use, and is restored on unload:
   - `window.electronWindow` and `window.electron.remote.getCurrentWindow().getNativeWindowHandle()`: the window handle that owns the Windows Hello dialog.
   - `app.setting.close()`: closes the settings window when the lock engages.
+  - `app.customCss` (`enabledSnippets`, `readSnippets()`, `setCssEnabledStatus()`): the switch for the Android startup snippet. It changes state once by itself when a password is set, and afterwards only when you use the switch; after adding the file the plugin asks Obsidian to re-read the snippets folder.
   - A wrapper around `window.open`, to find the settings window, the plugin browser, and pop-out windows that Obsidian opens without a workspace event. The original call is never blocked.
   - The `isRelayed` flag on input events that Obsidian forwards from its pop-out windows, to find a pop-out that was already open.
   - Obsidian's start-up snapshot, which is an inert copy of the previous screen; `styles.css` blanks it. The phone snippet uses the `mod-loading` class on `.app-container` for the same purpose.
@@ -200,7 +207,7 @@ This section follows the Obsidian developer policies.
 | Where | What |
 |---|---|
 | `<vault>/<config folder>/plugins/bitjang/data.json` (synced if Sync includes it) | The password as a PBKDF2-SHA256 hash with 600,000 iterations and a random salt, the auto-lock minutes, and the re-lock seconds. The password itself is never stored. |
-| Per vault and per device local storage (not synced) | `bitjang-inflight` (a marker that a biometric dialog was started), `bitjang-helper` (the helper's public key and whether fingerprint unlock is on), `bitjang-helper-pending` (a one-time request code and its timestamp), `bitjang-device-times` (the per-device switch and its two values), `bitjang-linux-fingerprint` (the experimental Linux switch). None of it is secret. |
+| Per vault and per device local storage (not synced) | `bitjang-inflight` (a marker that a biometric dialog was started), `bitjang-helper` (the helper's public key and whether fingerprint unlock is on), `bitjang-helper-pending` (a one-time request code and its timestamp), `bitjang-device-times` (the per-device switch and its two values), `bitjang-linux-fingerprint` (the experimental Linux switch), `bitjang-startup-css-done` (the Android startup snippet was turned on once, or you used its switch). None of it is secret. |
 | Helper app on the phone | A private key in the Android Keystore, which cannot be exported. |
 
 ### What is left after you uninstall
@@ -209,7 +216,7 @@ This section follows the Obsidian developer policies.
 - `data.json` stays if you only disable the plugin. Deleting the plugin folder removes it.
 - The local storage keys above stay. They are harmless.
 - The helper app and its Keystore key stay until you uninstall the app. Removing the app should delete its key (standard Android behavior, not separately checked here). Turning off fingerprint unlock in the plugin settings first also tells you this.
-- A copy of `bitjang-mobile-startup.css` that you placed in your snippets folder stays. Delete it by hand.
+- `snippets/bitjang-mobile-startup.css` in the config folder stays, and stays on if it was on. It only hides the workspace while Obsidian loads. Turn it off and delete it by hand. Depending on your Sync settings, it can be synced to other devices.
 
 ## Known limitations
 

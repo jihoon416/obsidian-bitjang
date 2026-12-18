@@ -111,3 +111,46 @@ export function watchPopupInput(onInput: (doc: Document, event: Event) => void):
 		for (const type of types) window.removeEventListener(type, listener, true);
 	};
 }
+
+interface CustomCss {
+	enabledSnippets?: { has?(name: string): boolean };
+	readSnippets?(): unknown;
+	setCssEnabledStatus?(name: string, enabled: boolean): unknown;
+}
+
+export interface SnippetSwitch {
+	isOn(name: string): boolean;
+	/** Makes Obsidian look into the snippets folder again, then turns the snippet on or off. */
+	set(name: string, on: boolean): Promise<void>;
+	/**
+	 * Makes a file written just now show up under Appearance > CSS snippets. That
+	 * page redraws only on `css-change`, which reading the folder does not send.
+	 */
+	reload(): Promise<void>;
+}
+
+/** Obsidian's own switches under Appearance > CSS snippets, or null if this build has none. */
+export function snippetSwitch(app: App): SnippetSwitch | null {
+	const css = (app as unknown as { customCss?: CustomCss }).customCss;
+	if (
+		typeof css?.enabledSnippets?.has !== 'function' ||
+		typeof css.readSnippets !== 'function' ||
+		typeof css.setCssEnabledStatus !== 'function'
+	) {
+		return null;
+	}
+	const reload = async () => {
+		await css.readSnippets?.();
+	};
+	return {
+		isOn: (name) => css.enabledSnippets?.has?.(name) === true,
+		reload: async () => {
+			await reload();
+			app.workspace.trigger('css-change');
+		},
+		set: async (name, on) => {
+			await reload();
+			await css.setCssEnabledStatus?.(name, on);
+		},
+	};
+}

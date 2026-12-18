@@ -11,6 +11,8 @@ import {
 	type SaveResult,
 } from './logic.ts';
 import type BitjangPlugin from './main.ts';
+import { snippetSwitch } from './platform/internals.ts';
+import { STARTUP_SNIPPET } from './startup-snippet.ts';
 
 export class BitjangSettingTab extends PluginSettingTab {
 	private readonly plugin: BitjangPlugin;
@@ -23,9 +25,7 @@ export class BitjangSettingTab extends PluginSettingTab {
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const helper: SettingDefinitionItem[] = this.plugin.helper ? [this.helperSetting()] : [];
 		// The snippet only has an effect where the app shows the last note while it loads.
-		const startupCss: SettingDefinitionItem[] = Platform.isAndroidApp
-			? [{ name: t('startupCss.name'), desc: t('startupCss.tip', { folder: startupCssFolder(this.app) }) }]
-			: [];
+		const startupCss: SettingDefinitionItem[] = Platform.isAndroidApp ? [this.startupCssSetting()] : [];
 		// Experimental, so only where it can work and only on request.
 		const linuxFingerprint: SettingDefinitionItem[] =
 			Platform.isLinux && Platform.isDesktopApp
@@ -150,6 +150,30 @@ export class BitjangSettingTab extends PluginSettingTab {
 			},
 			...startupCss,
 		];
+	}
+
+	/** A switch for the snippet, or the manual steps where Obsidian's switch cannot be reached. */
+	private startupCssSetting(): SettingDefinitionItem {
+		const name = t('startupCss.name');
+		const snippets = snippetSwitch(this.app);
+		if (!snippets) return { name, desc: t('startupCss.tip', { folder: startupCssFolder(this.app) }) };
+		return {
+			name,
+			desc: t('startupCss.desc'),
+			render: (setting) => {
+				setting.addToggle((toggle) =>
+					toggle.setValue(snippets.isOn(STARTUP_SNIPPET)).onChange(async (on) => {
+						try {
+							await this.plugin.startupSnippet.choose(on);
+						} catch (error) {
+							console.error('Bitjang: could not switch the start-up snippet', error);
+							new Notice(t('notice.saveFailed'));
+							this.update();
+						}
+					}),
+				);
+			},
+		};
 	}
 
 	private statusText(): string {
