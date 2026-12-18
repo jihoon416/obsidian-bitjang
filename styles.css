@@ -92,6 +92,18 @@
 	color: var(--text-warning);
 }
 
+/* Phones: side by side, the password fields are too narrow for their placeholders. */
+.is-phone .bitjang-password .setting-item-control {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.is-phone .bitjang-password .setting-item-control :is(input, button) {
+	width: 100%;
+	/* The mobile app lets controls in a row share the width; in a column that would be the height. */
+	flex: none;
+}
+
 /* Tip in the helper app dialog. */
 .bitjang-tip {
 	color: var(--text-muted);

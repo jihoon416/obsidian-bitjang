@@ -120,6 +120,8 @@ export class BitjangSettingTab extends PluginSettingTab {
 							text.inputEl.setAttribute('aria-label', placeholder);
 							assign(text.inputEl);
 						});
+					// Lets styles.css stack the fields on a phone.
+					setting.settingEl.addClass('bitjang-password');
 					// The rules are shown before anything is typed or saved.
 					setting.descEl.createDiv({
 						cls: 'bitjang-tip',
