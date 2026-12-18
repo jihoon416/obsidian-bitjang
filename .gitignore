@@ -5,6 +5,7 @@ data.json
 *.log
 .DS_Store
 *.apk
+*.aab
 *.p12
 *.jks
 *.keystore
