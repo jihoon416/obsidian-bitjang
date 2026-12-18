@@ -1,6 +1,8 @@
 # Based on the Obsidian docs "Release your plugin with GitHub Actions". Creates a
-# draft release for a version tag. The `permissions` block below is enough: the
-# repository's default workflow permissions can stay read-only.
+# draft release for a version tag. Third-party packages run only in the `build`
+# job, which can only read; the `release` job gets the built files and has the
+# write permissions. The repository's default workflow permissions can stay
+# read-only.
 # The Android APK is signed outside CI and attached to the draft by hand.
 name: Release Obsidian plugin
 
@@ -11,15 +13,17 @@ on:
       - "[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -31,6 +35,27 @@ jobs:
 
       - name: Tag must equal the manifest version
         run: test "${GITHUB_REF_NAME}" = "$(node -p "require('./manifest.json').version")"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: plugin
+          path: |
+            main.js
+            manifest.json
+            styles.css
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: plugin
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
@@ -44,8 +69,10 @@ jobs:
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
+            --verify-tag \
             --title "${GITHUB_REF_NAME}" \
             --draft \
             main.js manifest.json styles.css
