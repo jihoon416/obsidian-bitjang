@@ -51,7 +51,7 @@ export const ko: Messages = {
 	'notice.passwordUnreadable':
 		'Bitjang: 저장된 비밀번호를 읽을 수 없어 잠금을 유지합니다. 잠금 화면의 안내를 따르세요.',
 	'notice.saveFailed': '저장하지 못했습니다. 다시 시도하세요.',
-	'notice.saved': '저장했습니다. 다음에 열 때부터 잠깁니다.',
+	'notice.saved': '저장했습니다. 잠금이 켜져 있습니다.',
 	'notice.fingerprintOff': 'Bitjang: 지문으로 열기를 껐습니다. 도우미 앱은 직접 지울 수 있습니다.',
 	'notice.fingerprintOn': 'Bitjang: 이 휴대폰에서 지문으로 열기를 켰습니다.',
 
@@ -68,7 +68,7 @@ export const ko: Messages = {
 	'settings.autoLock.minutes': '{n}분',
 	'settings.relock.name': '앱을 떠났다 돌아오면 다시 잠금 (휴대폰·태블릿)',
 	'settings.relock.desc':
-		'휴대폰이나 태블릿에서 Obsidian을 이 시간 넘게 떠났다 돌아오면 다시 잠급니다. 컴퓨터에서는 아무 영향이 없습니다. 이 기기만 다른 값을 쓰도록 위 스위치를 켜지 않으면 모든 기기에서 같이 씁니다(동기화). 지문 도우미 앱을 연결하는 동안에는 적용되지 않습니다.',
+		'휴대폰이나 태블릿에서 Obsidian을 이 시간 넘게 떠났다 돌아오면 다시 잠급니다. 컴퓨터에서는 아무 영향이 없습니다. 이 기기만 다른 값을 쓰도록 위 스위치를 켜지 않으면 모든 기기에서 같이 씁니다(동기화). 지문 도우미 앱을 연결할 때는, 지문 시험이 도우미 앱의 응답을 기다리는 중이고 자리를 비운 시간이 1분 미만일 때만 멈춥니다.',
 	'settings.relock.now': '즉시',
 	'settings.relock.seconds': '{n}초',
 	'settings.device.name': '이 기기에서만 다른 값 사용',
@@ -79,7 +79,7 @@ export const ko: Messages = {
 		'시스템 고정 폴더(/usr/bin 등)의 fprintd-verify 프로그램을 실행해 지문을 확인합니다. 지문은 비밀번호보다 약한 수단입니다. 실제 기기에서 시험되지 않아 이 기기에서 작동하지 않을 수 있으며, Flatpak 등 샌드박스 안에서는 쓸 수 없습니다. 기본은 꺼짐이고 비밀번호는 항상 쓸 수 있습니다. 이 스위치는 이 기기에서만 적용되며 동기화되지 않습니다.',
 	'settings.password.name': '예비 비밀번호',
 	'settings.password.desc':
-		'Touch ID, Windows Hello, 지문(Android)을 쓸 수 없을 때 씁니다. 정해야 잠금이 켜지며 모든 기기에서 같이 씁니다. 파일은 암호화되지 않습니다.',
+		'Touch ID, Windows Hello, 지문(Android)을 쓸 수 없을 때 씁니다. 정해야 잠금이 켜집니다. Sync를 쓰면 플러그인 데이터를 받고 Bitjang을 켠 기기에도 적용됩니다. 파일은 암호화되지 않습니다.',
 	'settings.password.new': '새 예비 비밀번호',
 	'settings.password.confirm': '새 예비 비밀번호 확인',
 	'settings.password.rules':

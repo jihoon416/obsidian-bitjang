@@ -54,7 +54,7 @@ export const en = {
 	'notice.passwordUnreadable':
 		'Bitjang: the saved password cannot be read, so the vault stays locked. The lock screen shows what to do.',
 	'notice.saveFailed': 'Could not save. Try again.',
-	'notice.saved': 'Saved. The vault will lock from the next time you open it.',
+	'notice.saved': 'Saved. The lock is on.',
 	'notice.fingerprintOff': 'Bitjang: fingerprint unlock is off. You can uninstall the helper app yourself.',
 	'notice.fingerprintOn': 'Bitjang: fingerprint unlock is on for this phone.',
 
@@ -72,7 +72,7 @@ export const en = {
 	'settings.autoLock.minutes': '{n} min',
 	'settings.relock.name': 'Lock again after leaving the app (phone and tablet)',
 	'settings.relock.desc':
-		'On a phone or tablet, the vault locks again if you come back after being away from Obsidian for this long. Does nothing on a computer. Synced to all devices, unless this device uses its own values (switch above). It does not apply while you set up the fingerprint helper app.',
+		'On a phone or tablet, the vault locks again if you come back after being away from Obsidian for this long. Does nothing on a computer. Synced to all devices, unless this device uses its own values (switch above). While you connect the fingerprint helper app, it is paused only while the fingerprint test waits for the helper app and you have been away for less than a minute.',
 	'settings.relock.now': 'Immediately',
 	'settings.relock.seconds': '{n} sec',
 	'settings.device.name': 'Use different values on this device',
@@ -83,7 +83,7 @@ export const en = {
 		'Runs the fprintd-verify program from a fixed system folder (such as /usr/bin) to check your fingerprint. A fingerprint is a weaker method than your password. Untested on real hardware, so it may not work on your device, and it is not available inside Flatpak or other sandboxes. Off by default. The password always works. This switch is for this device only and is not synced.',
 	'settings.password.name': 'Backup password',
 	'settings.password.desc':
-		'Used when Touch ID, Windows Hello, or fingerprint (Android) is not available. The lock turns on only after you set one, and it applies to all devices. Files are not encrypted.',
+		'Used when Touch ID, Windows Hello, or fingerprint (Android) is not available. The lock turns on only after you set one. With Sync, it also applies to devices that receive the plugin data and have Bitjang turned on. Files are not encrypted.',
 	'settings.password.new': 'New backup password',
 	'settings.password.confirm': 'Confirm new backup password',
 	'settings.password.rules':
