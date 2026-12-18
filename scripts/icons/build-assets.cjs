@@ -1,6 +1,6 @@
 // Builds the raster launcher assets from the source illustration (a 1254x1254 PNG
 // on a flat dark background; the source is NOT part of the public tree).
-//   node build-assets.js <art.png> [outdir-for-checks]
+//   node build-assets.cjs <art.png> [outdir-for-checks]
 // Writes (relative to the repository root, i.e. ../..):
 //   android/res/drawable-nodpi/ic_launcher_foreground.png  432x432 RGBA, symbol keyed out
 //   android/icon/store-icon-512.png                        512x512 RGBA (opaque), Play listing
@@ -10,12 +10,12 @@
 // chunks, so no metadata of the generator tool (e.g. C2PA "caBX") survives.
 // Needs only node (zlib is built in). No other tools.
 const fs = require("fs"), path = require("path");
-const { decode, encode } = require("./png.js");
-const { keyArt } = require("./key.js");
+const { decode, encode } = require("./png.cjs");
+const { keyArt } = require("./key.cjs");
 
 const ROOT = path.resolve(__dirname, "../..");
 const art = process.argv[2];
-if (!art) { console.error("usage: node build-assets.js <art.png>"); process.exit(2); }
+if (!art) { console.error("usage: node build-assets.cjs <art.png>"); process.exit(2); }
 const src = decode(art);
 const K = keyArt(src);
 const { w: W0, h: H0, data: D0 } = K.img;
@@ -91,5 +91,5 @@ put("assets/bitjang-social.png", social, false);
 // 4. README hero: the whole art square at 640 px (flat background)
 put("assets/bitjang-hero.png", render(640, 640, 640 / W0, 320 + (CX - W0 / 2) * 640 / W0, 320 + (CY - H0 / 2) * 640 / W0, bg), false);
 
-fs.writeFileSync(path.join(__dirname, "background-color.txt"), hex + "\n");
+fs.writeFileSync(path.join(ROOT, "android/icon/background-color.txt"), hex + "\n");
 console.log("background colour", hex);

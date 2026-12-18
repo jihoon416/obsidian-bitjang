@@ -1,10 +1,10 @@
 #!/bin/sh
 # Consistency check for the launcher assets (no output files are produced):
 #  - the themed-icon path in icon/monochrome.svg equals the pathData of
-#    res/drawable/ic_launcher_monochrome.xml (regenerate both with `node gen-monochrome.js`)
+#    res/drawable/ic_launcher_monochrome.xml (regenerate both with `node scripts/icons/gen-monochrome.cjs`)
 #  - the background colour in res/drawable/ic_launcher_background.xml equals icon/background-color.txt
 #  - the foreground layer is a 432x432 PNG with alpha, the store icon a 512x512 PNG < 1024 KB
-# The raster files are made from the source illustration with `node build-assets.js <art.png>`
+# The raster files are made from the source illustration with `node scripts/icons/build-assets.cjs <art.png>`
 # (the illustration itself is not part of the public tree).
 # Needs sips (macOS) for the PNG checks; without it only the XML checks run.
 set -eu

@@ -6,8 +6,9 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'dist',
-		// Android helper app and its icon build scripts (present in the public repository layout).
+		// Android helper app, and the Node scripts that draw its icons.
 		'android',
+		'scripts',
 		'e2e-build',
 		'test',
 		'esbuild.config.mjs',

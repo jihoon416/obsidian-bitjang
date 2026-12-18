@@ -1,6 +1,6 @@
 // Draws the themed-icon (monochrome) layer as plain shapes and writes the SAME path to
-//   icon/monochrome.svg  and  res/drawable/ic_launcher_monochrome.xml
-// (icon/make-icons.sh checks that the two stay identical). Units: dp on the 108 canvas.
+//   android/icon/monochrome.svg  and  android/res/drawable/ic_launcher_monochrome.xml
+// (android/icon/make-icons.sh checks that the two stay identical). Units: dp on the 108 canvas.
 // Not a trace of the illustration: same composition (arched double door, bar across,
 // two ring pulls) with bolder parts and wider gaps so it reads at 48 dp when tinted.
 const fs = require("fs"), path = require("path");
@@ -45,10 +45,10 @@ for (const c of [c1, c2]) {
   segs.push(`M${f(c - P.r)} ${f(P.ringY)} A${P.r} ${P.r} 0 1 0 ${f(c + P.r)} ${f(P.ringY)} A${P.r} ${P.r} 0 1 0 ${f(c - P.r)} ${f(P.ringY)} Z`);
 }
 const d = segs.join(" ");
-const here = __dirname;
+const here = path.resolve(__dirname, "../../android/icon");
 fs.writeFileSync(path.join(here, "monochrome.svg"),
 `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
-  <!-- Themed-icon (monochrome) layer, drawn as shapes (see gen-monochrome.js). Keep the pathData
+  <!-- Themed-icon (monochrome) layer, drawn as shapes (see scripts/icons/gen-monochrome.cjs). Keep the pathData
        in res/drawable/ic_launcher_monochrome.xml identical (icon/make-icons.sh checks it).
        Everything stays inside the 66 dp circle around the centre. -->
   <path id="monochrome" fill="#000000" fill-rule="evenodd" d="${d}"/>
