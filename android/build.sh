@@ -12,7 +12,7 @@
 #   ANDROID_HOME / ANDROID_SDK_ROOT  SDK location (else ~/Android/Sdk or
 #                                    ~/Library/Android/sdk, whichever exists)
 #   BUILD_TOOLS_VERSION  default 36.0.0     ANDROID_PLATFORM  default android-36
-#   VERSION_CODE / VERSION_NAME      default 4 / 1.3 (versionCode only ever goes up,
+#   VERSION_CODE / VERSION_NAME      default 5 / 1.4 (versionCode only ever goes up,
 #                                    on every store)
 #   BITJANG_OUT                     output directory (default: android/build)
 #   BITJANG_SIGNING_DIR             REQUIRED for the sign step: a directory outside
@@ -48,8 +48,8 @@ KEYSTORE=${BITJANG_KEYSTORE_FILE:-release.p12}
 PASS=${BITJANG_KEYSTORE_PASS_FILE:-password.txt}
 KEY_ALIAS=${BITJANG_KEY_ALIAS:-bitjang}
 OUT=${BITJANG_OUT:-$HERE/build}
-VERSION_CODE=${VERSION_CODE:-4}
-VERSION_NAME=${VERSION_NAME:-1.3}
+VERSION_CODE=${VERSION_CODE:-5}
+VERSION_NAME=${VERSION_NAME:-1.4}
 
 for file in "$TOOLS/aapt2" "$TOOLS/d8" "$TOOLS/zipalign" "$TOOLS/apksigner" "$PLATFORM"; do
 	[ -e "$file" ] || { echo "Missing: $file" >&2; exit 1; }

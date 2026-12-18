@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.res.TypedArray;
 import android.hardware.biometrics.BiometricManager;
 import android.os.Bundle;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
@@ -88,8 +89,8 @@ public class MainActivity extends Activity {
                         .setPrimaryClip(ClipData.newPlainText(getString(R.string.clip_label), encoded));
                 Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
             });
-            text(getString(R.string.public_key_note), 14);
-            text(encoded, 12).setTextIsSelectable(true);
+            secondaryText(getString(R.string.public_key_note), 14);
+            secondaryText(encoded, 12).setTextIsSelectable(true);
         } catch (Exception e) {
             failed(e);
         }
@@ -118,7 +119,17 @@ public class MainActivity extends Activity {
         text(getString(R.string.key_error), 16);
     }
 
+    /** In the theme's primary text colour: the default grey of a TextView looks disabled. */
     private TextView text(String value, int sp) {
+        TextView view = secondaryText(value, sp);
+        TypedArray theme = obtainStyledAttributes(new int[] {android.R.attr.textColorPrimary});
+        view.setTextColor(theme.getColorStateList(0));
+        theme.recycle();
+        return view;
+    }
+
+    /** In the default (dimmer) colour, for what nobody has to read. */
+    private TextView secondaryText(String value, int sp) {
         TextView view = new TextView(this);
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);

@@ -7,6 +7,16 @@
 }
 
 /*
+ * Korean wraps between words, not inside them; a token too long for the line
+ * (a path, the public key) still breaks. Lock screen and pairing dialog.
+ */
+.bitjang,
+.bitjang-dialog {
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
+/*
  * `margin: auto` in a flex container centres the panel, and unlike
  * `align-items: center` it does not push the top out of reach when the panel is
  * taller than the screen (landscape, on-screen keyboard, large text).

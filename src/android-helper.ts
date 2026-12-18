@@ -144,6 +144,7 @@ class HelperSetupModal extends Modal {
 
 	onOpen(): void {
 		this.closed = false;
+		this.modalEl.addClass('bitjang-dialog');
 		this.setTitle(t('helper.modal.title'));
 		const el = this.contentEl;
 		el.createEl('p', { text: t('helper.modal.intro') });
