@@ -47,7 +47,7 @@ Encrypting notes, protecting against a compromised operating system, protecting 
 - Code: `src/` (the `lock-screen.ts`, `logic.ts`, `main.ts`, `settings.ts`, `platform/internals.ts`, `android-helper.ts`, `helper-auth.ts`).
 - Tests: `test/` unit tests and `test/container/` Linux container run.
 - Real-device checks (Mac, Windows, Android) were done by the author, on builds before 0.1.1.
-- The Android pairing flow was reviewed within the project. There has been no independent third-party security audit. To report a problem, see [SECURITY.md](../SECURITY.md).
+- The Android pairing flow was reviewed within the project, by AI agents. There has been no independent third-party security audit. To report a problem, see [SECURITY.md](../SECURITY.md).
 
 ## 한국어
 
@@ -94,4 +94,4 @@ Encrypting notes, protecting against a compromised operating system, protecting 
 - 코드: `src/`(`lock-screen.ts`, `logic.ts`, `main.ts`, `settings.ts`, `platform/internals.ts`, `android-helper.ts`, `helper-auth.ts`).
 - 시험: `test/` 단위 시험과 `test/container/` Linux 컨테이너 시험.
 - 실기기 확인(Mac, Windows, Android)은 작성자가 0.1.1 이전 빌드로 했습니다.
-- Android 연결 절차는 프로젝트 안에서 검토했습니다. 독립된 제3자의 보안 감사는 받지 않았습니다. 문제 신고는 [SECURITY.md](../SECURITY.md)를 보세요.
+- Android 연결 절차는 프로젝트 안에서 AI 에이전트가 검토했습니다. 독립된 제3자의 보안 감사는 받지 않았습니다. 문제 신고는 [SECURITY.md](../SECURITY.md)를 보세요.

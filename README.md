@@ -293,6 +293,10 @@ npm run build
 
 The Android helper app is in `android/`; see `android/build.sh`. The plugin and the helper app talk through the protocol in `src/helper-companion.ts`.
 
+## Who wrote this
+
+Bitjang (code, documents, and icon) was made with generative AI.
+
 ## License
 
 MIT License. See `LICENSE`.

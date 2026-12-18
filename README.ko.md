@@ -291,6 +291,10 @@ npm run build
 
 Android 도우미 앱은 `android/`에 있습니다(`android/build.sh`). 플러그인과 앱은 `src/helper-companion.ts`의 프로토콜로 통신합니다.
 
+## 누가 만들었나
+
+Bitjang은 코드·문서·아이콘을 생성형 AI로 만들었습니다.
+
 ## 라이선스
 
 MIT 라이선스입니다. `LICENSE`를 보세요.
