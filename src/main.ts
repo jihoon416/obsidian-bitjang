@@ -25,7 +25,8 @@ import {
 	type PluginData,
 	type SaveResult,
 } from './logic.ts';
-import { getNativeAuth, type NativeAuth } from './native-auth.ts';
+import { getNativeAuth, probeLinuxFingerprint, type NativeAuth } from './native-auth.ts';
+import { linuxFingerprintFrom, type FprintdState } from './platform/fprintd.ts';
 import { closeSettings, snippetSwitch, wrapWindowOpen } from './platform/internals.ts';
 import { BitjangSettingTab } from './settings.ts';
 import { createStartupSnippet, StartupSnippet } from './startup-snippet.ts';
@@ -49,8 +50,15 @@ export default class BitjangPlugin extends Plugin {
 	};
 	/** Values of this device only; used when `enabled`. */
 	deviceTimes: DeviceTimes = parseDeviceTimes(null);
-	/** Experimental, Linux only, this device only. */
-	linuxFingerprint = false;
+	/** Experimental, Linux only, this device only. On unless turned off here. */
+	linuxFingerprint = true;
+	/** Linux: what the last look found; null before it, and while the switch is off. */
+	fingerprintState: FprintdState | null = null;
+	/** Linux: the latest look for a reader and a finger; never rejects. */
+	private fingerprintProbe: Promise<void> | null = null;
+	private probeCount = 0;
+	/** After this, a late answer about the fingerprint no longer prompts by itself. */
+	private unlockedOnce = false;
 	private lastInput = Date.now();
 	/** True once the password can be checked on this device. */
 	private armed = false;
@@ -97,7 +105,7 @@ export default class BitjangPlugin extends Plugin {
 		}
 		try {
 			this.deviceTimes = parseDeviceTimes(this.app.loadLocalStorage(DEVICE_TIMES_KEY));
-			this.linuxFingerprint = this.app.loadLocalStorage(LINUX_FINGERPRINT_KEY) === true;
+			this.linuxFingerprint = linuxFingerprintFrom(this.app.loadLocalStorage(LINUX_FINGERPRINT_KEY));
 		} catch (error) {
 			console.error('Bitjang: could not read the settings of this device', error);
 		}
@@ -110,13 +118,17 @@ export default class BitjangPlugin extends Plugin {
 			verify: (password) => this.verify(password),
 			documents: () => this.workspaceDocuments(),
 			passwordAccepted: () => this.deviceAuth.passwordAccepted(),
-			unlocked: () => (this.lastInput = Date.now()),
+			unlocked: () => {
+				this.unlockedOnce = true;
+				this.lastInput = Date.now();
+			},
 			windowFocused: (win) => this.deviceAuth.focused(win, (target) => void this.screen.runNative(target)),
 			pluginFolder: () => this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`,
 			passwordUnreadable: () => this.data.passwordUnreadable,
 		});
 		this.disposed = false;
 		this.native = null;
+		this.unlockedOnce = false;
 		// Settings and the plugin browser emit no window-open event. Wrapped before
 		// the lock screen wraps the same function, so that each can undo its own.
 		this.register(wrapWindowOpen((win) => this.watchInput(win.document)));
@@ -125,6 +137,7 @@ export default class BitjangPlugin extends Plugin {
 		this.register(() => this.app.workspace.containerEl.doc.body.classList.remove(PRIVATE_CLASS));
 		this.register(() => {
 			this.disposed = true;
+			this.fingerprintProbe = null;
 			this.native?.cancel();
 			this.screen.unlock();
 		});
@@ -167,6 +180,10 @@ export default class BitjangPlugin extends Plugin {
 	private registerFeatures(): void {
 		this.settingTab = new BitjangSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
+		// Obsidian does not promise `onunload` when it quits: end a waiting program.
+		if (Platform.isLinux && Platform.isDesktopApp) {
+			this.registerEvent(this.app.workspace.on('quit', () => this.native?.cancel()));
+		}
 		this.addCommand({ id: 'lock-now', name: t('cmd.lockNow'), callback: () => this.lockNow(true) });
 		this.addRibbonIcon('lock', t('ribbon.lockNow'), () => this.lockNow(true));
 		this.lastInput = Date.now();
@@ -246,17 +263,44 @@ export default class BitjangPlugin extends Plugin {
 		}
 	}
 
-	/** Desktop: the device's own dialog, if there is one (on Linux only with the experimental switch). */
+	/** Desktop: the device's own dialog, if there is one. */
 	private setDesktopNative(): void {
-		const native = getNativeAuth({ linuxFingerprint: this.linuxFingerprint });
+		if (Platform.isLinux && Platform.isDesktopApp) {
+			this.fingerprintProbe = this.lookForFingerprint();
+			return;
+		}
+		this.applyDesktopNative();
+	}
+
+	private applyDesktopNative(): void {
+		const native = getNativeAuth({ linuxFingerprint: this.linuxFingerprint && this.fingerprintState === 'ready' });
 		this.native = native ? this.deviceAuth.wrap(native) : null;
 		this.screen.setNative(this.native);
+	}
+
+	/** Linux: the button appears only once a reader with an enrolled finger is found. */
+	private async lookForFingerprint(): Promise<void> {
+		const count = ++this.probeCount;
+		this.fingerprintState = null;
+		this.native = null;
+		this.screen.setNative(null);
+		if (!this.linuxFingerprint) return;
+		const state = await probeLinuxFingerprint();
+		if (this.disposed || count !== this.probeCount) return;
+		this.fingerprintState = state;
+		try {
+			this.applyDesktopNative();
+		} catch (error) {
+			console.error('Bitjang: device authentication is not available', error);
+		}
+		// The settings only change their text when it cannot be used.
+		if (state !== 'ready') this.refreshSettingTab();
 	}
 
 	/** Settings: the experimental Linux fingerprint, for this device. */
 	setLinuxFingerprint(on: boolean): void {
 		this.linuxFingerprint = on;
-		this.app.saveLocalStorage(LINUX_FINGERPRINT_KEY, on ? true : null);
+		this.app.saveLocalStorage(LINUX_FINGERPRINT_KEY, on ? null : false);
 		if (Platform.isAndroidApp) return;
 		this.native?.cancel();
 		this.setDesktopNative();
@@ -382,6 +426,13 @@ export default class BitjangPlugin extends Plugin {
 			// An open settings window could switch the plugin off. Not done before
 			// this point: without a password the user needs it to set one.
 			closeSettings(this.app);
+			if (this.fingerprintProbe) {
+				// Not awaited: the password must not wait for the fingerprint daemon.
+				void this.fingerprintProbe.then(() => {
+					if (!this.disposed && !this.unlockedOnce && this.screen.locked && this.native) this.autoPrompt();
+				});
+				return;
+			}
 			if (!this.native) return;
 			if (this.helper) this.autoCallHelper(true);
 			else this.autoPrompt();

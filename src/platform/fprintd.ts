@@ -1,33 +1,57 @@
-// Linux fingerprint through `fprintd-verify` (experimental, off by default, not
+// Linux fingerprint through `fprintd-verify` (experimental, on by default, not
 // tested on real hardware). No `obsidian` import and `execFile` is injected, so
 // `node --test` can load this file.
 import type { NativeResult } from '../logic.ts';
 import type { ExecFile } from './windows-hello.ts';
 
 /**
- * The only places the program is looked for. Never `PATH`: a program of the same
- * name earlier on the path must not be able to answer "verified".
+ * The only folders the programs are looked for in. Never `PATH`: a program of the
+ * same name earlier on the path must not be able to answer "verified". The last
+ * one is NixOS.
  */
-export const FPRINTD_PATHS: readonly string[] = [
-	'/usr/bin/fprintd-verify',
-	'/usr/sbin/fprintd-verify',
-	'/bin/fprintd-verify',
-	'/usr/local/bin/fprintd-verify',
+export const FPRINTD_DIRS: readonly string[] = [
+	'/usr/bin',
+	'/usr/sbin',
+	'/bin',
+	'/usr/local/bin',
+	'/run/current-system/sw/bin',
 ];
 /** fprintd-verify itself waits until a finger is on the sensor; this ends the wait. */
 export const FPRINTD_TIMEOUT_MS = 30_000;
+/** fprintd-list only asks the daemon (which may have to be started first). */
+export const FPRINTD_LIST_TIMEOUT_MS = 10_000;
+/**
+ * Any enrolled finger. Without it fprintd-verify asks for the first enrolled one
+ * only. On a reader that cannot identify, the daemon still checks a single finger.
+ */
+export const FPRINTD_VERIFY_ARGS: readonly string[] = ['-f', 'any'];
+
+/**
+ * The stored switch of this device: on unless it was turned off. Only `false` is
+ * off, so nothing stored (never touched) is on.
+ */
+export function linuxFingerprintFrom(stored: unknown): boolean {
+	return stored !== false;
+}
 
 /** What `fs.statSync` says about a candidate, reduced to what is checked. */
 export interface FileInfo {
 	isFile: boolean;
 	mode: number;
+	uid: number;
 }
 
-/** The first candidate that is a regular, executable file that others cannot write. */
-export function findFprintd(inspect: (path: string) => FileInfo | null): string | null {
-	for (const path of FPRINTD_PATHS) {
+export type FprintdProgram = 'fprintd-verify' | 'fprintd-list';
+
+/** The first candidate that is an executable regular file, owned by root and writable by root only. */
+export function findFprintd(
+	inspect: (path: string) => FileInfo | null,
+	name: FprintdProgram = 'fprintd-verify',
+): string | null {
+	for (const dir of FPRINTD_DIRS) {
+		const path = `${dir}/${name}`;
 		const info = inspect(path);
-		if (info && info.isFile && (info.mode & 0o111) !== 0 && (info.mode & 0o002) === 0) return path;
+		if (info && info.isFile && info.uid === 0 && (info.mode & 0o111) !== 0 && (info.mode & 0o022) === 0) return path;
 	}
 	return null;
 }
@@ -38,7 +62,8 @@ const NO_MATCH = 'Verify result: verify-no-match (done)';
 /**
  * Success needs exit code 0 AND the last `Verify result:` line to be exactly the
  * final match. Anything else is not a success: a recognised mismatch is `denied`,
- * all the rest (errors, no sensor, nothing enrolled, odd output) is `unavailable`.
+ * a sensor that another program holds is `busy`, all the rest (errors, no sensor,
+ * nothing enrolled, odd output) is `unavailable`.
  */
 export function parseFprintdOutput(stdout: string, exitCode: number): NativeResult {
 	const results = stdout
@@ -48,6 +73,7 @@ export function parseFprintdOutput(stdout: string, exitCode: number): NativeResu
 	const last = results[results.length - 1];
 	if (last === MATCH && exitCode === 0) return 'ok';
 	if (last === NO_MATCH) return 'denied';
+	if (last === undefined && stdout.includes('net.reactivated.Fprint.Error.AlreadyInUse')) return 'busy';
 	return 'unavailable';
 }
 
@@ -75,7 +101,7 @@ export function runFprintd(
 			if (!program) return resolve('unavailable');
 			const child = execFile(
 				program,
-				[],
+				[...FPRINTD_VERIFY_ARGS],
 				{ cwd: '/', env: fprintdEnv(), windowsHide: false, timeout: timeoutMs, maxBuffer: 64 * 1024, signal },
 				(error, stdout) => {
 					// `killed`: timed out or cancelled. Either way, no fingerprint was accepted.
@@ -87,6 +113,46 @@ export function runFprintd(
 			child.stdin?.end();
 		} catch {
 			resolve('unavailable');
+		}
+	});
+}
+
+/** What the computer offers: only `ready` shows a fingerprint button. */
+export type FprintdState = 'ready' | 'no-program' | 'no-finger';
+
+/**
+ * Asks fprintd-list whether this user has a finger enrolled on a reader. The exit
+ * code is not enough: it is 0 for "no fingers enrolled" too. Never rejects; any
+ * doubt means no button.
+ */
+export function probeFprintd(
+	execFile: ExecFile,
+	inspect: (path: string) => FileInfo | null,
+	username: string,
+): Promise<FprintdState> {
+	return new Promise((resolve) => {
+		try {
+			const list = findFprintd(inspect, 'fprintd-list');
+			if (!list || !findFprintd(inspect)) return resolve('no-program');
+			if (!username || username.startsWith('-')) return resolve('no-finger');
+			const child = execFile(
+				list,
+				[username],
+				{
+					cwd: '/',
+					env: fprintdEnv(),
+					windowsHide: false,
+					timeout: FPRINTD_LIST_TIMEOUT_MS,
+					maxBuffer: 64 * 1024,
+					signal: new AbortController().signal,
+				},
+				(error, stdout) => {
+					resolve(!error && /^\s*- #\d+: \S/m.test(String(stdout)) ? 'ready' : 'no-finger');
+				},
+			);
+			child.stdin?.end();
+		} catch {
+			resolve('no-finger');
 		}
 	});
 }

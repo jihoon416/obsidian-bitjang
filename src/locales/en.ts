@@ -42,7 +42,9 @@ export const en = {
 	'native.helloButton': 'Unlock with Windows Hello',
 	'native.fprintdButton': 'Unlock with fingerprint',
 	'native.fprintdWaiting': 'Touch the fingerprint sensor…',
-	'native.fprintdDenied': 'The fingerprint was not recognised, or the check timed out. Try again or use your password.',
+	'native.fprintdDenied': 'The fingerprint was not recognised, or the check timed out or was stopped. Try again or use your password.',
+	'native.fprintdBusy':
+		'Another program (such as sudo or the screen lock) is using the fingerprint sensor. Try again or use your password.',
 	'native.fprintdUnavailable':
 		'Fingerprint check (fprintd) is not available on this device, or no fingerprint is enrolled. Enter your password.',
 
@@ -79,8 +81,11 @@ export const en = {
 	'settings.device.desc':
 		'Auto lock and the lock-again time are synced to all your devices by default (they are saved in data.json). Turn this on to use separate values on this device only. This switch and the values below are saved on this device and are not synced. The password is always shared.',
 	'settings.linuxFp.name': 'Experimental: fingerprint on Linux',
+	'settings.linuxFp.noProgram': 'Not in use on this computer: fprintd was not found.',
+	'settings.linuxFp.noFinger':
+		'Not in use on this computer: no fingerprint reader with a finger enrolled for your account was found. Restart Obsidian after enrolling one.',
 	'settings.linuxFp.desc':
-		'Runs the fprintd-verify program from a fixed system folder (such as /usr/bin) to check your fingerprint. A fingerprint is a weaker method than your password. Untested on real hardware, so it may not work on your device, and it is not available inside Flatpak or other sandboxes. Off by default. The password always works. This switch is for this device only and is not synced.',
+		'Offers your fingerprint on the lock screen when fprintd is installed and a finger is enrolled. Any finger enrolled for your user account can open the vault, and a fingerprint is a weaker method than your password. While Obsidian waits (up to 30 seconds), sudo and the screen lock cannot use the sensor; leaving the window stops the wait. Untested on real hardware, and not available inside Flatpak. On by default; turn it off if it causes problems. The password always works. This switch is for this device only and is not synced.',
 	'settings.password.name': 'Backup password',
 	'settings.password.desc':
 		'Used when Touch ID, Windows Hello, or fingerprint (Android) is not available. The lock turns on only after you set one. With Sync, it also applies to devices that receive the plugin data and have Bitjang turned on. Files are not encrypted.',

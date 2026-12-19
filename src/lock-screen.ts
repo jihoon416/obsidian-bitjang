@@ -111,10 +111,14 @@ export class LockScreen {
 	/** The cover goes up before native authentication is detected; this makes it the primary way in. */
 	setNative(native: NativeAuth | null): void {
 		this.native = native;
+		// It may arrive late (Linux): a password being typed stays in view and focused.
+		const typing = Array.from(this.covers.values()).some((cover) => cover.password.value !== '');
+		if (typing) this.passwordOpen = true;
 		for (const [doc, cover] of this.covers) {
 			this.addNativeButton(doc, cover);
 		}
 		this.render();
+		if (typing) return;
 		for (const cover of this.covers.values()) cover.nativeButton?.focus();
 	}
 
@@ -381,12 +385,11 @@ export class LockScreen {
 			this.unlock();
 			return;
 		}
-		this.setMessage(
+		const message =
 			result === 'denied'
 				? (native.messages?.denied ?? t('lock.nativeDenied'))
-				: (native.messages?.unavailable ?? t('lock.nativeUnavailable')),
-			true,
-		);
+				: (native.messages?.unavailable ?? t('lock.nativeUnavailable'));
+		this.setMessage(result === 'busy' ? (native.messages?.busy ?? message) : message, true);
 		if (result === 'unavailable' || native.openPasswordOnFailure) this.passwordOpen = true;
 		this.render();
 		// Disabling the button dropped the keyboard focus. Leave it alone if the

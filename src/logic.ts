@@ -17,7 +17,8 @@ export interface PluginData {
 
 export type SaveResult = 'ok' | 'failed' | 'newer';
 
-export type NativeResult = 'ok' | 'denied' | 'unavailable';
+/** `busy`: Linux only, another program holds the fingerprint sensor. */
+export type NativeResult = 'ok' | 'denied' | 'unavailable' | 'busy';
 
 export const PBKDF2_ITERATIONS = 600_000;
 export const MIN_PASSWORD_LENGTH = 4;

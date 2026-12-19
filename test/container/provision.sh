@@ -46,8 +46,11 @@ rm -rf /work/dl
 
 if ldd /opt/obsidian/obsidian | grep 'not found'; then exit 1; fi
 useradd --create-home ag
-# Experimental Linux fingerprint tests: the fixed path the plugin looks at is a link to a file the
-# test user writes per case (a program that says what the case needs, or nothing = missing).
-ln -s /tmp/ag-fprintd-verify /usr/bin/fprintd-verify
+# Experimental Linux fingerprint tests: the fixed paths the plugin looks at are root's programs
+# (it refuses others) that run a file the test user writes per case; without the file they fail.
+for name in verify list; do
+	printf '#!/bin/sh\nexec /tmp/ag-fprintd-%s "$@"\n' "$name" >/usr/bin/fprintd-$name
+	chmod 755 /usr/bin/fprintd-$name
+done
 chown ag:ag /work /work/out
 dpkg-query -W -f='${Package} ${Version}\n' >/work/out/packages.txt

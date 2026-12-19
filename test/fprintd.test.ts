@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	findFprintd,
-	FPRINTD_PATHS,
+	FPRINTD_DIRS,
 	fprintdEnv,
+	linuxFingerprintFrom,
 	parseFprintdOutput,
+	probeFprintd,
 	runFprintd,
 	type FileInfo,
 } from '../src/platform/fprintd.ts';
@@ -12,7 +14,7 @@ import type { ExecFile } from '../src/platform/windows-hello.ts';
 
 const OK_OUTPUT =
 	'Using device /net/reactivated/Fprint/Device/0\nListing enrolled fingers:\n - #0: right-index-finger\nVerify started!\nVerifying: right-index-finger\nVerify result: verify-match (done)\n';
-const EXEC: FileInfo = { isFile: true, mode: 0o100755 };
+const EXEC: FileInfo = { isFile: true, mode: 0o100755, uid: 0 };
 
 test('parseFprintdOutput: only exit 0 plus the final match line is ok', () => {
 	assert.equal(parseFprintdOutput(OK_OUTPUT, 0), 'ok');
@@ -41,26 +43,39 @@ test('parseFprintdOutput: a mismatch is denied, every other failure is unavailab
 	assert.equal(parseFprintdOutput('', 127), 'unavailable');
 });
 
-test('findFprintd: fixed absolute paths only, regular executable files that others cannot write', () => {
-	assert.deepEqual([...FPRINTD_PATHS], ['/usr/bin/fprintd-verify', '/usr/sbin/fprintd-verify', '/bin/fprintd-verify', '/usr/local/bin/fprintd-verify']);
-	for (const path of FPRINTD_PATHS) assert.ok(path.startsWith('/') && !path.includes('..'));
+test('findFprintd: fixed folders only, root-owned executables that only root can write', () => {
+	assert.deepEqual([...FPRINTD_DIRS], ['/usr/bin', '/usr/sbin', '/bin', '/usr/local/bin', '/run/current-system/sw/bin']);
 	const asked: string[] = [];
 	const only = (wanted: string, info: FileInfo = EXEC) => (path: string) => {
 		asked.push(path);
 		return path === wanted ? info : null;
 	};
 	assert.equal(findFprintd(only('/usr/bin/fprintd-verify')), '/usr/bin/fprintd-verify');
-	assert.equal(findFprintd(only('/usr/local/bin/fprintd-verify')), '/usr/local/bin/fprintd-verify');
+	assert.equal(findFprintd(only('/run/current-system/sw/bin/fprintd-verify')), '/run/current-system/sw/bin/fprintd-verify');
+	assert.equal(findFprintd(only('/usr/bin/fprintd-list'), 'fprintd-list'), '/usr/bin/fprintd-list');
 	assert.equal(findFprintd(() => null), null);
 	// Not looked up by name or through PATH.
-	assert.ok(asked.every((path) => FPRINTD_PATHS.includes(path)));
-	// A directory, a file that cannot run, a file others can write: skipped.
-	assert.equal(findFprintd(only('/usr/bin/fprintd-verify', { isFile: false, mode: 0o040755 })), null);
-	assert.equal(findFprintd(only('/usr/bin/fprintd-verify', { isFile: true, mode: 0o100644 })), null);
-	assert.equal(findFprintd(only('/usr/bin/fprintd-verify', { isFile: true, mode: 0o100757 })), null);
+	assert.ok(asked.every((path) => FPRINTD_DIRS.some((dir) => path.startsWith(`${dir}/fprintd-`))));
+	// A directory, a file that cannot run, group or world writable, not root's: skipped.
+	for (const info of [
+		{ isFile: false, mode: 0o040755, uid: 0 },
+		{ isFile: true, mode: 0o100644, uid: 0 },
+		{ isFile: true, mode: 0o100757, uid: 0 },
+		{ isFile: true, mode: 0o100775, uid: 0 },
+		{ isFile: true, mode: 0o100755, uid: 1000 },
+	]) {
+		assert.equal(findFprintd(only('/usr/bin/fprintd-verify', info)), null, JSON.stringify(info));
+	}
 	// A bad first candidate does not stop the search.
-	const bad = (path: string) => (path === '/usr/bin/fprintd-verify' ? { isFile: true, mode: 0o100666 } : path === '/bin/fprintd-verify' ? EXEC : null);
+	const bad = (path: string) =>
+		path === '/usr/bin/fprintd-verify' ? { ...EXEC, uid: 1000 } : path === '/bin/fprintd-verify' ? EXEC : null;
 	assert.equal(findFprintd(bad), '/bin/fprintd-verify');
+});
+
+test('linuxFingerprintFrom: on by default, only a stored false turns it off', () => {
+	// Never touched (null), and switched on by an earlier version (true).
+	for (const stored of [null, undefined, true]) assert.equal(linuxFingerprintFrom(stored), true, String(stored));
+	assert.equal(linuxFingerprintFrom(false), false);
 });
 
 test('fprintdEnv: a fixed language and nothing inherited', () => {
@@ -81,7 +96,7 @@ function fake(behave: (file: string, args: string[], done: Done, options: Parame
 	};
 	return { execFile, calls };
 }
-const present = (path: string) => (path === '/usr/bin/fprintd-verify' ? EXEC : null);
+const present = (path: string) => (path === '/usr/bin/fprintd-verify' || path === '/usr/bin/fprintd-list' ? EXEC : null);
 const run = (execFile: ExecFile, inspect = present, signal = new AbortController().signal, timeout?: number) =>
 	runFprintd(execFile, inspect, signal, timeout);
 
@@ -90,9 +105,9 @@ test('runFprintd: match, mismatch, errors, and how the program is started', asyn
 	assert.equal(await run(f.execFile), 'ok');
 	assert.equal(f.calls.length, 1);
 	const [call] = f.calls;
-	// Absolute path from the fixed list, no arguments (so no shell and no user input), no PATH.
+	// Absolute path from the fixed list, fixed arguments (no shell, no user input), no PATH.
 	assert.equal(call?.file, '/usr/bin/fprintd-verify');
-	assert.deepEqual(call?.args, []);
+	assert.deepEqual(call?.args, ['-f', 'any']);
 	assert.equal(call?.options.env['PATH'], undefined);
 	assert.equal(call?.options.env['LC_ALL'], 'C');
 	// Whatever the app's own environment holds, the program gets exactly the fixed pair.
@@ -117,7 +132,7 @@ test('runFprintd: a missing program never starts anything', async () => {
 	assert.equal(await run(f.execFile, () => null), 'unavailable');
 	assert.equal(f.calls.length, 0);
 	// A candidate that is not an executable regular file is as good as missing.
-	assert.equal(await run(f.execFile, () => ({ isFile: true, mode: 0o100666 })), 'unavailable');
+	assert.equal(await run(f.execFile, () => ({ isFile: true, mode: 0o100666, uid: 0 })), 'unavailable');
 	assert.equal(f.calls.length, 0);
 });
 
@@ -141,4 +156,39 @@ test('runFprintd: timeout, cancel and a throwing execFile all end without succes
 	f = fake((_f, _a, done, options) => done(null, String(options.timeout)));
 	assert.equal(await run(f.execFile, present, undefined, 1234), 'unavailable');
 	assert.equal(f.calls[0]?.options.timeout, 1234);
+});
+
+test('a sensor held by another program is busy, not "nothing enrolled"', () => {
+	const busy = 'Using device /x\nfailed to claim device: GDBus.Error:net.reactivated.Fprint.Error.AlreadyInUse: Device was already claimed\n';
+	assert.equal(parseFprintdOutput(busy, 1), 'busy');
+	assert.equal(parseFprintdOutput(busy, 0), 'busy');
+	assert.equal(parseFprintdOutput('failed to claim device: GDBus.Error:net.reactivated.Fprint.Error.PermissionDenied: no\n', 1), 'unavailable');
+});
+
+test('probeFprintd: ready only with an enrolled finger in the output', async () => {
+	const listed = 'found 1 devices\nDevice at /x\nUsing device /x\nFingerprints for user me on Reader (press):\n - #0: right-index-finger\n';
+	let f = fake((_f, _a, done) => done(null, listed));
+	assert.equal(await probeFprintd(f.execFile, present, 'me'), 'ready');
+	assert.equal(f.calls[0]?.file, '/usr/bin/fprintd-list');
+	assert.deepEqual(f.calls[0]?.args, ['me']);
+	assert.deepEqual(f.calls[0]?.options.env, { LC_ALL: 'C', LANG: 'C' });
+	assert.ok((f.calls[0]?.options.timeout ?? 0) > 0);
+
+	// fprintd-list exits 0 when nothing is enrolled.
+	f = fake((_f, _a, done) => done(null, 'Using device /x\nUser me has no fingers enrolled for Reader.\n'));
+	assert.equal(await probeFprintd(f.execFile, present, 'me'), 'no-finger');
+	f = fake((_f, _a, done) => done({ code: 1 }, 'No devices available\n'));
+	assert.equal(await probeFprintd(f.execFile, present, 'me'), 'no-finger');
+	f = fake((_f, _a, done) => done({ code: 1 }, listed));
+	assert.equal(await probeFprintd(f.execFile, present, 'me'), 'no-finger');
+
+	f = fake(() => assert.fail('must not run'));
+	assert.equal(await probeFprintd(f.execFile, () => null, 'me'), 'no-program');
+	assert.equal(await probeFprintd(f.execFile, (path) => (path === '/usr/bin/fprintd-verify' ? EXEC : null), 'me'), 'no-program');
+	assert.equal(await probeFprintd(f.execFile, present, '-x'), 'no-finger');
+	assert.equal(await probeFprintd(f.execFile, present, ''), 'no-finger');
+	const throwing: ExecFile = () => {
+		throw new Error('spawn failed');
+	};
+	assert.equal(await probeFprintd(throwing, present, 'me'), 'no-finger');
 });

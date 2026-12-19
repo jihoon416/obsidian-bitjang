@@ -1401,7 +1401,7 @@ async function main() {
 
 	// Experimental Linux fingerprint. A fake program stands in for fprintd-verify:
 	// nothing here says anything about real hardware. provision.sh links the fixed path
-	// /usr/bin/fprintd-verify to /tmp/ag-fprintd-verify, which is written (or removed) per case.
+	// root-owned /usr/bin/fprintd-verify and -list that run /tmp/ag-fprintd-*, written (or removed) per case.
 	await section('LINUX', async () => {
 		const plugin = `app.plugins.plugins['bitjang']`;
 		const fp = '/tmp/ag-fprintd-verify';
@@ -1412,6 +1412,12 @@ async function main() {
 			fs.chmodSync(fp, mode);
 		};
 		const gone = () => fs.rmSync(fp, { force: true });
+		const listing = (body) => {
+			fs.writeFileSync('/tmp/ag-fprintd-list', `#!/bin/sh\n${body}\n`);
+			fs.chmodSync('/tmp/ag-fprintd-list', 0o755);
+		};
+		const enrolled = () => listing('echo " - #0: right-index-finger"; exit 0');
+		enrolled();
 		const view = () => p.eval(`(()=>{const q=(s)=>document.querySelector(s); const f=q('.bitjang form'); const n=q('.bitjang button.mod-cta[type=button]');
  return {button:n?.textContent??null, disabled:n?.disabled??null, form:!!f&&!f.hidden&&getComputedStyle(f).display!=='none', status:q('.bitjang-status')?.textContent??'', err:q('.bitjang-status')?.classList.contains('bitjang-error')??null}})()`);
 		const procs = (pattern) => spawnSync('pgrep', ['-f', pattern]).stdout.toString().trim();
@@ -1443,19 +1449,26 @@ async function main() {
 
 		await p.eval(`localStorage.setItem('ag-platform','linux'); true`);
 		program('echo "Verify result: verify-match (done)"; exit 0');
+		await p.eval(`${plugin}.setLinuxFingerprint(false); true`);
 		await relockByReload();
-		check('LINUX', 'default OFF: real Linux shows no fingerprint button and never starts the program', (await view()).button === null && !fs.existsSync(ran), { v: await view(), ran: fs.existsSync(ran) });
+		check('LINUX', 'switched off: real Linux shows no fingerprint button and never starts the program', (await view()).button === null && !fs.existsSync(ran), { v: await view(), ran: fs.existsSync(ran) });
 		await submit(p, PW);
+		await p.eval(`app.saveLocalStorage('bitjang-linux-fingerprint', null); true`);
+		await reload();
+		check('LINUX', 'nothing stored: on by default', (await p.eval(`${plugin}.linuxFingerprint`)) === true, null);
+		await sleep(2500);
+		if ((await state()).covers === 1) await submit(p, PW);
+		await p.eval(`${plugin}.setLinuxFingerprint(false); true`);
 		await p.eval(`app.setting.open(); app.setting.openTabById('bitjang'); true`);
 		await sleep(1500);
 		[win] = await o.extras();
 		text = await (win ?? p).eval(`document.body.innerText`);
-		check('LINUX', 'Linux: the switch is listed with the experimental / untested wording', text.includes(LANG === 'ko' ? '실험적: Linux 지문' : 'Experimental: fingerprint on Linux') && text.includes(LANG === 'ko' ? '시험되지 않아' : 'Untested on real hardware') && text.includes('fprintd-verify'), text.slice(0, 500));
+		check('LINUX', 'Linux: the switch is listed with the experimental / untested wording', text.includes(LANG === 'ko' ? '실험적: Linux 지문' : 'Experimental: fingerprint on Linux') && text.includes(LANG === 'ko' ? '시험되지 않았고' : 'Untested on real hardware') && text.includes('fprintd'), text.slice(0, 500));
 		const toggle = `[...document.querySelectorAll('.setting-item')].find(e=>e.querySelector('.setting-item-name')?.textContent.startsWith('${LANG === 'ko' ? '실험적' : 'Experimental'}'))?.querySelector('.checkbox-container')`;
-		check('LINUX', 'it is off until the user turns it on', (await p.eval(`${plugin}.linuxFingerprint`)) === false, null);
+		check('LINUX', 'it stays off until the user turns it on', (await p.eval(`${plugin}.linuxFingerprint`)) === false, null);
 		await (win ?? p).click(toggle);
 		await sleep(800);
-		check('LINUX', 'clicking the switch turns it on, for this device (local storage, not data.json)', (await p.eval(`${plugin}.linuxFingerprint`)) === true && (await p.eval(`app.loadLocalStorage('bitjang-linux-fingerprint')`)) === true && !readData().includes('inux'), readData().slice(0, 80));
+		check('LINUX', 'clicking the switch turns it on, for this device (local storage, not data.json)', (await p.eval(`${plugin}.linuxFingerprint`)) === true && (await p.eval(`app.loadLocalStorage('bitjang-linux-fingerprint')`)) === null && !readData().includes('inux'), readData().slice(0, 80));
 		await (win ?? p).screenshot('linux-settings.png');
 		await p.eval(`app.setting.close(); true`);
 		await sleep(1000);
@@ -1467,11 +1480,17 @@ async function main() {
 		const names = e.split('\n').map((l) => l.split('=')[0]).filter((n) => n && !['PWD', 'SHLVL', '_', 'OLDPWD'].includes(n)).sort();
 		check('LINUX', 'nothing that could steer it is inherited (HOME, DBUS_SYSTEM_BUS_ADDRESS, XDG_*, USER); only LANG and LC_ALL', names.join(',') === 'LANG,LC_ALL', names);
 
-		r = await scenario('missing', null);
-		check('LINUX', 'program missing: stays locked, says fingerprint is not available, password form open', locked(r.s) && r.v.button?.includes('지문') && r.v.form && r.v.err && r.v.status.includes('fprintd'), r);
+		listing('echo "User ag has no fingers enrolled for Reader."; exit 0');
+		r = await scenario('not enrolled', 'echo "Verify result: verify-match (done)"; exit 0');
+		check('LINUX', 'no enrolled finger: password only, no fingerprint button, verify never runs', locked(r.s) && r.v.button === null && r.v.form && !fs.existsSync(ran), r);
 		await p.screenshot('linux-missing.png');
 		await submit(p, PW);
-		check('LINUX', 'missing: the password still unlocks', open(await state()));
+		check('LINUX', 'not enrolled: the password still unlocks', open(await state()));
+		enrolled();
+
+		r = await scenario('busy', 'echo "failed to claim device: GDBus.Error:net.reactivated.Fprint.Error.AlreadyInUse: x"; exit 1');
+		check('LINUX', 'sensor busy: says so, password form open', locked(r.s) && r.v.form && r.v.status.includes('sudo'), r);
+		await submit(p, PW);
 
 		r = await scenario('no match', 'echo "Verify result: verify-no-match (done)"; exit 1');
 		check('LINUX', 'verify-no-match: stays locked with the "not recognised" message, password form open', locked(r.s) && r.v.form && r.v.status.includes('지문이 맞지 않거나'), r);
@@ -1491,15 +1510,18 @@ async function main() {
 			await submit(p, PW);
 		}
 
-		r = await scenario('world-writable', 'echo "Verify result: verify-match (done)"; exit 0', { mode: 0o777 });
-		check('LINUX', 'a program anyone can write is never run, even if it would say match', locked(r.s) && !fs.existsSync(ran) && r.v.status.includes('fprintd'), { r, ran: fs.existsSync(ran) });
-		await submit(p, PW);
-
 		r = await scenario('waiting', 'exec sleep 301', { wait: 2500 });
 		check('LINUX', 'waiting for a finger: asks to touch the sensor, button busy, still locked', locked(r.s) && r.v.status.includes('지문 센서에 손가락을 대세요') && r.v.disabled === true && procs('sleep 301') !== '', r);
 		await sleep(30_000);
 		r = { s: await state(), v: await view() };
 		check('LINUX', 'after the 30 s timeout: the program is killed, password form open with a message', locked(r.s) && r.v.form && r.v.status.includes('지문이 맞지 않거나') && procs('sleep 301') === '', { r, procs: procs('sleep 301') });
+		await submit(p, PW);
+
+		r = await scenario('left', 'exec sleep 303', { wait: 2500 });
+		await p.eval(`window.dispatchEvent(new Event('blur')); true`);
+		await sleep(800);
+		r = { s: await state(), v: await view() };
+		check('LINUX', 'leaving the window ends the waiting program and stays locked', locked(r.s) && r.v.form && procs('sleep 303') === '', { r, procs: procs('sleep 303') });
 		await submit(p, PW);
 
 		r = await scenario('cancel', 'exec sleep 302', { wait: 2500 });
@@ -1511,12 +1533,13 @@ async function main() {
 		// Clean up: off again, no program, back to the simulation.
 		await p.eval(`${plugin}.setLinuxFingerprint(false); localStorage.removeItem('ag-platform'); true`);
 		gone();
+		fs.rmSync('/tmp/ag-fprintd-list', { force: true });
 		fs.rmSync(ran, { force: true });
 		fs.rmSync(env, { force: true });
 		await writeData(PW);
 		await reload();
 		await unlock();
-		check('LINUX', 'cleaned up: switch off again', (await p.eval(`${plugin}.linuxFingerprint`)) === false, null);
+		check('LINUX', 'cleaned up: switch off', (await p.eval(`${plugin}.linuxFingerprint`)) === false, null);
 	});
 
 	await section('A16', async () => {

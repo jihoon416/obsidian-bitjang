@@ -39,7 +39,9 @@ export const ko: Messages = {
 	'native.helloButton': 'Windows Hello로 해제',
 	'native.fprintdButton': '지문으로 해제',
 	'native.fprintdWaiting': '지문 센서에 손가락을 대세요…',
-	'native.fprintdDenied': '지문이 맞지 않거나 시간이 지났습니다. 다시 시도하거나 비밀번호를 사용하세요.',
+	'native.fprintdDenied': '지문이 맞지 않거나 시간이 지났거나 확인이 중단되었습니다. 다시 시도하거나 비밀번호를 사용하세요.',
+	'native.fprintdBusy':
+		'다른 프로그램(sudo, 화면 잠금 등)이 지문 센서를 사용 중입니다. 다시 시도하거나 비밀번호를 사용하세요.',
 	'native.fprintdUnavailable':
 		'이 기기에서는 지문 확인(fprintd)을 쓸 수 없거나 등록된 지문이 없습니다. 비밀번호를 입력하세요.',
 
@@ -75,8 +77,11 @@ export const ko: Messages = {
 	'settings.device.desc':
 		'자동 잠금과 다시 잠금 시간은 기본적으로 모든 기기에 동기화됩니다(data.json에 저장). 이 스위치를 켜면 이 기기에서만 따로 정한 값을 씁니다. 이 스위치와 아래 값은 이 기기에만 저장되고 동기화되지 않습니다. 비밀번호는 항상 공유됩니다.',
 	'settings.linuxFp.name': '실험적: Linux 지문',
+	'settings.linuxFp.noProgram': '이 컴퓨터에서는 쓰지 않음: fprintd를 찾지 못했습니다.',
+	'settings.linuxFp.noFinger':
+		'이 컴퓨터에서는 쓰지 않음: 내 계정의 지문이 등록된 지문 센서를 찾지 못했습니다. 등록한 뒤 Obsidian을 다시 시작하세요.',
 	'settings.linuxFp.desc':
-		'시스템 고정 폴더(/usr/bin 등)의 fprintd-verify 프로그램을 실행해 지문을 확인합니다. 지문은 비밀번호보다 약한 수단입니다. 실제 기기에서 시험되지 않아 이 기기에서 작동하지 않을 수 있으며, Flatpak 등 샌드박스 안에서는 쓸 수 없습니다. 기본은 꺼짐이고 비밀번호는 항상 쓸 수 있습니다. 이 스위치는 이 기기에서만 적용되며 동기화되지 않습니다.',
+		'fprintd가 설치되어 있고 지문이 등록되어 있으면 잠금 화면에서 지문을 씁니다. 내 사용자 계정에 등록된 지문은 무엇이든 보관함을 열 수 있고, 지문은 비밀번호보다 약한 수단입니다. Obsidian이 기다리는 동안(최대 30초)에는 sudo와 화면 잠금이 센서를 쓸 수 없으며, 창을 벗어나면 대기를 멈춥니다. 실제 기기에서 시험되지 않았고 Flatpak 안에서는 쓸 수 없습니다. 기본은 켜짐이며, 문제가 있으면 끄세요. 비밀번호는 항상 쓸 수 있습니다. 이 스위치는 이 기기에서만 적용되며 동기화되지 않습니다.',
 	'settings.password.name': '예비 비밀번호',
 	'settings.password.desc':
 		'Touch ID, Windows Hello, 지문(Android)을 쓸 수 없을 때 씁니다. 정해야 잠금이 켜집니다. Sync를 쓰면 플러그인 데이터를 받고 Bitjang을 켠 기기에도 적용됩니다. 파일은 암호화되지 않습니다.',

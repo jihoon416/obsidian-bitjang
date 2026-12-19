@@ -22,20 +22,34 @@ export class BitjangSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
+	/** The description, and why it is not in use on this computer. */
+	private linuxFpText(): string {
+		const desc = t('settings.linuxFp.desc');
+		if (this.plugin.fingerprintState === 'no-program') return `${t('settings.linuxFp.noProgram')} ${desc}`;
+		if (this.plugin.fingerprintState === 'no-finger') return `${t('settings.linuxFp.noFinger')} ${desc}`;
+		return desc;
+	}
+
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const helper: SettingDefinitionItem[] = this.plugin.helper ? [this.helperSetting()] : [];
 		// The snippet only has an effect where the app shows the last note while it loads.
 		const startupCss: SettingDefinitionItem[] = Platform.isAndroidApp ? [this.startupCssSetting()] : [];
-		// Experimental, so only where it can work and only on request.
+		// Experimental: Linux desktop only, with a way to turn it off.
 		const linuxFingerprint: SettingDefinitionItem[] =
 			Platform.isLinux && Platform.isDesktopApp
 				? [
 						{
 							name: t('settings.linuxFp.name'),
-							desc: t('settings.linuxFp.desc'),
+							desc: this.linuxFpText(),
 							render: (setting) => {
+								// Never shown as on where it cannot work.
+								const state = this.plugin.fingerprintState;
+								const unusable = state !== null && state !== 'ready';
 								setting.addToggle((toggle) =>
-									toggle.setValue(this.plugin.linuxFingerprint).onChange((on) => this.plugin.setLinuxFingerprint(on)),
+									toggle
+										.setValue(this.plugin.linuxFingerprint && !unusable)
+										.setDisabled(unusable)
+										.onChange((on) => this.plugin.setLinuxFingerprint(on)),
 								);
 							},
 						},
