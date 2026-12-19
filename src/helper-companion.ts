@@ -120,11 +120,13 @@ export class KeyOffer {
 		this.held = true;
 	}
 
-	/** The test is over without success: the next offer starts afresh. */
+	/**
+	 * The test is over without success: the same key may be offered again. Another
+	 * one is still a conflict for as long as this dialog is open.
+	 */
 	release(): void {
 		if (!this.held) return;
 		this.held = false;
-		this.first = null;
 		this.offered = null;
 	}
 }

@@ -8,6 +8,7 @@ import {
 	type HelperKind,
 } from './helper-auth.ts';
 import { HELPER_INSTALL_URL } from './constants.ts';
+import { holdsForSetup } from './logic.ts';
 import { KeyOffer, type OfferResult } from './helper-companion.ts';
 import { t, type MessageKey } from './i18n.ts';
 import { platformText } from './platform-text.ts';
@@ -53,6 +54,7 @@ export class PhoneHelper {
 	readonly roundTrip: HelperRoundTrip;
 	private readonly app: App;
 	private setup: HelperSetupModal | null = null;
+	private setupOpenedAt = 0;
 
 	constructor(app: App, kind: HelperKind) {
 		this.app = app;
@@ -74,12 +76,18 @@ export class PhoneHelper {
 	openSetup(onEnabled: () => void): void {
 		this.closeSetup();
 		this.setup = new HelperSetupModal(this.app, this, onEnabled);
+		this.setupOpenedAt = Date.now();
 		this.setup.open();
 	}
 
 	/** The connect dialog is open: leaving for the helper app is part of the flow. */
 	get setupOpen(): boolean {
 		return this.setup !== null;
+	}
+
+	/** No relock and no idle lock for now: see `holdsForSetup`. */
+	holdsLock(now: number): boolean {
+		return holdsForSetup(this.setup ? this.setupOpenedAt : null, this.enabled, now);
 	}
 
 	/** The dialog went away by itself (closed by the user). */
@@ -198,7 +206,7 @@ class HelperSetupModal extends Modal {
 		const code = el.createEl('input', {
 			type: 'text',
 			cls: 'bitjang-code',
-			attr: { inputmode: 'numeric', maxlength: '6', autocomplete: 'off', 'aria-label': t('helper.modal.codeLabel'), placeholder: t('helper.modal.codeLabel') },
+			attr: { inputmode: 'numeric', maxlength: '16', autocomplete: 'off', 'aria-label': t('helper.modal.codeLabel'), placeholder: t('helper.modal.codeLabel') },
 		});
 		code.disabled = true;
 		const status = el.createEl('p', { attr: { role: 'status' } });
@@ -246,7 +254,8 @@ class HelperSetupModal extends Modal {
 		};
 
 		code.addEventListener('input', () => {
-			const digits = code.value.replace(/\D/g, '');
+			// Room for a code pasted with spaces or a dash in it.
+			const digits = code.value.replace(/\D/g, '').slice(0, 6);
 			if (digits.length < 6) return;
 			// The keyboard goes, so that the outcome can be seen.
 			code.blur();
@@ -299,6 +308,12 @@ class HelperSetupModal extends Modal {
 				: t('startupCss.tip', { folder: startupCssFolder(this.app) }),
 			cls: 'bitjang-tip',
 		});
+	}
+
+	close(): void {
+		// Now, not after the closing animation: the hold on the lock ends with it.
+		this.helper.setupClosed(this);
+		super.close();
 	}
 
 	onClose(): void {

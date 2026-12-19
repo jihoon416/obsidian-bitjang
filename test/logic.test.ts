@@ -22,6 +22,8 @@ import {
 	selfTest,
 	shouldRelock,
 	SETUP_AWAY_MAX_MS,
+	SETUP_HOLD_MS,
+	holdsForSetup,
 	suspendsRelock,
 	verifyPassword,
 } from '../src/logic.ts';
@@ -310,4 +312,27 @@ test('suspendsRelock: dialog open, call pending, short absence; nothing else', (
 	// Combined with the relock policy (grace 0): a long absence relocks, a short call trip does not.
 	assert.equal(shouldRelock(t0, t0 + 10 * 60_000, 0, suspendsRelock(true, true, t0, t0 + 10 * 60_000)), true);
 	assert.equal(shouldRelock(t0, t0 + 5_000, 0, suspendsRelock(true, true, t0, t0 + 5_000)), false);
+});
+
+// The user goes to the helper app for the key with no call pending.
+test('holdsForSetup: an open dialog with nothing connected, for a bounded time from its opening', () => {
+	const opened = 1_000_000;
+	assert.equal(holdsForSetup(opened, false, opened), true);
+	assert.equal(holdsForSetup(opened, false, opened + SETUP_HOLD_MS - 1), true);
+	assert.equal(holdsForSetup(opened, false, opened + SETUP_HOLD_MS), false);
+	assert.equal(holdsForSetup(null, false, opened), false);
+	assert.equal(holdsForSetup(opened, true, opened + 1), false);
+	assert.equal(holdsForSetup(opened, false, opened - 1), false);
+});
+
+test('holdsForSetup with re-lock "immediately": no relock on the way back in time, relock after', () => {
+	const opened = 1_000_000;
+	const relock = (hiddenAt: number, now: number, openedAt: number | null) =>
+		shouldRelock(hiddenAt, now, 0, holdsForSetup(openedAt, false, now));
+	assert.equal(relock(opened + 5_000, opened + 40_000, opened), false);
+	assert.equal(relock(opened + 5_000, opened + SETUP_HOLD_MS, opened), true);
+	// Leaving again does not start the time over.
+	assert.equal(relock(opened + SETUP_HOLD_MS - 1_000, opened + SETUP_HOLD_MS + 1, opened), true);
+	// Closed: as usual.
+	assert.equal(relock(opened + 5_000, opened + 5_001, null), true);
 });

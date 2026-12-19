@@ -1311,7 +1311,7 @@ async function main() {
 		await away(50);
 		check('GRACE', 'immediately: even a short absence relocks', locked(await state()), await state());
 		await unlock();
-		const dialog = (pending) => `pl.helper = { setupOpen: true, roundTrip: { hasPending: () => ${pending} }, closeSetup() { globalThis.__closedSetup = true; } };`;
+		const dialog = (pending, held = false) => `pl.helper = { setupOpen: true, roundTrip: { hasPending: () => ${pending} }, holdsLock: () => ${held}, closeSetup() { globalThis.__closedSetup = true; } };`;
 		await away(30_000, dialog(true));
 		check('GRACE', 'immediately, but the connect dialog is open with its call pending, away 30 s: no relock (the flow is not cut off), idle clock restarted', open(await state()) && (await p.eval(`Date.now() - ${plugin}.lastInput < 2000`)), await state());
 		await p.eval(`${plugin}.lastInput = Date.now() - 600_000; true`);
@@ -1324,6 +1324,14 @@ async function main() {
 		await unlock();
 		await away(10_000, dialog(false));
 		check('GRACE', 'the dialog is open but no call is pending: relocks (grace 0)', locked(await state()), await state());
+		await unlock();
+		await away(10_000, dialog(false, true));
+		check('GRACE', 'immediately, the connect dialog holds the lock: no relock', open(await state()), await state());
+		await p.eval(`${plugin}.setAutoLockMinutes(1); ${plugin}.lastInput = Date.now() - 600_000; ${plugin}.checkIdle(); true`);
+		check('GRACE', 'nor an idle lock while it holds', open(await state()), await state());
+		await p.eval(`${plugin}.helper.holdsLock = () => false; ${plugin}.checkIdle(); true`);
+		check('GRACE', 'the idle lock applies once the hold is over', locked(await state()), await state());
+		await p.eval(`${plugin}.setAutoLockMinutes(10)`);
 		await unlock();
 		await p.eval(`${plugin}.helper = null; true`);
 		await away(100);

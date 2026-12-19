@@ -243,6 +243,8 @@ export default class BitjangPlugin extends Plugin {
 		// In the background on a phone the relock on return decides, which also asks
 		// for the fingerprint; locking here first would suppress that.
 		if (this.hiddenAt !== null) return false;
+		// The connect dialog: the key is being brought over from the helper app.
+		if (this.helper?.holdsLock(Date.now())) return false;
 		if (!isIdleExpired(this.lastInput, Date.now(), this.times.autoLockMinutes)) return false;
 		return this.lockNow(false);
 	}
@@ -506,10 +508,13 @@ export default class BitjangPlugin extends Plugin {
 				now,
 			);
 			if (suspended) this.lastInput = now;
+			// The hold of an open connect dialog leaves the idle clock alone, so the
+			// idle lock still applies the moment the hold is over.
+			const held = this.helper?.holdsLock(now) === true;
 			const relock =
 				!this.screen.locked &&
 				this.lockOn &&
-				shouldRelock(hiddenAt, now, this.times.relockGraceSeconds, suspended);
+				shouldRelock(hiddenAt, now, this.times.relockGraceSeconds, suspended || held);
 			if (relock) {
 				this.screen.lock();
 				closeSettings(this.app);

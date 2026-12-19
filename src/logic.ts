@@ -67,6 +67,23 @@ export function suspendsRelock(
 	return now >= hiddenAt && now - hiddenAt < SETUP_AWAY_MAX_MS;
 }
 
+/**
+ * How long an open connect dialog holds off the relock and the idle lock, counted
+ * from when it was opened: long enough to get the code from the helper app.
+ */
+export const SETUP_HOLD_MS = 120_000;
+
+/**
+ * The key is carried from the helper app by hand, so the user leaves this app with
+ * no call pending. `openedAt` is null when the dialog is closed, `connected` true
+ * once a key has passed its test. Nothing that arrives from outside, and no trip
+ * away, moves the end. A clock that went backwards counts as expired.
+ */
+export function holdsForSetup(openedAt: number | null, connected: boolean, now: number): boolean {
+	if (openedAt === null || connected) return false;
+	return now >= openedAt && now - openedAt < SETUP_HOLD_MS;
+}
+
 /** Values that can be kept for one device only (never in data.json, so Sync cannot touch them). */
 export interface DeviceTimes {
 	enabled: boolean;

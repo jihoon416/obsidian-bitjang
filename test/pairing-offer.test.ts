@@ -87,10 +87,23 @@ test('while an accepted key is tested, offers change nothing', async () => {
 	offers.hold();
 	assert.equal(await offers.receive(offer(second.pk)), 'held');
 	assert.equal(await offers.receive({ op: 'offer' }), 'held');
-	// After a failed test the next offer starts afresh.
+	// After a failed test the same key can be offered and accepted again.
 	offers.release();
-	assert.equal(await offers.receive(offer(second.pk)), 'offer');
-	assert.equal(offers.take(second.code), second.pk);
+	assert.equal(await offers.receive(offer(first.pk)), 'offer');
+	assert.equal(offers.take(first.code), first.pk);
+});
+
+test('a failed test does not make the dialog forget which key came first', async () => {
+	const [first, second] = [await newKey(), await newKey()];
+	const offers = new KeyOffer();
+	await offers.receive(offer(first.pk));
+	offers.take(first.code);
+	offers.hold();
+	offers.release();
+	assert.equal(await offers.receive(offer(second.pk)), 'conflict');
+	assert.equal(offers.take(second.code), null);
+	// Only a new dialog (a new KeyOffer) starts over.
+	assert.equal(await new KeyOffer().receive(offer(second.pk)), 'offer');
 });
 
 test('release without a hold forgets nothing', async () => {
