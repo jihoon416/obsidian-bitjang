@@ -116,6 +116,12 @@
 	gap: var(--size-4-2);
 }
 
+.bitjang-open {
+	width: 100%;
+	/* The mobile app squeezes it in a long dialog. */
+	flex-shrink: 0;
+}
+
 .bitjang-code {
 	font-family: var(--font-monospace);
 	font-size: var(--font-ui-large);

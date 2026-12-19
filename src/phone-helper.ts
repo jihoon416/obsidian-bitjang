@@ -9,7 +9,7 @@ import {
 } from './helper-auth.ts';
 import { HELPER_INSTALL_URL } from './constants.ts';
 import { holdsForSetup } from './logic.ts';
-import { KeyOffer, type OfferResult } from './helper-companion.ts';
+import { KeyOffer, PAIRING_URL, type OfferResult } from './helper-companion.ts';
 import { t, type MessageKey } from './i18n.ts';
 import { platformText } from './platform-text.ts';
 import type { NativeAuth } from './native-auth.ts';
@@ -202,11 +202,16 @@ class HelperSetupModal extends Modal {
 		// What has to be seen and touched comes first: on a phone the keyboard covers
 		// the lower half of the dialog.
 		el.createEl('p', { text: platformText('helper.modal.how') });
+		// Only on a tap. Another app may claim the scheme: see docs/threat-model.md.
+		el.createEl('button', { text: t('helper.modal.open'), cls: 'mod-cta bitjang-open' }).addEventListener('click', () => {
+			window.location.assign(PAIRING_URL);
+		});
 		const status = el.createEl('p', { attr: { role: 'status' } });
 		// Filled when a key is there. No keyboard is needed.
 		const choices = el.createDiv({ cls: 'bitjang-codes', attr: { role: 'group', 'aria-label': t('helper.modal.codes') } });
 		const actions = el.createDiv();
 		const link = el.createEl('p');
+		link.createSpan({ text: `${t('helper.modal.openHint')} ` });
 		link.createEl('a', {
 			text: platformText('helper.modal.getApp'),
 			href: HELPER_INSTALL_URL[Platform.isIosApp ? 'ios' : 'android'],

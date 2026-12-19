@@ -15,7 +15,7 @@ final class Gate: ObservableObject {
     /// A key of a `.lproj` string about the last call, if something is worth saying.
     @Published private(set) var note: String?
 
-    /// True from a link until the app has been left: its screen then offers no pairing.
+    /// True from an unlock link until the app has been left: its screen then offers no pairing.
     @Published private(set) var calledByLink = false
 
     private let log = Logger(subsystem: "bitjang", category: "gate")
@@ -24,6 +24,13 @@ final class Gate: ObservableObject {
     private var waiting = false
 
     func receive(_ url: URL) {
+        if HelperProtocol.isPairingLink(url) {
+            // Also after an unlock link, whose screen offers no pairing.
+            abandon()
+            note = nil
+            calledByLink = false
+            return
+        }
         guard let request = HelperProtocol.Request(url: url) else { return }
         // A newer link replaces an earlier call, which then stays unanswered.
         abandon()

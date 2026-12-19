@@ -24,8 +24,8 @@ import android.widget.Toast;
 import java.security.InvalidKeyException;
 
 /**
- * Opened by the user from the launcher, for pairing. "Connect to Obsidian" sends the
- * public key to Obsidian, where the user types the code shown here; it can also be
+ * Opened by the user, from the launcher or the plugin's button, for pairing. "Connect with this code" sends the
+ * public key to Obsidian, where the user picks the code shown here; it can also be
  * copied and pasted by hand.
  */
 public class MainActivity extends Activity {
@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
 
     /**
      * Offers the public key to Obsidian, and to no other package. The plugin takes it
-     * only while its connect dialog is open and after the user has typed the code.
+     * only while its connect dialog is open and after the user has picked the code.
      */
     private void connect() {
         try {

@@ -36,10 +36,10 @@ Without a listed account, a build can still be signed if Xcode already has an un
 
 1. In Obsidian, set a Bitjang backup password first.
 2. In Obsidian: Bitjang settings > Unlock with Face ID or Touch ID > Connect.
-3. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short) from the home screen ("Create key" the first time), note the 6-digit code and tap "Connect to Obsidian".
+3. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short) with "Open Bitjang for Obsidian" in that window or from the home screen ("Create key" the first time), note the 6-digit code and tap "Connect with this code".
 4. Back in Obsidian, tap the same code among the three, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
 
-A key that arrives by link is only taken while the connect window is open and after its code has been picked (one pick: a wrong one, or "None of these", ends the attempt); two different keys connect nothing until the window is closed and opened again. For up to 2 minutes from when the window opens, the vault does not lock while you are in the helper app. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" and the app's "Code for pasting by hand". **This way of pairing has not been tried on a device yet**; the earlier paste way has.
+A key that arrives by link is only taken while the connect window is open and after its code has been picked (one pick: a wrong one, or "None of these", ends the attempt); two different keys connect nothing until the window is closed and opened again. For up to 2 minutes from when the window opens, the vault does not lock while you are in the helper app. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" and the app's "Code for pasting by hand". Pairing with "Connect with this code" (first by typing the code, then by picking it from three) and the earlier paste way were tried on an iPhone 16e. **The open button has not been tried on a device yet.**
 
 ## After 7 days, and when you have to pair again
 
@@ -50,11 +50,12 @@ A key that arrives by link is only taken while the connect window is open and af
 
 - The private key is an EC P-256 key in the Secure Enclave with `biometryCurrentSet`: every signature needs Face ID or Touch ID, the device passcode is **not** accepted instead. Apple documents that the key stops working when a finger is added or removed (Touch ID) or Face ID is enrolled again. Of this, only signing after Face ID has been seen on a device; the refusal of the passcode and the end of the key have not.
 - **Not known: whether adding an alternate appearance to Face ID ends the key.** Apple's text does not cover it. If it does not, someone who knows the device passcode could add their face and then unlock.
-- The app has no network code and no third-party code. A link can only ask for a signature; creating or replacing the key takes a tap in the app.
+- The app has no network code and no third-party code. A link can only ask for a signature or open the pairing screen; creating, replacing or sending the key takes a tap in the app.
 - **The app cannot tell who called it.** iOS names the calling app only to apps of the same developer team, so any app, or a web page (Safari asks first), can open `bitjang-helper://` and make a Face ID prompt appear. Face ID may succeed just because you are looking at the screen.
 - **Nobody can choose who receives a link.** Any app may claim `bitjang-helper` or `obsidian`, and which one iOS then opens is not defined. Android lets the helper name Obsidian as the receiver; iOS has no such thing.
   - An app posing as the helper gets the one-time request number and the vault name. It cannot sign, but it can make the check fail, or show a screen that asks for your backup password. **The real helper never asks for a password.**
   - An app posing as Obsidian can receive the helper's answer. The answer is a signature over one random number and one vault name; the plugin accepts only the number it is waiting for, once, for two minutes.
+  - **The connect window's open button can be captured.** An impostor that receives its link can show a look-alike screen; if you pick its code, its key is paired, it passes the test signature and can sign from then on **without Face ID**. This is accepted and not defended against (see [docs/threat-model.md](../docs/threat-model.md)). Opening the helper from the home screen avoids it.
   - **Pairing is the weak moment.** If you paste the key of an impostor (copied from a fake app, or put on the clipboard by one, with a matching code), an impostor that receives `bitjang-helper://` links passes the test signature and can sign from then on **without Face ID**. iOS shows no app chooser that would warn you. Copy the key only from the helper you built, and check the code in that app.
   - Once the real helper's key is paired, there is no signature without your face or finger, so the above do not by themselves give a way past the lock. Install only apps you trust.
 
@@ -64,7 +65,9 @@ Only the ticked items have been tried, once, on an iPhone 16e.
 
 - [x] Signing with a free team, install, first launch.
 - [x] Creating the key, pairing by pasting, the test signature.
-- [ ] Pairing with "Connect to Obsidian" and picking the code; whether the connect window stays open on the way there and back, also with re-lock set to "immediately"; that after more than 2 minutes away the vault is locked.
+- [x] Pairing with "Connect with this code" and picking the code (re-lock setting not noted).
+- [ ] The same with re-lock set to "immediately"; that after more than 2 minutes away the vault is locked.
+- [ ] "Open Bitjang for Obsidian" in the connect window: it shows the pairing screen, also right after an unlock.
 - [ ] In the connect window: the keyboard does not cover the code field.
 - [x] Unlocking with Face ID (not noted: whether the plugin called by itself or by the button).
 - [x] Quitting Obsidian while unlocked and opening it again: no note showed first, and Face ID unlocked.

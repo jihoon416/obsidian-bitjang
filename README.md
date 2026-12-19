@@ -172,17 +172,19 @@ The helper app sends its public key to Obsidian together with a freshly drawn nu
 1. Register a fingerprint in the phone settings.
 2. In Obsidian, set the plugin password first.
 3. In Obsidian, open Bitjang settings, find "Unlock with fingerprint (this phone)" and press "Connect".
-4. Open **Bitjang for Obsidian** from the app list ("Create key" the first time), note the 6-digit code and select "Connect to Obsidian".
+4. Open **Bitjang for Obsidian**, with "Open Bitjang for Obsidian" in the window or from the app list ("Create key" the first time), note the 6-digit code and select "Connect with this code".
 5. Back in Obsidian, tap the same code among the three. Compare it with the helper app that you opened yourself; if it is not there, tap "None of these".
 6. Touch the fingerprint sensor once. Fingerprint unlock is turned on only if the helper app signs a test message with the private key that matches the key that arrived.
 
-The button needs helper app 1.8 or later. With an older app, or if nothing arrives, use "Paste the public key instead" in the same window: select "Copy public key" in the app, paste it, compare with the app's "Code for pasting by hand" (with an older app, the one code it shows) and select "They match". The code has only about 20 bits, so it does not stop a deliberate attack.
+Another app can register the same `bitjang-helper` links, receive the open button's link and show a screen that looks like the helper; picking its code would pair its key, and it could then unlock without your fingerprint or face. The plugin cannot detect this. Guarding against a malicious app that imitates the helper is outside what Bitjang is for (the notes are not encrypted either); if that concerns you, do not use the open button, and open the helper from the app list.
+
+Both buttons need helper app 1.8 or later (1.7 has neither). With an older app, or if nothing arrives, use "Paste the public key instead" in the same window: select "Copy public key" in the app, paste it, compare with the app's "Code for pasting by hand" (with an older app, the one code it shows) and select "They match". The code has only about 20 bits, so it does not stop a deliberate attack.
 
 The connect window also has a link to the latest release on GitHub. It opens in your browser only when you select it.
 
 For 2 minutes from when the pairing window opens, the vault does not lock while you are away, even with re-lock set to "immediately". If you take longer and the vault locks, the pairing window closes: unlock with the password and start again at step 3 (install the helper app first, so that steps 3 to 6 fit in the time).
 
-Pairing with "Connect to Obsidian" and the picked code has been tried on an Android emulator only, not on a real phone.
+Pairing with "Connect with this code" and the picked code has been tried on an Android emulator and on one iPhone 16e, not on a real Android phone. The open button has not been tried on a real phone.
 
 ### After pairing
 

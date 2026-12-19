@@ -1,5 +1,5 @@
-// Opened by the user from the home screen, for pairing. "Connect to Obsidian" sends
-// the public key to Obsidian, where the user types the code shown here; it can also
+// Opened by the user, from the home screen or the plugin's button, for pairing. "Connect with this code" sends
+// the public key to Obsidian, where the user picks the code shown here; it can also
 // be copied and pasted by hand.
 import LocalAuthentication
 import os
@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 
 struct PairingView: View {
     let note: String?
-    /// A link brought the app up: no pairing until the user opens it again.
+    /// An unlock link brought the app up: no pairing until the user opens it again.
     let calledByLink: Bool
 
     private enum Phase {

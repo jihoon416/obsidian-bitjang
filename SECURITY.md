@@ -32,7 +32,7 @@ Only the latest release.
 - Other plugins, `obsidian://` links, the CLI, widgets, and Local REST API working while the vault is locked.
 - Notes visible during Obsidian's start-up before the plugin loads, or in the Android recent-apps preview while unlocked.
 - Offline guessing of a short password from a copied `data.json`, and unlimited wrong-password attempts at the lock screen (both known and documented).
-- Another app that handles `bitjang-helper://` links on the same phone (the README tells users to stop pairing if an app chooser appears).
+- Another app that handles `bitjang-helper://` links on the same phone (the README tells users to stop pairing if an app chooser appears). This includes an app that takes the link of the "Open Bitjang for Obsidian" button, poses as the helper and gets its own key paired, after which it can unlock without biometrics. A malicious app imitating the helper is not something a screen lock over unencrypted files sets out to stop.
 - On iOS, that any app can open the helper app and that an app can claim the `bitjang-helper` or `obsidian` scheme (see [ios/README.md](ios/README.md)).
 - Compromised devices, malware with the user's privileges, and lost or stolen unlocked devices.
 

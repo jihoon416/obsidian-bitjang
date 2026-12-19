@@ -1,5 +1,6 @@
 // Protocol v1, the same as the Android helper (the other side is src/helper-companion.ts).
 //
+//   in:  bitjang-helper://pair  (only shows the app's own screen)
 //   in:  bitjang-helper://unlock?v=1&n=NONCE&vault=NAME
 //   out: obsidian://bitjang?v=1&op=unlock&n=NONCE&vault=NAME&sig=..
 //        obsidian://bitjang?v=1&op=fail&n=NONCE&vault=NAME&reason=..
@@ -23,6 +24,13 @@ enum HelperProtocol {
         case keyInvalidated = "key_invalidated"
         case version
         case unsupported
+    }
+
+    /// The plugin's button: show the pairing screen. Nothing else is read from it,
+    /// and the key is sent only by a tap there.
+    static func isPairingLink(_ url: URL) -> Bool {
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        return parts.scheme?.lowercased() == scheme && parts.host == "pair"
     }
 
     /// Any app can open the link: everything is checked, anything else is ignored.
@@ -94,7 +102,7 @@ enum HelperProtocol {
     }
 
     /// Pairing: offers the public key to the plugin, which takes it only while its
-    /// connect dialog is open and after the user has typed the code shown here.
+    /// connect dialog is open and after the user has picked the code shown here.
     static func offerURL(publicKey: Data, nonce: String) -> URL {
         // base64url has only characters that need no escaping.
         URL(string: "obsidian://bitjang?v=\(version)&op=offer&pk=\(base64URL(publicKey))&r=\(nonce)")!
@@ -118,7 +126,7 @@ enum HelperProtocol {
             .replacingOccurrences(of: "=", with: "")
     }
 
-    /// For pasting by hand: six digits of the key alone, as before "Connect to Obsidian".
+    /// For pasting by hand: six digits of the key alone, as before "Connect with this code".
     static func confirmationCode(publicKey: Data) -> String {
         sixDigits(publicKey)
     }

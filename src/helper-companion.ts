@@ -5,6 +5,12 @@ import { FAILURES, type Answer, type HelperKind, type Request } from './helper-a
 
 export const PROTOCOL_VERSION = '1';
 
+/**
+ * Opens the helper app's own screen, for pairing. It carries nothing and asks for
+ * nothing: the key is sent only by a tap there. Helpers before 1.8 ignore it.
+ */
+export const PAIRING_URL = `${HELPER_SCHEME}://pair`;
+
 const encoder = new TextEncoder();
 
 /** base64url without padding, or null. */

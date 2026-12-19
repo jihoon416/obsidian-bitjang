@@ -80,6 +80,11 @@ check(
 check(HelperProtocol.offerCode(publicKey: Data([0xfb, 0xff, 0x01]), nonce: pairNonce) == "663902", "offer code")
 check(HelperProtocol.newNonce().count == 32 && HelperProtocol.newNonce() != HelperProtocol.newNonce(), "nonce")
 
+check(HelperProtocol.isPairingLink(URL(string: "bitjang-helper://pair")!), "pairing link")
+for other in ["bitjang-helper://unlock?v=1", "obsidian://pair", "bitjang-helper:pair"] {
+    check(!HelperProtocol.isPairingLink(URL(string: other)!), "not a pairing link: \(other)")
+}
+
 check(HelperProtocol.failure(for: .biometryLockout) == .lockout, "lockout")
 check(HelperProtocol.failure(for: .biometryNotEnrolled) == .noneEnrolled, "not enrolled")
 check(HelperProtocol.failure(for: .biometryNotAvailable) == .unsupported, "not available")

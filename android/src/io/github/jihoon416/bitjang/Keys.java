@@ -67,12 +67,12 @@ final class Keys {
     }
 
     /** Six digits that the plugin computes the same way from the pasted key. */
-    /** For pasting by hand: of the key alone, as before "Connect to Obsidian". */
+    /** For pasting by hand: of the key alone, as before "Connect with this code". */
     static String confirmationCode(byte[] publicKey) throws Exception {
         return sixDigits(publicKey);
     }
 
-    /** For "Connect to Obsidian": of the key and the number drawn for the offer. */
+    /** For "Connect with this code": of the key and the number drawn for the offer. */
     static String offerCode(String publicKey, String nonce) throws Exception {
         return sixDigits(("bitjang:pair\n" + publicKey + "\n" + nonce).getBytes(StandardCharsets.UTF_8));
     }

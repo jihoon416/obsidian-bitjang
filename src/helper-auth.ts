@@ -23,7 +23,7 @@ export interface HelperKind {
 	isKey(text: string): boolean;
 	/**
 	 * Reads a public key, with the code that the helper app shows for it. The key is
-	 * pasted by the user, or comes by link and counts only once the user has typed
+	 * pasted by the user, or comes by link and counts only once the user has picked
 	 * the code (`KeyOffer`).
 	 */
 	pairedKey(pasted: string): Promise<{ key: string; code: string } | null>;

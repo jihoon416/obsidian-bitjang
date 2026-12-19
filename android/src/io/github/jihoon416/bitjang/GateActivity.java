@@ -19,13 +19,14 @@ import java.security.Signature;
  * Protocol v1 (the other side is plugin/src/helper-companion.ts).
  *
  * <pre>
+ * in:  bitjang-helper://pair  (only shows MainActivity)
  * in:  bitjang-helper://unlock?v=1&amp;n=NONCE&amp;vault=NAME
  * out: obsidian://bitjang?v=1&amp;op=unlock&amp;n=NONCE&amp;vault=NAME&amp;sig=..
  *      obsidian://bitjang?v=1&amp;op=fail&amp;n=NONCE&amp;vault=NAME&amp;reason=..
  * </pre>
  *
- * Signing is all a link can ask for: pairing is started by the user in MainActivity,
- * and nothing here creates, replaces or deletes the key.
+ * Signing is all a link can ask for: a pairing link only brings up MainActivity, where
+ * the user sends the key, and nothing here creates, replaces or deletes it.
  */
 public class GateActivity extends Activity {
     private static final String VERSION = "1";
@@ -41,6 +42,13 @@ public class GateActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null && isPairingLink(getIntent().getData())) {
+            // In this app's own task, as from the launcher.
+            startActivity(new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            finish();
+            return;
+        }
         // Recreated after the process was lost: the call is over.
         if (state != null || !readRequest(getIntent().getData())) {
             finish();
@@ -58,6 +66,11 @@ public class GateActivity extends Activity {
             Log.w(TAG, "cannot sign", e);
             fail("unsupported");
         }
+    }
+
+    /** Nothing of the link is read beyond this. */
+    private static boolean isPairingLink(Uri uri) {
+        return uri != null && "bitjang-helper".equals(uri.getScheme()) && "pair".equals(uri.getHost());
     }
 
     /** Any app can call this: everything is checked, anything else is ignored. */

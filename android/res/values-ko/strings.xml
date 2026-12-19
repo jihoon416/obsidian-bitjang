@@ -15,10 +15,10 @@
     <string name="create_new_key">새 키 만들기</string>
     <string name="key_unusable">키를 지금 쓸 수 없습니다. 휴대폰 잠금을 풀었다가 이 앱을 다시 열어 보세요.</string>
     <string name="replace_key">기존 키를 버리고 새로 만들기</string>
-    <string name="confirmation_code">확인 코드</string>
-    <string name="pairing_steps">1. Obsidian → Bitjang 설정 → 지문으로 열기 → 연결을 엽니다.\n2. 여기로 돌아와 위의 코드를 기억하고 \"Obsidian에 연결\"을 누릅니다.\n3. Obsidian에서 같은 코드를 누릅니다.</string>
+    <string name="confirmation_code">아래 코드를 기억해 두세요. Obsidian에서 같은 코드를 고르게 됩니다.</string>
+    <string name="pairing_steps">1. Obsidian → Bitjang 설정 → 지문으로 열기 → 연결을 엽니다.\n2. 여기로 돌아와 위의 코드를 기억하고 \"이 코드로 연결하기\"를 누릅니다.\n3. Obsidian에서 같은 코드를 누릅니다.</string>
     <string name="paste_code">직접 붙여넣을 때의 코드: %1$s</string>
-    <string name="connect_obsidian">Obsidian에 연결</string>
+    <string name="connect_obsidian">이 코드로 연결하기</string>
     <string name="create_key">키 만들기</string>
     <string name="copy_instead">Obsidian이 반응하지 않으면 Bitjang 플러그인을 업데이트하거나, 키를 복사해 붙여넣으세요.</string>
     <string name="copy_public_key">공개키 복사</string>

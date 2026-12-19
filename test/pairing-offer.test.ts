@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codeChoices, companion, confirmationCode, KeyOffer, offerCode } from '../src/helper-companion.ts';
+import { codeChoices, companion, confirmationCode, KeyOffer, offerCode, PAIRING_URL } from '../src/helper-companion.ts';
 
 const NONCE = '0123456789abcdef'.repeat(2);
 
@@ -135,4 +135,8 @@ test('release without a hold forgets nothing', async () => {
 	await offers.receive(offer(first.pk));
 	offers.release();
 	assert.equal(await offers.receive(offer(second.pk)), 'conflict');
+});
+
+test('the link that opens the helper carries nothing', () => {
+	assert.equal(PAIRING_URL, 'bitjang-helper://pair');
 });
