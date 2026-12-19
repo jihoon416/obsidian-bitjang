@@ -133,6 +133,9 @@ export class PhoneHelper {
 		plugin.registerObsidianProtocolHandler(PROTOCOL_ACTION, (params) => {
 			// A key on offer is not an answer to a call: only the open dialog takes it.
 			if (params['op'] === 'offer') {
+				// It may have brought the app forward while a test call is out; tell the
+				// call so, giving it nothing of the link.
+				void this.roundTrip.accept({});
 				if (this.setup) this.setup.offer(params);
 				else new Notice(t('helper.modal.noDialog'), 10_000);
 				return;
@@ -178,7 +181,7 @@ class HelperSetupModal extends Modal {
 	/** A key arrived by link. */
 	offer(params: Record<string, string | undefined>): void {
 		void this.offers.receive(params).then((result) => {
-			if (!this.closed) this.showOffer?.(result);
+			if (!this.closed && result !== 'held') this.showOffer?.(result);
 		});
 	}
 
@@ -220,6 +223,7 @@ class HelperSetupModal extends Modal {
 		/** Drops whatever either way had got to. */
 		const reset = () => {
 			this.round++;
+			this.offers.release();
 			this.helper.roundTrip.cancel();
 			status.setText('');
 			actions.empty();
@@ -319,12 +323,15 @@ class HelperSetupModal extends Modal {
 		roundTrip.cancel();
 		this.helper.save({ key, enabled: false });
 		const round = ++this.round;
+		// From here an offer changes nothing: the user has said which key is meant.
+		this.offers.hold();
 		status.setText(platformText('helper.waiting'));
 		const result = await roundTrip.authenticate();
 		button.disabled = false;
 		// Closed, or something else was started meanwhile.
 		if (this.closed || round !== this.round) return;
 		if (result !== 'ok') {
+			this.offers.release();
 			status.setText(
 				result === 'unavailable'
 					? platformText('helper.notOpenedShort')

@@ -3,7 +3,7 @@
 //   in:  bitjang-helper://unlock?v=1&n=NONCE&vault=NAME
 //   out: obsidian://bitjang?v=1&op=unlock&n=NONCE&vault=NAME&sig=..
 //        obsidian://bitjang?v=1&op=fail&n=NONCE&vault=NAME&reason=..
-//   out, from the app's own screen: obsidian://bitjang?v=1&op=offer&pk=PUBLICKEY
+//   out, from the app's own screen: obsidian://bitjang?v=1&op=offer&pk=PUBLICKEY&r=NONCE
 //
 // No UI and no keys here, so that test.sh can run this file on a Mac.
 import CryptoKit
@@ -95,9 +95,20 @@ enum HelperProtocol {
 
     /// Pairing: offers the public key to the plugin, which takes it only while its
     /// connect dialog is open and after the user has typed the code shown here.
-    static func offerURL(publicKey: Data) -> URL {
+    static func offerURL(publicKey: Data, nonce: String) -> URL {
         // base64url has only characters that need no escaping.
-        URL(string: "obsidian://bitjang?v=\(version)&op=offer&pk=\(base64URL(publicKey))")!
+        URL(string: "obsidian://bitjang?v=\(version)&op=offer&pk=\(base64URL(publicKey))&r=\(nonce)")!
+    }
+
+    static func newNonce() -> String {
+        var generator = SystemRandomNumberGenerator()
+        return (0..<16).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max, using: &generator)) }.joined()
+    }
+
+    /// The code of an offer: of the key and the number drawn for it, so that knowing
+    /// the public key alone is not enough to prepare another key with the same code.
+    static func offerCode(publicKey: Data, nonce: String) -> String {
+        sixDigits(Data("bitjang:pair\n\(base64URL(publicKey))\n\(nonce)".utf8))
     }
 
     static func base64URL(_ data: Data) -> String {
@@ -107,9 +118,13 @@ enum HelperProtocol {
             .replacingOccurrences(of: "=", with: "")
     }
 
-    /// Six digits that the plugin computes the same way from the pasted key.
+    /// For pasting by hand: six digits of the key alone, as before "Connect to Obsidian".
     static func confirmationCode(publicKey: Data) -> String {
-        let value = SHA256.hash(data: publicKey).prefix(4).reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
+        sixDigits(publicKey)
+    }
+
+    private static func sixDigits(_ data: Data) -> String {
+        let value = SHA256.hash(data: data).prefix(4).reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
         return String(format: "%06u", value % 1_000_000)
     }
 }

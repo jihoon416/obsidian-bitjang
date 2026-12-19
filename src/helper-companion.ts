@@ -40,12 +40,16 @@ export function signedMessage({ nonce, vault }: Request): string {
 	return ['bitjang:v1', 'unlock', vault, nonce].join('\n');
 }
 
-/** Six digits that both apps show for the same key. */
+async function sixDigits(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+	const hash = new DataView(await crypto.subtle.digest('SHA-256', bytes));
+	return String(hash.getUint32(0) % 1_000_000).padStart(6, '0');
+}
+
+/** The code for pasting by hand: six digits of the key alone, as helper 1.7 shows. */
 export async function confirmationCode(key: string): Promise<string> {
 	const bytes = fromBase64Url(key);
 	if (!bytes) throw new Error('Not a key');
-	const hash = new DataView(await crypto.subtle.digest('SHA-256', bytes));
-	return String(hash.getUint32(0) % 1_000_000).padStart(6, '0');
+	return sixDigits(bytes);
 }
 
 async function signatureMatches(key: string, message: string, signature: string): Promise<boolean> {
@@ -58,8 +62,20 @@ async function signatureMatches(key: string, message: string, signature: string)
 	return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, raw, encoder.encode(message));
 }
 
-/** `offer`: ask for the code. `conflict`: two different keys arrived, connect nothing. */
-export type OfferResult = 'offer' | 'conflict' | 'version' | 'bad';
+/**
+ * `offer`: ask for the code. `conflict`: two different keys arrived, connect nothing.
+ * `held`: a key has been accepted already, so nothing changes.
+ */
+export type OfferResult = 'offer' | 'conflict' | 'version' | 'bad' | 'held';
+
+/**
+ * The code of an offer: of the key and the number (`r`) that the helper drew for it.
+ * Who knows the public key alone cannot prepare a second key with the same code. Who
+ * sees the current offer still can.
+ */
+export async function offerCode(key: string, nonce: string): Promise<string> {
+	return sixDigits(encoder.encode(['bitjang:pair', key, nonce].join('\n')));
+}
 
 /**
  * Keys that arrive by link (`op=offer`, sent by the button in the helper app). Any app
@@ -70,20 +86,25 @@ export class KeyOffer {
 	private first: string | null = null;
 	private offered: { key: string; code: string } | null = null;
 	private conflicted = false;
+	private held = false;
 
 	async receive(params: Record<string, string | undefined>): Promise<OfferResult> {
-		if (params['v'] !== PROTOCOL_VERSION) return 'version';
+		if (params['v'] !== PROTOCOL_VERSION) return this.held ? 'held' : 'version';
+		const nonce = params['r'] ?? '';
 		const paired = await companion.pairedKey(params['pk'] ?? '');
-		// Looked at after the await: offers can arrive while one is being checked.
+		const offered = paired && /^[0-9a-f]{32}$/.test(nonce) ? { key: paired.key, code: await offerCode(paired.key, nonce) } : null;
+		// Looked at after the awaits: offers can arrive while one is being checked.
+		if (this.held) return 'held';
 		if (this.conflicted) return 'conflict';
-		if (!paired) return 'bad';
-		if (this.first !== null && this.first !== paired.key) {
+		if (!offered) return 'bad';
+		if (this.first !== null && this.first !== offered.key) {
 			this.conflicted = true;
 			this.offered = null;
 			return 'conflict';
 		}
-		this.first = paired.key;
-		this.offered = paired;
+		this.first = offered.key;
+		// Only the latest number: each further code would be a further guess.
+		this.offered = offered;
 		return 'offer';
 	}
 
@@ -92,6 +113,19 @@ export class KeyOffer {
 		const offered = this.offered;
 		this.offered = null;
 		return offered && offered.code === code ? offered.key : null;
+	}
+
+	/** An accepted key is being tested: offers change nothing until `release`. */
+	hold(): void {
+		this.held = true;
+	}
+
+	/** The test is over without success: the next offer starts afresh. */
+	release(): void {
+		if (!this.held) return;
+		this.held = false;
+		this.first = null;
+		this.offered = null;
 	}
 }
 

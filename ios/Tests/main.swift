@@ -70,10 +70,15 @@ for code in [LAError.Code.systemCancel, .appCancel, .notInteractive] {
 for code in [LAError.Code.userCancel, .userFallback, .authenticationFailed] {
     check(HelperProtocol.failure(for: code) == .cancel, "cancel for \(code.rawValue)")
 }
+let pairNonce = String(repeating: "0123456789abcdef", count: 2)
 check(
-    HelperProtocol.offerURL(publicKey: Data([0xfb, 0xff, 0x01])).absoluteString == "obsidian://bitjang?v=1&op=offer&pk=-_8B",
+    HelperProtocol.offerURL(publicKey: Data([0xfb, 0xff, 0x01]), nonce: pairNonce).absoluteString
+        == "obsidian://bitjang?v=1&op=offer&pk=-_8B&r=\(pairNonce)",
     "offer link"
 )
+// The same value as in test/pairing-offer.test.ts.
+check(HelperProtocol.offerCode(publicKey: Data([0xfb, 0xff, 0x01]), nonce: pairNonce) == "663902", "offer code")
+check(HelperProtocol.newNonce().count == 32 && HelperProtocol.newNonce() != HelperProtocol.newNonce(), "nonce")
 
 check(HelperProtocol.failure(for: .biometryLockout) == .lockout, "lockout")
 check(HelperProtocol.failure(for: .biometryNotEnrolled) == .noneEnrolled, "not enrolled")

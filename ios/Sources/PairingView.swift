@@ -25,6 +25,9 @@ struct PairingView: View {
     @State private var copied = false
     @State private var confirming = false
     @State private var openFailed = false
+    /// Part of the code on screen and of the offer; see HelperProtocol.offerCode.
+    @State private var nonce = HelperProtocol.newNonce()
+    @State private var nonceAt = Date.now
 
     var body: some View {
         ScrollView {
@@ -58,11 +61,7 @@ struct PairingView: View {
         case .noKey:
             Text("no_key_yet")
             if !calledByLink {
-                Button("create_and_connect") {
-                    createKey()
-                    if case .ready(let key, _) = phase { connect(key) }
-                }
-                .buttonStyle(.borderedProminent)
+                Button("create_key", action: createKey).buttonStyle(.borderedProminent)
             }
         case .unreadable:
             Text("key_unusable")
@@ -75,7 +74,7 @@ struct PairingView: View {
                 Text("reopen_to_connect")
             } else {
                 Text("confirmation_code")
-                Text(HelperProtocol.confirmationCode(publicKey: key.publicKey))
+                Text(HelperProtocol.offerCode(publicKey: key.publicKey, nonce: nonce))
                     .font(.system(size: 40, weight: .semibold).monospacedDigit())
                 Text("pairing_steps")
                 Button("connect_obsidian") { connect(key) }
@@ -91,6 +90,8 @@ struct PairingView: View {
                 }
                 .buttonStyle(.bordered)
                 if copied { Text("copied").foregroundStyle(.secondary) }
+                Text(String(format: NSLocalizedString("paste_code", comment: ""), HelperProtocol.confirmationCode(publicKey: key.publicKey)))
+                    .font(.footnote).foregroundStyle(.secondary)
                 Text("public_key_note").font(.footnote).foregroundStyle(.secondary)
                 Text(HelperProtocol.base64URL(key.publicKey))
                     .font(.caption.monospaced())
@@ -102,12 +103,17 @@ struct PairingView: View {
     }
 
     private func connect(_ key: DeviceKey) {
-        UIApplication.shared.open(HelperProtocol.offerURL(publicKey: key.publicKey), options: [:]) { opened in
+        UIApplication.shared.open(HelperProtocol.offerURL(publicKey: key.publicKey, nonce: nonce), options: [:]) { opened in
             Task { @MainActor in openFailed = !opened }
         }
     }
 
     private func refresh() {
+        // Kept while the user goes to Obsidian and back, not for long.
+        if Date.now.timeIntervalSince(nonceAt) > 5 * 60 {
+            nonce = HelperProtocol.newNonce()
+            nonceAt = .now
+        }
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {

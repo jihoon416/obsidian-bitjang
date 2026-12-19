@@ -10,6 +10,7 @@ import android.content.res.TypedArray;
 import android.hardware.biometrics.BiometricManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.util.Log;
 import android.util.TypedValue;
@@ -29,6 +30,9 @@ import java.security.InvalidKeyException;
  */
 public class MainActivity extends Activity {
     private LinearLayout page;
+    /** Part of the code on screen and of the offer; see Keys.offerCode. */
+    private String nonce;
+    private long nonceAt;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -52,6 +56,11 @@ public class MainActivity extends Activity {
     }
 
     private void show() {
+        // Kept while the user goes to Obsidian and back, not for long.
+        if (nonce == null || SystemClock.elapsedRealtime() - nonceAt > 5 * 60_000) {
+            nonce = Keys.newNonce();
+            nonceAt = SystemClock.elapsedRealtime();
+        }
         page.removeAllViews();
         text(getString(R.string.app_name), 22);
         BiometricManager manager = getSystemService(BiometricManager.class);
@@ -65,9 +74,7 @@ public class MainActivity extends Activity {
         try {
             if (Keys.signer() == null) {
                 text(getString(R.string.no_key_yet), 16);
-                button(getString(R.string.create_and_connect), view -> {
-                    if (createKey()) connect();
-                });
+                button(getString(R.string.create_key), view -> createKey());
                 return;
             }
         } catch (KeyPermanentlyInvalidatedException e) {
@@ -88,7 +95,7 @@ public class MainActivity extends Activity {
             byte[] publicKey = Keys.publicKey();
             String encoded = Keys.encode(publicKey);
             text(getString(R.string.confirmation_code), 16);
-            text(Keys.confirmationCode(publicKey), 40);
+            text(Keys.offerCode(encoded, nonce), 40);
             text(getString(R.string.pairing_steps), 16);
             button(getString(R.string.connect_obsidian), view -> connect());
             secondaryText(getString(R.string.copy_instead), 14);
@@ -97,6 +104,7 @@ public class MainActivity extends Activity {
                         .setPrimaryClip(ClipData.newPlainText(getString(R.string.clip_label), encoded));
                 Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
             });
+            secondaryText(getString(R.string.paste_code, Keys.confirmationCode(publicKey)), 14);
             secondaryText(getString(R.string.public_key_note), 14);
             secondaryText(encoded, 12).setTextIsSelectable(true);
         } catch (Exception e) {
@@ -113,14 +121,12 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    private boolean createKey() {
+    private void createKey() {
         try {
             Keys.create();
             show();
-            return true;
         } catch (Exception e) {
             failed(e);
-            return false;
         }
     }
 
@@ -130,7 +136,8 @@ public class MainActivity extends Activity {
      */
     private void connect() {
         try {
-            Uri offer = Uri.parse("obsidian://bitjang?v=1&op=offer&pk=" + Keys.encode(Keys.publicKey()));
+            Uri offer = Uri.parse("obsidian://bitjang?v=1&op=offer&pk=" + Keys.encode(Keys.publicKey())
+                    + "&r=" + nonce);
             startActivity(new Intent(Intent.ACTION_VIEW, offer)
                     .setPackage(GateActivity.TARGET_PACKAGE)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

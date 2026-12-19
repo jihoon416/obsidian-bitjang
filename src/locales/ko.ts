@@ -128,7 +128,7 @@ export const ko: Messages = {
 	'helper.modal.title': '지문으로 열기 연결',
 	'helper.modal.intro':
 		'지문 도우미 앱은 따로 설치하는 Android 앱으로, 지문을 확인하고 서명해 알려 줍니다. 플러그인은 앱을 내려받거나 설치하지 않습니다.',
-	'helper.modal.how': '홈 화면에서 도우미 앱을 직접 열어 "Obsidian에 연결"을 누른 뒤, 앱에 보이는 6자리 코드를 입력하세요.',
+	'helper.modal.how': '홈 화면에서 도우미 앱을 직접 열어 보이는 6자리 코드를 기억하고 "Obsidian에 연결"을 누르세요. 그 코드를 여기에 입력합니다.',
 	'helper.modal.codeLabel': '도우미 앱의 6자리 코드',
 	'helper.modal.received': '키를 받았습니다. 도우미 앱에 보이는 코드를 입력하세요.',
 	'helper.modal.codeWrong': '받은 키의 코드가 아니어서 연결하지 않았습니다. 도우미 앱에서 "Obsidian에 연결"을 다시 누르세요.',
@@ -175,7 +175,7 @@ export const ko: Messages = {
 	'helper.modal.title.ios': 'Face ID 해제 설정',
 	'helper.modal.intro.ios': '도우미 앱은 얼굴이나 지문을 확인하고 결과에 서명하는 별도의 iOS 앱입니다. App Store에 없으며 Mac의 Xcode로 직접 빌드합니다. 이 플러그인은 앱을 내려받거나 설치하지 않습니다.',
 	'helper.modal.offerRetry.ios': 'Face ID 확인이 끝나지 않았습니다. "다시 시도"를 누르세요.',
-	'helper.modal.how.ios': '홈 화면에서 도우미 앱을 직접 열어 "Obsidian에 연결"을 누른 뒤, 앱에 보이는 6자리 코드를 입력하세요.',
+	'helper.modal.how.ios': '홈 화면에서 도우미 앱을 직접 열어 보이는 6자리 코드를 기억하고 "Obsidian에 연결"을 누르세요. 그 코드를 여기에 입력합니다.',
 	'helper.modal.getApp.ios': '도우미 앱을 빌드해 설치하는 방법 (Mac 필요)',
 	'helper.modal.chooser.ios': 'iOS는 링크를 어느 앱이 받는지 알려 주거나 고르게 하지 않습니다. bitjang-helper 링크를 처리하는 다른 앱을 설치하지 말고, 도우미 앱에는 비밀번호를 입력하지 마세요.',
 	'helper.modal.lockoutWarning.ios': '여러 번 실패하면 iOS가 기기 암호를 입력할 때까지 Face ID·Touch ID를 끕니다.',

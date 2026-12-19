@@ -5,6 +5,8 @@ import android.security.keystore.KeyProperties;
 import android.util.Base64;
 
 import java.nio.ByteBuffer;
+import java.security.SecureRandom;
+import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
@@ -65,8 +67,26 @@ final class Keys {
     }
 
     /** Six digits that the plugin computes the same way from the pasted key. */
+    /** For pasting by hand: of the key alone, as before "Connect to Obsidian". */
     static String confirmationCode(byte[] publicKey) throws Exception {
-        byte[] hash = MessageDigest.getInstance("SHA-256").digest(publicKey);
+        return sixDigits(publicKey);
+    }
+
+    /** For "Connect to Obsidian": of the key and the number drawn for the offer. */
+    static String offerCode(String publicKey, String nonce) throws Exception {
+        return sixDigits(("bitjang:pair\n" + publicKey + "\n" + nonce).getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String newNonce() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : bytes) hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+        return hex.toString();
+    }
+
+    private static String sixDigits(byte[] data) throws Exception {
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(data);
         long value = ByteBuffer.wrap(hash).getInt() & 0xffffffffL;
         return String.format(Locale.ROOT, "%06d", value % 1_000_000);
     }

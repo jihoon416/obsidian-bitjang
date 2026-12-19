@@ -36,10 +36,10 @@ Without a listed account, a build can still be signed if Xcode already has an un
 
 1. In Obsidian, set a Bitjang backup password first.
 2. In Obsidian: Bitjang settings > Unlock with Face ID or Touch ID > Connect.
-3. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short) from the home screen and tap "Connect to Obsidian" ("Create key and connect" the first time).
-4. Back in Obsidian, type the 6-digit code that the app shows, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
+3. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short) from the home screen ("Create key" the first time), note the 6-digit code and tap "Connect to Obsidian".
+4. Back in Obsidian, type that code, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
 
-A key that arrives by link is only taken while the connect window is open and after its code has been typed; two different keys connect nothing. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" in the app. **This way of pairing has not been tried on a device yet**; the earlier paste way has.
+A key that arrives by link is only taken while the connect window is open and after its code has been typed; two different keys connect nothing. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" and the app's "Code for pasting by hand". **This way of pairing has not been tried on a device yet**; the earlier paste way has.
 
 ## After 7 days, and when you have to pair again
 

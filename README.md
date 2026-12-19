@@ -165,18 +165,18 @@ An app from a different store than before may be signed with a different key and
 
 ### 3. Pair it with Obsidian
 
-The helper app sends its public key to Obsidian, and you type the 6-digit code it shows. Any app or web page can send such a link, so a key is only taken while the connect window is open, and only after you have typed its code. If two different keys arrive, nothing is connected.
+The helper app sends its public key to Obsidian together with a freshly drawn number, and you type the 6-digit code it shows for the two. Any app or web page can send such a link, so a key is only taken while the connect window is open, and only after you have typed its code. If two different keys arrive, nothing is connected.
 
 > If an app chooser appears at any point while pairing or testing, stop. Another app on the phone handles `bitjang-helper` links as well. Remove that app and restart the pairing. The plugin cannot prove that the helper app is the real one, so install the helper only from a source you trust.
 
 1. Register a fingerprint in the phone settings.
 2. In Obsidian, set the plugin password first.
 3. In Obsidian, open Bitjang settings, find "Unlock with fingerprint (this phone)" and press "Connect".
-4. Open **Bitjang for Obsidian** from the app list and select "Connect to Obsidian" ("Create key and connect" the first time). A 6-digit code is shown in the app.
+4. Open **Bitjang for Obsidian** from the app list ("Create key" the first time), note the 6-digit code and select "Connect to Obsidian".
 5. Back in Obsidian, type the code. Type only the code you see in the helper app that you opened yourself.
 6. Touch the fingerprint sensor once. Fingerprint unlock is turned on only if the helper app signs a test message with the private key that matches the key that arrived.
 
-The button needs helper app 1.8 or later. With an older app, or if nothing arrives, use "Paste the public key instead" in the same window: select "Copy public key" in the app, paste it, compare the codes and select "They match". The code has only about 20 bits, so it does not stop a deliberate attack.
+The button needs helper app 1.8 or later. With an older app, or if nothing arrives, use "Paste the public key instead" in the same window: select "Copy public key" in the app, paste it, compare with the app's "Code for pasting by hand" (with an older app, the one code it shows) and select "They match". The code has only about 20 bits, so it does not stop a deliberate attack.
 
 The connect window also has a link to the latest release on GitHub. It opens in your browser only when you select it.
 

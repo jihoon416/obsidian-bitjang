@@ -21,9 +21,10 @@
     <string name="key_unusable">The key cannot be used right now. Unlock the phone and open this app again.</string>
     <string name="replace_key">Discard the old key and create a new one</string>
     <string name="confirmation_code">Confirmation code</string>
-    <string name="pairing_steps">1. In Obsidian, open Bitjang settings → Unlock with fingerprint → Connect.\n2. Come back here and tap \"Connect to Obsidian\".\n3. In Obsidian, type the code above.</string>
+    <string name="pairing_steps">1. In Obsidian, open Bitjang settings → Unlock with fingerprint → Connect.\n2. Come back here, note the code above and tap \"Connect to Obsidian\".\n3. In Obsidian, type that code.</string>
+    <string name="paste_code">Code for pasting by hand: %1$s</string>
     <string name="connect_obsidian">Connect to Obsidian</string>
-    <string name="create_and_connect">Create key and connect</string>
+    <string name="create_key">Create key</string>
     <string name="copy_instead">If Obsidian does not react, update the Bitjang plugin, or copy the key and paste it there.</string>
     <string name="copy_public_key">Copy public key</string>
     <string name="clip_label">Bitjang public key</string>
