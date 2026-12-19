@@ -10,7 +10,7 @@
 "key_unusable" = "The key cannot be read right now. Unlock the device and open this app again.";
 "replace_key" = "Discard the key and create a new one";
 "confirmation_code" = "Confirmation code";
-"pairing_steps" = "1. In Obsidian, open Bitjang settings, Unlock with Face ID or Touch ID, Connect.\n2. Come back here, note the code above and tap \"Connect to Obsidian\".\n3. In Obsidian, type that code.";
+"pairing_steps" = "1. In Obsidian, open Bitjang settings, Unlock with Face ID or Touch ID, Connect.\n2. Come back here, note the code above and tap \"Connect to Obsidian\".\n3. In Obsidian, tap the same code.";
 "paste_code" = "Code for pasting by hand: %@";
 "connect_obsidian" = "Connect to Obsidian";
 "create_key" = "Create key";

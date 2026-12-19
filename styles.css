@@ -109,9 +109,16 @@
 	color: var(--text-muted);
 }
 
-/* The 6-digit code in the helper app dialog. */
+/* The codes to pick from in the helper app dialog. */
+.bitjang-codes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
 .bitjang-code {
-	width: 100%;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-large);
 }
 
 /* The pasted public key. */

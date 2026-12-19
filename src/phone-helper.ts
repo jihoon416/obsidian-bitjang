@@ -189,7 +189,7 @@ class HelperSetupModal extends Modal {
 	/** A key arrived by link. */
 	offer(params: Record<string, string | undefined>): void {
 		void this.offers.receive(params).then((result) => {
-			if (!this.closed && result !== 'held') this.showOffer?.(result);
+			if (!this.closed && result !== 'held' && result !== 'over') this.showOffer?.(result);
 		});
 	}
 
@@ -202,14 +202,9 @@ class HelperSetupModal extends Modal {
 		// What has to be seen and touched comes first: on a phone the keyboard covers
 		// the lower half of the dialog.
 		el.createEl('p', { text: platformText('helper.modal.how') });
-		// Disabled until a key is there, so that no keyboard opens with the dialog.
-		const code = el.createEl('input', {
-			type: 'text',
-			cls: 'bitjang-code',
-			attr: { inputmode: 'numeric', maxlength: '16', autocomplete: 'off', 'aria-label': t('helper.modal.codeLabel'), placeholder: t('helper.modal.codeLabel') },
-		});
-		code.disabled = true;
 		const status = el.createEl('p', { attr: { role: 'status' } });
+		// Filled when a key is there. No keyboard is needed.
+		const choices = el.createDiv({ cls: 'bitjang-codes', attr: { role: 'group', 'aria-label': t('helper.modal.codes') } });
 		const actions = el.createDiv();
 		const link = el.createEl('p');
 		link.createEl('a', {
@@ -233,35 +228,16 @@ class HelperSetupModal extends Modal {
 			this.round++;
 			this.offers.release();
 			this.helper.roundTrip.cancel();
+			choices.empty();
 			status.setText('');
 			actions.empty();
 			pasteStatus.setText('');
 			confirm.empty();
 		};
 
-		this.showOffer = (result) => {
-			if (result === 'bad') return;
-			reset();
-			code.value = '';
-			code.disabled = result !== 'offer';
-			if (result === 'offer') status.setText(t('helper.modal.received'));
-			else if (result === 'version') status.setText(t('helper.err.version'));
-			else {
-				// A key that was saved for its test must not stay.
-				if (!this.helper.enabled) this.helper.save(null);
-				status.setText(t('helper.modal.conflict'));
-			}
-		};
-
-		code.addEventListener('input', () => {
-			// Room for a code pasted with spaces or a dash in it.
-			const digits = code.value.replace(/\D/g, '').slice(0, 6);
-			if (digits.length < 6) return;
-			// The keyboard goes, so that the outcome can be seen.
-			code.blur();
-			code.value = digits;
-			code.disabled = true;
-			const key = this.offers.take(digits);
+		/** `null`: none of the codes shown. */
+		const pick = (code: string | null) => {
+			const key = this.offers.pick(code);
 			reset();
 			if (!key) {
 				status.setText(t('helper.modal.codeWrong'));
@@ -271,7 +247,24 @@ class HelperSetupModal extends Modal {
 			const test = () => void this.verify(key, retry, status, platformText('helper.modal.offerRetry'));
 			retry.addEventListener('click', test);
 			test();
-		});
+		};
+
+		this.showOffer = (result) => {
+			if (result === 'bad') return;
+			reset();
+			if (result === 'offer') {
+				status.setText(t('helper.modal.received'));
+				for (const code of this.offers.choices) {
+					choices.createEl('button', { text: code, cls: 'bitjang-code' }).addEventListener('click', () => pick(code));
+				}
+				choices.createEl('button', { text: t('helper.modal.codeNone') }).addEventListener('click', () => pick(null));
+			} else if (result === 'version') status.setText(t('helper.err.version'));
+			else {
+				// A key that was saved for its test must not stay.
+				if (!this.helper.enabled) this.helper.save(null);
+				status.setText(t('helper.modal.conflict'));
+			}
+		};
 
 		// An edited key needs its code to be compared again.
 		field.addEventListener('input', reset);
@@ -313,6 +306,8 @@ class HelperSetupModal extends Modal {
 	close(): void {
 		// Now, not after the closing animation: the hold on the lock ends with it.
 		this.helper.setupClosed(this);
+		// Too late in `onClose`: it would cancel the call that a relock has started meanwhile.
+		this.abandon();
 		super.close();
 	}
 

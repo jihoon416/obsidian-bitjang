@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { companion, confirmationCode, KeyOffer, offerCode } from '../src/helper-companion.ts';
+import { codeChoices, companion, confirmationCode, KeyOffer, offerCode } from '../src/helper-companion.ts';
 
 const NONCE = '0123456789abcdef'.repeat(2);
 
@@ -16,31 +16,54 @@ const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(
 test('an offered key is handed out only for its code, once', async () => {
 	const key = await newKey();
 	const offers = new KeyOffer();
-	assert.equal(offers.take(key.code), null);
+	assert.equal(offers.pick(key.code), null);
 	assert.equal(await offers.receive(offer(key.pk)), 'offer');
-	assert.equal(offers.take(key.code), key.pk);
-	assert.equal(offers.take(key.code), null);
+	assert.equal(offers.pick(key.code), key.pk);
+	assert.equal(offers.pick(key.code), null);
 });
 
-test('a wrong code drops the offer; the same key can be offered again', async () => {
+test('one pick: a wrong code or "none of these" ends it for this dialog', async () => {
+	const [key, other] = [await newKey(), await newKey()];
+	for (const choose of [wrong(key.code), null]) {
+		const offers = new KeyOffer();
+		await offers.receive(offer(key.pk));
+		assert.equal(offers.pick(choose), null);
+		assert.equal(offers.pick(key.code), null);
+		for (const again of [offer(key.pk), offer(key.pk, 'f'.repeat(32)), offer(other.pk), { op: 'offer' }]) {
+			assert.equal(await offers.receive(again), 'over');
+			assert.deepEqual(offers.choices, []);
+		}
+	}
+});
+
+test('three different codes, the right one in any place; the same offer shows the same three', async () => {
 	const key = await newKey();
 	const offers = new KeyOffer();
+	assert.equal(offers.choices.length, 0);
 	await offers.receive(offer(key.pk));
-	assert.equal(offers.take(wrong(key.code)), null);
-	assert.equal(offers.take(key.code), null);
-	assert.equal(await offers.receive(offer(key.pk)), 'offer');
-	assert.equal(offers.take(key.code), key.pk);
+	const shown = offers.choices;
+	assert.equal(new Set(shown).size, 3);
+	assert.ok(shown.includes(key.code));
+	assert.ok(shown.every((code) => /^\d{6}$/.test(code)));
+	await offers.receive(offer(key.pk, 'f'.repeat(32)));
+	assert.notDeepEqual(offers.choices, shown);
+	await offers.receive(offer(key.pk));
+	assert.deepEqual(offers.choices, shown);
+
+	const places = [0, 0, 0];
+	for (let i = 0; i < 600; i++) places[codeChoices('000000').indexOf('000000')]!++;
+	assert.ok(places.every((count) => count > 120), String(places));
 });
 
-test('a second, different key ends the pairing for good, even after a wrong code', async () => {
+test('a second, different key ends the pairing for good', async () => {
 	const first = await newKey();
 	const second = await newKey();
 	const offers = new KeyOffer();
 	await offers.receive(offer(first.pk));
-	offers.take(wrong(first.code));
 	assert.equal(await offers.receive(offer(second.pk)), 'conflict');
-	assert.equal(offers.take(first.code), null);
-	assert.equal(offers.take(second.code), null);
+	assert.deepEqual(offers.choices, []);
+	assert.equal(offers.pick(first.code), null);
+	assert.equal(offers.pick(second.code), null);
 	assert.equal(await offers.receive(offer(first.pk)), 'conflict');
 });
 
@@ -49,8 +72,8 @@ test('two different keys arriving together conflict', async () => {
 	const offers = new KeyOffer();
 	const results = await Promise.all([offers.receive(offer(first.pk)), offers.receive(offer(second.pk))]);
 	assert.ok(results.includes('conflict'));
-	assert.equal(offers.take(first.code), null);
-	assert.equal(offers.take(second.code), null);
+	assert.equal(offers.pick(first.code), null);
+	assert.equal(offers.pick(second.code), null);
 });
 
 test('other versions and things that are not keys are not offers', async () => {
@@ -62,7 +85,7 @@ test('other versions and things that are not keys are not offers', async () => {
 	// Without its number there is no code to compare.
 	assert.equal(await offers.receive({ v: '1', op: 'offer', pk: key.pk }), 'bad');
 	assert.equal(await offers.receive(offer(key.pk, 'abc')), 'bad');
-	assert.equal(offers.take(key.code), null);
+	assert.equal(offers.pick(key.code), null);
 	assert.ok(await companion.pairedKey(key.pk));
 });
 
@@ -76,32 +99,32 @@ test('the code belongs to the key and the number, and only the latest number cou
 	const offers = new KeyOffer();
 	await offers.receive(offer(key.pk));
 	await offers.receive(offer(key.pk, later));
-	assert.equal(offers.take(key.code), null);
+	assert.equal(offers.pick(key.code), null);
 });
 
 test('while an accepted key is tested, offers change nothing', async () => {
 	const [first, second] = [await newKey(), await newKey()];
 	const offers = new KeyOffer();
 	await offers.receive(offer(first.pk));
-	assert.equal(offers.take(first.code), first.pk);
+	assert.equal(offers.pick(first.code), first.pk);
 	offers.hold();
 	assert.equal(await offers.receive(offer(second.pk)), 'held');
 	assert.equal(await offers.receive({ op: 'offer' }), 'held');
 	// After a failed test the same key can be offered and accepted again.
 	offers.release();
 	assert.equal(await offers.receive(offer(first.pk)), 'offer');
-	assert.equal(offers.take(first.code), first.pk);
+	assert.equal(offers.pick(first.code), first.pk);
 });
 
 test('a failed test does not make the dialog forget which key came first', async () => {
 	const [first, second] = [await newKey(), await newKey()];
 	const offers = new KeyOffer();
 	await offers.receive(offer(first.pk));
-	offers.take(first.code);
+	offers.pick(first.code);
 	offers.hold();
 	offers.release();
 	assert.equal(await offers.receive(offer(second.pk)), 'conflict');
-	assert.equal(offers.take(second.code), null);
+	assert.equal(offers.pick(second.code), null);
 	// Only a new dialog (a new KeyOffer) starts over.
 	assert.equal(await new KeyOffer().receive(offer(second.pk)), 'offer');
 });

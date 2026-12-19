@@ -37,9 +37,9 @@ Without a listed account, a build can still be signed if Xcode already has an un
 1. In Obsidian, set a Bitjang backup password first.
 2. In Obsidian: Bitjang settings > Unlock with Face ID or Touch ID > Connect.
 3. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short) from the home screen ("Create key" the first time), note the 6-digit code and tap "Connect to Obsidian".
-4. Back in Obsidian, type that code, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
+4. Back in Obsidian, tap the same code among the three, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
 
-A key that arrives by link is only taken while the connect window is open and after its code has been typed; two different keys connect nothing until the window is closed and opened again. For up to 2 minutes from when the window opens, the vault does not lock while you are in the helper app. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" and the app's "Code for pasting by hand". **This way of pairing has not been tried on a device yet**; the earlier paste way has.
+A key that arrives by link is only taken while the connect window is open and after its code has been picked (one pick: a wrong one, or "None of these", ends the attempt); two different keys connect nothing until the window is closed and opened again. For up to 2 minutes from when the window opens, the vault does not lock while you are in the helper app. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" and the app's "Code for pasting by hand". **This way of pairing has not been tried on a device yet**; the earlier paste way has.
 
 ## After 7 days, and when you have to pair again
 
@@ -64,7 +64,7 @@ Only the ticked items have been tried, once, on an iPhone 16e.
 
 - [x] Signing with a free team, install, first launch.
 - [x] Creating the key, pairing by pasting, the test signature.
-- [ ] Pairing with "Connect to Obsidian" and typing the code; whether the connect window stays open on the way there and back, also with re-lock set to "immediately"; that after more than 2 minutes away the vault is locked.
+- [ ] Pairing with "Connect to Obsidian" and picking the code; whether the connect window stays open on the way there and back, also with re-lock set to "immediately"; that after more than 2 minutes away the vault is locked.
 - [ ] In the connect window: the keyboard does not cover the code field.
 - [x] Unlocking with Face ID (not noted: whether the plugin called by itself or by the button).
 - [x] Quitting Obsidian while unlocked and opening it again: no note showed first, and Face ID unlocked.

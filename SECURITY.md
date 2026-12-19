@@ -21,7 +21,7 @@ Only the latest release.
 ## In scope
 
 - A way to open the vault, without the password or a valid biometric result, while the lock screen is showing.
-- A way to make the Android or iOS helper app sign without the user's biometrics or, on Android, sign a request for another app; or to pair a key other than the one whose code the user typed, or that the user pasted.
+- A way to make the Android or iOS helper app sign without the user's biometrics or, on Android, sign a request for another app; or to pair a key other than the one whose code the user picked, or that the user pasted.
 - A flaw in how the password is hashed or stored (`data.json`).
 - Anything that makes the plugin send data off the device. It is meant to use no network.
 

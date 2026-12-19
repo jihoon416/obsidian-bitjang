@@ -63,10 +63,28 @@ async function signatureMatches(key: string, message: string, signature: string)
 }
 
 /**
- * `offer`: ask for the code. `conflict`: two different keys arrived, connect nothing.
- * `held`: a key has been accepted already, so nothing changes.
+ * `offer`: let the user pick the code. `conflict`: two different keys arrived, connect
+ * nothing. `held`: a key has been picked already, `over`: a wrong one or none has; either
+ * way nothing changes.
  */
-export type OfferResult = 'offer' | 'conflict' | 'version' | 'bad' | 'held';
+export type OfferResult = 'offer' | 'conflict' | 'version' | 'bad' | 'held' | 'over';
+
+/** Uniform enough below `n` for the small `n` used here. */
+function randomBelow(n: number): number {
+	return (crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % n;
+}
+
+/** `code` among two made-up ones, all different, in a random place. */
+export function codeChoices(code: string): string[] {
+	const decoys = new Set<string>();
+	while (decoys.size < 2) {
+		const decoy = String(randomBelow(1_000_000)).padStart(6, '0');
+		if (decoy !== code) decoys.add(decoy);
+	}
+	const choices = [...decoys];
+	choices.splice(randomBelow(3), 0, code);
+	return choices;
+}
 
 /**
  * The code of an offer: of the key and the number (`r`) that the helper drew for it.
@@ -79,21 +97,26 @@ export async function offerCode(key: string, nonce: string): Promise<string> {
 
 /**
  * Keys that arrive by link (`op=offer`, sent by the button in the helper app). Any app
- * or web page can send one, so a key counts only after the user has typed the code
- * that the helper app shows for it. One of these per open connect dialog.
+ * or web page can send one, so a key counts only after the user has picked, out of three,
+ * the code that the helper app shows for it. There is one pick: a wrong one, or none of
+ * them, ends it. One of these per open connect dialog.
  */
 export class KeyOffer {
 	private first: string | null = null;
-	private offered: { key: string; code: string } | null = null;
+	private offered: { key: string; code: string; choices: string[] } | null = null;
+	/** The choices of each offer seen: drawn anew, two sets would share only the right code. */
+	private readonly drawn = new Map<string, string[]>();
 	private conflicted = false;
+	private over = false;
 	private held = false;
 
 	async receive(params: Record<string, string | undefined>): Promise<OfferResult> {
-		if (params['v'] !== PROTOCOL_VERSION) return this.held ? 'held' : 'version';
+		if (params['v'] !== PROTOCOL_VERSION) return this.over ? 'over' : this.held ? 'held' : 'version';
 		const nonce = params['r'] ?? '';
 		const paired = await companion.pairedKey(params['pk'] ?? '');
 		const offered = paired && /^[0-9a-f]{32}$/.test(nonce) ? { key: paired.key, code: await offerCode(paired.key, nonce) } : null;
 		// Looked at after the awaits: offers can arrive while one is being checked.
+		if (this.over) return 'over';
 		if (this.held) return 'held';
 		if (this.conflicted) return 'conflict';
 		if (!offered) return 'bad';
@@ -103,16 +126,27 @@ export class KeyOffer {
 			return 'conflict';
 		}
 		this.first = offered.key;
-		// Only the latest number: each further code would be a further guess.
-		this.offered = offered;
+		const id = `${offered.key} ${nonce}`;
+		const choices = this.drawn.get(id) ?? codeChoices(offered.code);
+		this.drawn.set(id, choices);
+		// Only the latest number counts.
+		this.offered = { ...offered, choices };
 		return 'offer';
 	}
 
-	/** The offered key if `code` is its code. Either way the offer is used up. */
-	take(code: string): string | null {
+	/** The codes to pick from; empty when nothing is on offer. */
+	get choices(): readonly string[] {
+		return this.offered?.choices ?? [];
+	}
+
+	/** The offered key if `code` is its code. Anything else (`null`: none of them) ends it. */
+	pick(code: string | null): string | null {
 		const offered = this.offered;
+		if (!offered) return null;
 		this.offered = null;
-		return offered && offered.code === code ? offered.key : null;
+		if (offered.code === code) return offered.key;
+		this.over = true;
+		return null;
 	}
 
 	/** An accepted key is being tested: offers change nothing until `release`. */

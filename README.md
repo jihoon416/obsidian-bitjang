@@ -165,7 +165,7 @@ An app from a different store than before may be signed with a different key and
 
 ### 3. Pair it with Obsidian
 
-The helper app sends its public key to Obsidian together with a freshly drawn number, and you type the 6-digit code it shows for the two. Any app or web page can send such a link, so a key is only taken while the connect window is open, and only after you have typed its code. If two different keys arrive, nothing is connected, and that window connects no key that arrives by link until you close and reopen it.
+The helper app sends its public key to Obsidian together with a freshly drawn number, and you pick, out of three, the 6-digit code it shows for the two. Any app or web page can send such a link, so a key is only taken while the connect window is open, and only after you have picked its code. There is one pick: a wrong one, or "None of these", ends that window's attempt. If two different keys arrive, nothing is connected, and that window connects no key that arrives by link until you close and reopen it.
 
 > If an app chooser appears at any point while pairing or testing, stop. Another app on the phone handles `bitjang-helper` links as well. Remove that app and restart the pairing. The plugin cannot prove that the helper app is the real one, so install the helper only from a source you trust.
 
@@ -173,7 +173,7 @@ The helper app sends its public key to Obsidian together with a freshly drawn nu
 2. In Obsidian, set the plugin password first.
 3. In Obsidian, open Bitjang settings, find "Unlock with fingerprint (this phone)" and press "Connect".
 4. Open **Bitjang for Obsidian** from the app list ("Create key" the first time), note the 6-digit code and select "Connect to Obsidian".
-5. Back in Obsidian, type the code. Type only the code you see in the helper app that you opened yourself.
+5. Back in Obsidian, tap the same code among the three. Compare it with the helper app that you opened yourself; if it is not there, tap "None of these".
 6. Touch the fingerprint sensor once. Fingerprint unlock is turned on only if the helper app signs a test message with the private key that matches the key that arrived.
 
 The button needs helper app 1.8 or later. With an older app, or if nothing arrives, use "Paste the public key instead" in the same window: select "Copy public key" in the app, paste it, compare with the app's "Code for pasting by hand" (with an older app, the one code it shows) and select "They match". The code has only about 20 bits, so it does not stop a deliberate attack.
@@ -182,7 +182,7 @@ The connect window also has a link to the latest release on GitHub. It opens in 
 
 For 2 minutes from when the pairing window opens, the vault does not lock while you are away, even with re-lock set to "immediately". If you take longer and the vault locks, the pairing window closes: unlock with the password and start again at step 3 (install the helper app first, so that steps 3 to 6 fit in the time).
 
-Pairing with "Connect to Obsidian" and the typed code has been tried on an Android emulator only, not on a real phone.
+Pairing with "Connect to Obsidian" and the picked code has been tried on an Android emulator only, not on a real phone.
 
 ### After pairing
 
