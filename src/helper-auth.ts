@@ -1,5 +1,5 @@
-// Android: a helper app checks the fingerprint and answers with an `obsidian://`
-// link. This file is the part that does not depend on which helper it is. No
+// Phones (Android, iOS): a helper app checks the biometrics and answers with an
+// `obsidian://` link. This file is the part that does not depend on which helper it is. No
 // `obsidian` import, so `node --test` can load it.
 import type { NativeResult } from './logic.ts';
 
@@ -84,6 +84,10 @@ export interface HelperDeps {
 	setTimer(run: () => void, ms: number): number;
 	clearTimer(id: number): void;
 	now(): number;
+	/** How long to wait for the helper to come to the front; default `OPEN_TIMEOUT_MS`. */
+	openTimeoutMs?: number;
+	/** How long to wait for the answer after the return; default `RETURN_GRACE_MS`. */
+	returnGraceMs?: number;
 }
 
 /** `ignored`: not the answer we are waiting for, nothing is used up. */
@@ -98,6 +102,8 @@ interface Attempt {
 	left: boolean;
 	/** Started by an earlier run of the app: nothing was opened by this one. */
 	resumed: boolean;
+	/** The answer is here and being checked: coming and going no longer matter. */
+	answered: boolean;
 }
 
 /** One call to the helper app at a time. It never calls again by itself. */
@@ -105,6 +111,7 @@ export class HelperRoundTrip {
 	private readonly kind: HelperKind;
 	private readonly deps: HelperDeps;
 	private attempt: Attempt | null = null;
+	private checking = 0;
 	/** Why the last call did not succeed, if the helper said so. */
 	failure: Failure | null = null;
 
@@ -118,6 +125,11 @@ export class HelperRoundTrip {
 		return this.pending() !== null;
 	}
 
+	/** An answer has arrived and its signature is being checked. */
+	get answering(): boolean {
+		return this.checking > 0;
+	}
+
 	/** Calls the helper with a new nonce, or joins the call already waiting. */
 	authenticate(): Promise<NativeResult> {
 		if (this.attempt) return this.attempt.result;
@@ -126,7 +138,7 @@ export class HelperRoundTrip {
 		this.deps.savePending({ nonce, at: this.deps.now() });
 		const attempt = this.begin(nonce, false);
 		// The nonce stays: should the helper only be slow, its answer still counts.
-		this.arm(attempt, OPEN_TIMEOUT_MS, 'unavailable');
+		this.arm(attempt, this.deps.openTimeoutMs ?? OPEN_TIMEOUT_MS, 'unavailable');
 		try {
 			this.deps.open(this.kind.launchUrl({ nonce, vault: this.deps.vault() }));
 		} catch {
@@ -149,7 +161,7 @@ export class HelperRoundTrip {
 	/** Another window came to the front (the helper). */
 	left(): void {
 		const attempt = this.attempt;
-		if (!attempt || attempt.resumed) return;
+		if (!attempt || attempt.resumed || attempt.answered) return;
 		attempt.left = true;
 		this.disarm(attempt);
 	}
@@ -157,7 +169,8 @@ export class HelperRoundTrip {
 	/** The app is in front again. */
 	returned(): void {
 		const attempt = this.attempt;
-		if (attempt?.left && attempt.timer === null) this.arm(attempt, RETURN_GRACE_MS, 'denied');
+		if (!attempt?.left || attempt.answered || attempt.timer !== null) return;
+		this.arm(attempt, this.deps.returnGraceMs ?? RETURN_GRACE_MS, 'denied');
 	}
 
 	/** An `obsidian://bitjang` link arrived. Any app can send one. */
@@ -170,7 +183,11 @@ export class HelperRoundTrip {
 		const attempt = this.attempt?.nonce === pending.nonce ? this.attempt : null;
 		// Single use, and taken before anything is awaited.
 		this.deps.savePending(null);
-		if (attempt) this.disarm(attempt);
+		if (attempt) {
+			attempt.answered = true;
+			this.disarm(attempt);
+		}
+		this.checking++;
 		let answer: Answer = { ok: false, failure: 'bad_answer' };
 		try {
 			const request = { nonce: pending.nonce, vault: this.deps.vault() };
@@ -178,6 +195,7 @@ export class HelperRoundTrip {
 		} catch (error) {
 			console.error('Bitjang: could not check the answer', error);
 		}
+		this.checking--;
 		this.failure = answer.ok ? null : answer.failure;
 		if (attempt) this.finish(attempt, answer.ok ? 'ok' : 'denied');
 		return answer.ok ? 'ok' : 'rejected';
@@ -196,7 +214,7 @@ export class HelperRoundTrip {
 	 */
 	private disregardReturn(): void {
 		const attempt = this.attempt;
-		if (!attempt || attempt.resumed || !attempt.left) return;
+		if (!attempt || attempt.resumed || attempt.answered || !attempt.left) return;
 		attempt.left = false;
 		this.arm(attempt, STRAY_TIMEOUT_MS, 'denied', true);
 	}
@@ -208,7 +226,7 @@ export class HelperRoundTrip {
 	private begin(nonce: string, resumed: boolean): Attempt {
 		let resolve: (result: NativeResult) => void = () => undefined;
 		const result = new Promise<NativeResult>((done) => (resolve = done));
-		this.attempt = { nonce, result, resolve, timer: null, left: false, resumed };
+		this.attempt = { nonce, result, resolve, timer: null, left: false, resumed, answered: false };
 		return this.attempt;
 	}
 

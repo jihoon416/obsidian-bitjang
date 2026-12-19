@@ -100,7 +100,12 @@ test('every key is used, and every used key exists', () => {
 		.filter((file) => !file.startsWith('../src/locales/'))
 		.map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'))
 		.join('\n');
-	for (const key of Object.keys(en)) assert.ok(source.includes(`'${key}'`), `${key} is never used`);
+	for (const key of Object.keys(en)) {
+		// `.ios` texts are reached through platformText() with the key without it.
+		const used = key.replace(/\.ios$/, '');
+		assert.ok(used in en, `${key} has no text for the other platforms`);
+		assert.ok(source.includes(`'${used}'`), `${key} is never used`);
+	}
 	for (const [, key] of source.matchAll(/\bt\('([^']+)'/g)) assert.ok(key! in en, `${key} is not a key`);
 });
 

@@ -27,7 +27,7 @@ Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
 | Windows 11 | Windows Hello (the system dialog also accepts the Windows PIN), plugin password | Tested on a real PC: Windows Hello unlocks, and the plugin password unlocks. Not separately checked: whether the Hello window always appears in front of Obsidian. |
 | Android | Fingerprint through the helper app, Bitjang for Obsidian (optional), plugin password | Tested on a real phone (Samsung, One UI): the password unlocks, and the fingerprint unlocks after the helper app is installed and paired. The startup snippet (see below) and its switch in the settings also work on the same phone. |
 | Linux | Plugin password; fingerprint through fprintd (experimental, on by default when a finger is enrolled) | The lock screen and password were exercised in an automated Linux test container, not on a real Linux desktop. **The fingerprint option is not tested on real hardware.** The fingerprint code ran in that container with stand-in programs in place of `fprintd-list` and `fprintd-verify` (no fprintd service, no reader): the switch, no enrolled finger, busy sensor, no match, unexpected output, time limit, and cancelling. The refusal of programs not owned by root or writable by others was checked only by unit tests. |
-| iOS and iPadOS | Plugin password only | Not tested on a device. The plugin loads on mobile and should behave like the Android password path, but there is no evidence for that. No biometric unlock: Obsidian cannot call it, and there is no iOS helper app. (One built with a free Apple ID could run on your own device, but would have to be reinstalled every 7 days.) |
+| iOS and iPadOS | Face ID or Touch ID through a helper app that you build yourself (experimental), plugin password | **Not tested on a device.** Neither the plugin's iOS code nor the helper app has run there. See [iOS](#ios-face-id-experimental). |
 
 The device checks in this table were made on development builds, before release 0.1.1. The 0.1.1 text changes (Korean line wrapping and helper app text) were checked only on an Android emulator.
 
@@ -187,6 +187,12 @@ If you leave Obsidian for longer than your re-lock time (1 minute by default) wh
 - If you force-quit Obsidian within a few seconds of pairing, the pairing may not have been saved. Pair again.
 - If the phone is lost, Bitjang cannot revoke the key remotely. Rely on the phone's screen lock and remote wipe, and change the plugin password.
 
+## iOS Face ID (experimental)
+
+**Not tested on a device**, and not part of release 0.1.4: build the plugin from this source.
+
+A plugin cannot call Face ID on iOS, so, as on Android, a small helper app checks it and signs the request. It is not on the App Store: you build it on a Mac with Xcode and your own Apple ID. With a free Apple ID it stops opening after 7 days and has to be installed again; your backup password keeps working. Building, pairing, limits (iOS does not let either app check who sent or receives a link) and the list of things still to check on a device are in [`ios/README.md`](ios/README.md).
+
 ## Obsidian Sync and other devices
 
 Plugin settings are not synced between devices, so set up Sync on **each device** under Settings, Sync.
@@ -238,8 +244,9 @@ This section follows the Obsidian developer policies.
   - Obsidian's start-up snapshot, which is an inert copy of the previous screen; `styles.css` blanks it. The phone snippet uses the `mod-loading` class on `.app-container` for the same purpose.
   - While locked, `document.title` is forced to `Obsidian` so a pop-out title does not show a note name.
   - Styles on the lock cover are set inline with `!important`, because `styles.css` is loaded only after the plugin's `onload`, and the cover must be in place before that.
-  - In the Android app, the `pause` event that Capacitor fires on the document, to notice that the helper app opened (`src/android-helper.ts`).
+  - In the Android and iOS apps, the `pause` event that Capacitor fires on the document (on iOS also `resume`), to notice that the helper app opened or was left (`src/phone-helper.ts`).
 - **Android helper app:** separate install, never downloaded by the plugin. Permission: `USE_BIOMETRIC` only. Cloud backup is disabled. The plugin calls it through `bitjang-helper://` links, and it answers through `obsidian://bitjang`, addressed only to Obsidian.
+- **iOS helper app:** built by you from `ios/`, not downloaded by the plugin. No network code and no third-party code. The plugin calls it through a `bitjang-helper://` link and it answers with `obsidian://bitjang`; iOS cannot restrict who receives either link.
 - **Obfuscation:** none. `main.js` is minified by the build, the source is in this repository.
 
 ### What is stored

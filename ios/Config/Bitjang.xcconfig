@@ -1,0 +1,11 @@
+// Settings that differ from person to person. Do not put yours here: copy
+// Local.xcconfig.example to Local.xcconfig (git ignores it) and set them there.
+
+// An identifier can be registered by one Apple account only. If signing says this
+// one is not available, choose your own in Local.xcconfig.
+BITJANG_BUNDLE_ID = io.github.jihoon416.bitjang
+
+// Your team, for installing on a device. Empty in the repository.
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

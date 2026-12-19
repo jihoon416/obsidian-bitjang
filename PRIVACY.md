@@ -33,6 +33,9 @@ The software is not directed at children and collects no data.
 ### Changes
 Changes to this policy will be published at the same address with a new effective date.
 
+### iOS helper app (experimental, added 2026-12-19)
+The iOS helper in `ios/`, which you build yourself, follows the same rule: no data is collected or sent, and it has no network code. It keeps one record in the device Keychain (the wrapped Secure Enclave key, its public key, and a value from iOS that changes when the enrolled face or fingers change). iOS does the Face ID or Touch ID check; the app never receives biometric data. The public key is copied to the clipboard only when you tap the button.
+
 ---
 
 ## 한국어
@@ -67,3 +70,6 @@ Android 앱의 권한은 `USE_BIOMETRIC`(지문 확인 창 표시) 하나이며 
 
 ### 변경
 정책이 바뀌면 같은 주소에 새 시행일로 게시합니다.
+
+### iOS 도우미 앱 (실험적, 2026-12-19 추가)
+직접 빌드하는 `ios/`의 도우미 앱도 같습니다. 어떤 데이터도 수집하거나 보내지 않고 네트워크 코드가 없습니다. 기기 Keychain에 기록 하나(감싼 Secure Enclave 키, 공개키, 등록된 얼굴·지문이 바뀌면 달라지는 iOS의 값)를 둡니다. Face ID·Touch ID 확인은 iOS가 하며 앱은 생체 정보를 받지 않습니다. 공개키는 버튼을 누를 때만 클립보드에 복사합니다.

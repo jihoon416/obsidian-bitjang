@@ -53,6 +53,13 @@ jobs:
             fi
           fi
 
+      - name: No network APIs in the iOS helper app
+        run: |
+          if grep -rnE "URLSession|URLConnection|NWConnection|import Network|WKWebView|CFSocket" ios/Sources; then
+            echo "network API found in ios/Sources" >&2
+            exit 1
+          fi
+
       - name: manifest.json version matches package.json
         run: test "$(node -p "require('./manifest.json').version")" = "$(node -p "require('./package.json').version")"
 

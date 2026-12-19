@@ -1,4 +1,4 @@
-// Protocol v1 of the companion app in ../../android. No `obsidian` import, so
+// Protocol v1 of the companion apps in ../android and ../ios. No `obsidian` import, so
 // `node --test` can load this file.
 import { HELPER_SCHEME } from './constants.ts';
 import { FAILURES, type Answer, type HelperKind, type Request } from './helper-auth.ts';
@@ -17,7 +17,7 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
 	}
 }
 
-/** Android signs in DER; Web Crypto wants r and s as 32 bytes each. */
+/** Both helpers sign in DER; Web Crypto wants r and s as 32 bytes each. */
 export function derToRaw(der: Uint8Array): Uint8Array<ArrayBuffer> | null {
 	// SEQUENCE { INTEGER r, INTEGER s }, never longer than 127 bytes for P-256.
 	if (der[0] !== 0x30 || der[1] !== der.length - 2) return null;

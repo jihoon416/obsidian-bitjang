@@ -21,7 +21,7 @@ Only the latest release.
 ## In scope
 
 - A way to open the vault, without the password or a valid biometric result, while the lock screen is showing.
-- A way to make the Android helper app sign a request for another app, or to pair a key the user did not copy.
+- A way to make the Android or iOS helper app sign without the user's biometrics or, on Android, sign a request for another app; or to pair a key the user did not copy.
 - A flaw in how the password is hashed or stored (`data.json`).
 - Anything that makes the plugin send data off the device. It is meant to use no network.
 
@@ -33,6 +33,7 @@ Only the latest release.
 - Notes visible during Obsidian's start-up before the plugin loads, or in the Android recent-apps preview while unlocked.
 - Offline guessing of a short password from a copied `data.json`, and unlimited wrong-password attempts at the lock screen (both known and documented).
 - Another app that handles `bitjang-helper://` links on the same phone (the README tells users to stop pairing if an app chooser appears).
+- On iOS, that any app can open the helper app and that an app can claim the `bitjang-helper` or `obsidian` scheme (see [ios/README.md](ios/README.md)).
 - Compromised devices, malware with the user's privileges, and lost or stolen unlocked devices.
 
 The full table is in [docs/threat-model.md](docs/threat-model.md).

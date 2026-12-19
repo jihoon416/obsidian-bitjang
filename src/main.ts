@@ -1,6 +1,5 @@
 import { getLanguage, Notice, Platform, Plugin } from 'obsidian';
 import startupCss from '../bitjang-mobile-startup.css';
-import { AndroidHelper } from './android-helper.ts';
 import { DataStore } from './data-store.ts';
 import { DeviceAuth } from './device-auth.ts';
 import { companion } from './helper-companion.ts';
@@ -26,6 +25,7 @@ import {
 	type SaveResult,
 } from './logic.ts';
 import { getNativeAuth, probeLinuxFingerprint, type NativeAuth } from './native-auth.ts';
+import { PhoneHelper } from './phone-helper.ts';
 import { linuxFingerprintFrom, linuxFingerprintToStore, type FprintdState } from './platform/fprintd.ts';
 import { closeSettings, snippetSwitch, wrapWindowOpen } from './platform/internals.ts';
 import { BitjangSettingTab } from './settings.ts';
@@ -39,6 +39,9 @@ const STARTUP_DECIDED_KEY = 'bitjang-startup-css-done';
 // styles.css blanks Obsidian's start-up snapshot while this class is on the body.
 const PRIVATE_CLASS = 'bitjang-private';
 const IDLE_CHECK_MS = 5_000;
+// Capacitor opens another app only while this one is active, which on iOS comes a
+// little after the page is visible again; a call made too early is dropped.
+const IOS_AUTO_CALL_DELAY_MS = 600;
 const INPUT_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'] as const;
 
 export default class BitjangPlugin extends Plugin {
@@ -66,8 +69,8 @@ export default class BitjangPlugin extends Plugin {
 	private screen!: LockScreen;
 	private native: NativeAuth | null = null;
 	private deviceAuth!: DeviceAuth;
-	/** Null except in the Android app. */
-	helper: AndroidHelper | null = null;
+	/** Null except in the Android and iOS apps. */
+	helper: PhoneHelper | null = null;
 	private ready: Promise<void> = Promise.resolve();
 	private hiddenAt: number | null = null;
 	private disposed = false;
@@ -151,8 +154,8 @@ export default class BitjangPlugin extends Plugin {
 		this.ready = this.boot();
 
 		try {
-			if (Platform.isAndroidApp) {
-				this.helper = new AndroidHelper(this.app, companion);
+			if (Platform.isAndroidApp || Platform.isIosApp) {
+				this.helper = new PhoneHelper(this.app, companion);
 				this.helper.register(this, () => {
 					// Before the test of a new key has passed, a signature opens nothing.
 					if (this.helper?.enabled) this.screen.unlock();
@@ -450,7 +453,7 @@ export default class BitjangPlugin extends Plugin {
 		});
 	}
 
-	/** Android: once after a cold start and once per relock. */
+	/** Phones: once after a cold start and once per relock. */
 	private autoCallHelper(coldStart: boolean): void {
 		const roundTrip = this.helper?.roundTrip;
 		if (!roundTrip || !this.native || __NO_AUTOPROMPT__) return;
@@ -459,6 +462,16 @@ export default class BitjangPlugin extends Plugin {
 		if (coldStart && roundTrip.hasPending()) {
 			roundTrip.resume();
 			this.app.workspace.onLayoutReady(() => roundTrip.loaded());
+		} else if (Platform.isIosApp) {
+			this.app.workspace.onLayoutReady(() => {
+				window.setTimeout(() => {
+					// Not if the app was left again, or an answer is being checked.
+					const doc = this.app.workspace.containerEl.doc;
+					if (this.disposed || roundTrip.answering || doc.visibilityState === 'hidden') return;
+					void this.screen.runNative(window);
+				}, IOS_AUTO_CALL_DELAY_MS);
+			});
+			return;
 		}
 		void this.screen.runNative(window);
 	}
@@ -486,7 +499,9 @@ export default class BitjangPlugin extends Plugin {
 			const now = Date.now();
 			const suspended = suspendsRelock(
 				this.helper?.setupOpen === true,
-				this.helper?.roundTrip.hasPending() === true,
+				// On iOS the app comes back from the helper, so the answer may already be
+				// in and under check.
+				this.helper?.roundTrip.hasPending() === true || this.helper?.roundTrip.answering === true,
 				hiddenAt,
 				now,
 			);

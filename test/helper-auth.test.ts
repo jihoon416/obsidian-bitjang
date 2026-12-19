@@ -27,14 +27,15 @@ function helperKey() {
 const HELPER = helperKey();
 
 /** One phone: stored nonce, clock and timers. `load()` is a fresh app process. */
-function phone(storedKey: string | null = HELPER.pk) {
+function phone(storedKey: string | null = HELPER.pk, timings: { openTimeoutMs?: number; returnGraceMs?: number } = {}, kind = companion) {
 	let stored: unknown = null;
 	let now = 1_000_000;
 	let nextId = 1;
 	const timers = new Map<number, { at: number; run: () => void }>();
 	const opened: string[] = [];
 	const load = () =>
-		new HelperRoundTrip(companion, {
+		new HelperRoundTrip(kind, {
+			...timings,
 			loadPending: () => stored,
 			savePending: (pending) => (stored = pending),
 			key: () => storedKey,
@@ -361,4 +362,102 @@ test('cancel (password entered) makes a later answer worthless', async () => {
 	assert.equal(result.value, 'denied');
 	assert.equal(await trip.accept(answer), 'ignored');
 	assert.equal(p.timers.size, 0);
+});
+
+// iOS: the order seen on an iPhone 16e. The app is hidden, `focus` can come
+// before the answer, and the answer comes before `resume`.
+const IOS = { openTimeoutMs: 5_000, returnGraceMs: 2_000 };
+
+test('iOS order: focus and visible before the answer, resume after it', async () => {
+	const device = phone(HELPER.pk, IOS);
+	const trip = device.load();
+	const state = watch(trip.authenticate());
+	device.advance(2_000);
+	trip.left(); // pause
+	trip.left(); // visibilitychange: hidden
+	device.advance(1_000);
+	trip.returned(); // focus
+	trip.returned(); // visibilitychange: visible
+	const result = trip.accept(device.answer());
+	assert.equal(trip.answering, true);
+	trip.returned(); // resume
+	assert.equal(await result, 'ok');
+	await settle();
+	assert.equal(state.value, 'ok');
+	assert.equal(trip.answering, false);
+	assert.equal(device.pending(), null);
+	assert.equal(device.timers.size, 0);
+});
+
+test('events while the signature is being checked cannot fail the call', async () => {
+	let release = () => {};
+	const gate = new Promise<void>((done) => (release = done));
+	const slow = {
+		...companion,
+		read: async (...args: Parameters<typeof companion.read>) => {
+			await gate;
+			return companion.read(...args);
+		},
+	};
+	const device = phone(HELPER.pk, IOS, slow);
+	const trip = device.load();
+	const state = watch(trip.authenticate());
+	trip.left();
+	const result = trip.accept(device.answer());
+	trip.returned();
+	trip.left();
+	trip.returned();
+	device.advance(60_000);
+	release();
+	assert.equal(await result, 'ok');
+	await settle();
+	assert.equal(state.value, 'ok');
+});
+
+test('iOS: back without an answer is a cancel after the longer grace, and the nonce is gone', async () => {
+	const device = phone(HELPER.pk, IOS);
+	const trip = device.load();
+	const state = watch(trip.authenticate());
+	trip.left();
+	const late = device.answer();
+	trip.returned();
+	device.advance(1_999);
+	await settle();
+	assert.equal(state.value, 'waiting');
+	device.advance(1);
+	await settle();
+	assert.equal(state.value, 'denied');
+	assert.equal(await trip.accept(late), 'ignored');
+});
+
+test('iOS: the longer open timeout applies, and a late answer still counts', async () => {
+	const device = phone(HELPER.pk, IOS);
+	const trip = device.load();
+	const state = watch(trip.authenticate());
+	device.advance(OPEN_TIMEOUT_MS);
+	await settle();
+	assert.equal(state.value, 'waiting');
+	device.advance(IOS.openTimeoutMs - OPEN_TIMEOUT_MS);
+	await settle();
+	assert.equal(state.value, 'unavailable');
+	assert.equal(await trip.accept(device.answer()), 'ok');
+});
+
+test('iOS cold start: the new process checks the answer to the earlier call, once', async () => {
+	const device = phone(HELPER.pk, IOS);
+	const first = device.load();
+	void first.authenticate();
+	first.left();
+	const answer = device.answer();
+	// Obsidian is killed; the answer starts it again, before any `resume`.
+	const second = device.load();
+	second.resume();
+	const state = watch(second.authenticate());
+	second.returned(); // focus
+	second.loaded();
+	assert.equal(await second.accept(answer), 'ok');
+	await settle();
+	assert.equal(state.value, 'ok');
+	assert.equal(device.opened.length, 1);
+	assert.equal(await second.accept(answer), 'ignored');
 });

@@ -1,0 +1,72 @@
+# Bitjang helper for iOS (experimental)
+
+A small app that lets the Bitjang plugin use **Face ID or Touch ID** on an iPhone or iPad. It is the iOS counterpart of the Android helper in [`../android`](../android) and speaks the same protocol.
+
+> **Not tested on a device.** The app builds for devices and simulators. Its links and prompts were tried in a simulator with a stand-in for Obsidian, and the signed answer passed the plugin's own check there, but with a software key: the simulator has no Secure Enclave. A separate throwaway app showed on an iPhone 16e that Obsidian can open a helper by link and gets the answer back, also after Obsidian was killed. This app and the plugin's iOS code have never run together.
+
+It is not on the App Store. You build it yourself. It is a screen lock helper, not encryption.
+
+## You need
+
+- A Mac with Xcode 16 or later (built here with Xcode 27.2).
+- An iPhone or iPad with iOS 17 or later, Face ID or Touch ID set up, and Obsidian.
+- An Apple ID. A free one works, with one catch: **the app stops opening after 7 days** and has to be installed again. A paid Apple Developer account makes this about a year.
+- A build of the plugin from this source. Release 0.1.4 has no iOS support.
+
+## Build and install
+
+1. In this folder, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`. git ignores the copy.
+2. Open `BitjangHelper.xcodeproj` in Xcode and sign in under Xcode > Settings > Accounts.
+3. Put your team identifier in `Local.xcconfig`. If you do not know it: choose your team once in the target's Signing & Capabilities tab, copy the `DEVELOPMENT_TEAM` value that Xcode wrote into the project file, put it in `Local.xcconfig`, and undo the change to the project file. Do not commit a team.
+4. If Xcode says the bundle identifier `io.github.jihoon416.bitjang` is not available, set your own `BITJANG_BUNDLE_ID` in `Local.xcconfig`. An identifier belongs to one Apple account only. The plugin does not care which one you use.
+5. Connect the device, trust the computer, turn on Developer Mode (Settings > Privacy & Security), choose the device in Xcode and press Run.
+6. With a free Apple ID, trust your certificate on the device: Settings > General > VPN & Device Management.
+
+From the command line, after signing in once in Xcode:
+
+```sh
+xcodebuild -project ios/BitjangHelper.xcodeproj -scheme BitjangHelper -configuration Release \
+  -destination 'platform=iOS,id=<device id>' -derivedDataPath ios/build -allowProvisioningUpdates build
+xcrun devicectl device install app --device <device id> ios/build/Build/Products/Release-iphoneos/BitjangHelper.app
+```
+
+## Pair it
+
+1. In Obsidian, set a Bitjang backup password first.
+2. Open the Bitjang app, create a key, and copy the public key.
+3. In Obsidian: Bitjang settings > Unlock with Face ID or Touch ID > Connect. Paste the key.
+4. Tap "They match" only if both show the same 6-digit code, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
+
+## After 7 days, and when you have to pair again
+
+- When the signing has expired the helper does not open. Obsidian waits a few seconds and offers your password. Install again **over the old app** (do not delete it). The key is expected to survive that and pairing to stay; this has not been checked on a device.
+- Pair again after: adding or removing a face or finger (the key is then unusable by design), creating a new key, installing with another team or bundle identifier, erasing the device or restoring to a new one. Unlock with your password, turn the Face ID unlock off and on in the plugin settings.
+
+## Security, and what iOS does not allow
+
+- The private key is an EC P-256 key in the Secure Enclave with `biometryCurrentSet`: every signature needs Face ID or Touch ID, the device passcode is **not** accepted instead, and a change of the enrolled face or fingers ends the key. None of this has been observed on a device.
+- The app has no network code and no third-party code. A link can only ask for a signature; creating or replacing the key takes a tap in the app.
+- **The app cannot tell who called it.** iOS names the calling app only to apps of the same developer team, so any app can open `bitjang-helper://` and make a Face ID prompt appear. Face ID may succeed just because you are looking at the screen.
+- **Nobody can choose who receives a link.** Any app may claim `bitjang-helper` or `obsidian`, and which one iOS then opens is not defined. Android lets the helper name Obsidian as the receiver; iOS has no such thing.
+  - An app posing as the helper gets the one-time request number and the vault name. It cannot sign, but it can make the check fail, or show a screen that asks for your backup password. **The real helper never asks for a password.**
+  - An app posing as Obsidian can receive the helper's answer. The answer is a signature over one random number and one vault name; the plugin accepts only the number it is waiting for, once, for two minutes.
+  - Without your face or finger there is no signature, so these do not give a way past the lock by themselves. Install only apps you trust.
+
+## To check on a device
+
+Nothing below is known to work.
+
+- [ ] Signing with a free team, install, first launch, Face ID permission.
+- [ ] Creating the key, pairing, the test signature.
+- [ ] Unlock at a cold start of Obsidian, and after leaving it for longer than the relock time (the plugin calls the helper by itself 0.6 s after the app is loaded or visible again; if iOS drops that call, the button still works).
+- [ ] Unlock after Obsidian was killed while the helper was open.
+- [ ] Cancel in the prompt, and going back to Obsidian without answering.
+- [ ] Which confirmation dialogs iOS shows, and whether every time.
+- [ ] Adding a face or finger: the key must stop working, and the app and Obsidian should say so.
+- [ ] No passcode offered after failed attempts.
+- [ ] After the 7 days: what happens when Obsidian opens the expired app, and whether the key survives installing again.
+- [ ] The app switcher: whether your note is visible there while unlocked (see [threat model](../docs/threat-model.md)).
+
+## Tests
+
+`sh ios/test.sh` checks the protocol code on a Mac. `npm test` also runs it and feeds its answers to the plugin's verification. Neither touches the Secure Enclave or biometrics.

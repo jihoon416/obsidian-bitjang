@@ -1,0 +1,7 @@
+// Copy to Local.xcconfig in this folder and fill in.
+
+// The 10 characters of your team (a free Apple ID has a "Personal Team").
+DEVELOPMENT_TEAM =
+
+// Only if the default identifier cannot be registered for you.
+// BITJANG_BUNDLE_ID = io.github.your-name.bitjang

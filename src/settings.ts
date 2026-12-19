@@ -1,5 +1,4 @@
 import { Notice, Platform, PluginSettingTab, type App, type SettingDefinitionItem } from 'obsidian';
-import { startupCssFolder } from './android-helper.ts';
 import { t } from './i18n.ts';
 import {
 	AUTO_LOCK_CHOICES,
@@ -11,6 +10,8 @@ import {
 	type SaveResult,
 } from './logic.ts';
 import type BitjangPlugin from './main.ts';
+import { startupCssFolder } from './phone-helper.ts';
+import { platformText } from './platform-text.ts';
 import { snippetSwitch } from './platform/internals.ts';
 import { STARTUP_SNIPPET } from './startup-snippet.ts';
 
@@ -102,7 +103,7 @@ export class BitjangSettingTab extends PluginSettingTab {
 			},
 			{
 				name: t('settings.relock.name'),
-				desc: t('settings.relock.desc'),
+				desc: platformText('settings.relock.desc'),
 				render: (setting) => {
 					setting.addDropdown((dropdown) => {
 						for (const seconds of RELOCK_GRACE_CHOICES) {
@@ -122,7 +123,7 @@ export class BitjangSettingTab extends PluginSettingTab {
 			},
 			{
 				name: t('settings.password.name'),
-				desc: t('settings.password.desc'),
+				desc: platformText('settings.password.desc'),
 				render: (setting) => {
 					let first: HTMLInputElement | null = null;
 					let second: HTMLInputElement | null = null;
@@ -205,8 +206,8 @@ export class BitjangSettingTab extends PluginSettingTab {
 
 	private helperSetting(): SettingDefinitionItem {
 		return {
-			name: t('settings.fingerprint.name'),
-			desc: t('settings.fingerprint.desc'),
+			name: platformText('settings.fingerprint.name'),
+			desc: platformText('settings.fingerprint.desc'),
 			render: (setting) => {
 				const helper = this.plugin.helper;
 				if (!helper) return;
@@ -217,7 +218,7 @@ export class BitjangSettingTab extends PluginSettingTab {
 							helper.roundTrip.cancel();
 							helper.save(null);
 							this.plugin.setHelperNative();
-							new Notice(t('notice.fingerprintOff'));
+							new Notice(platformText('notice.fingerprintOff'));
 							this.update();
 						} else if (this.plugin.data.password === null) {
 							new Notice(t('notice.setPasswordFirst'));

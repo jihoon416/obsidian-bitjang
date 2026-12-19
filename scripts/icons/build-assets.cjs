@@ -8,8 +8,9 @@
 //   android/icon/store-icon-512.png                         512x512 RGBA (opaque), Play listing
 //   assets/bitjang-social.png                               1280x640 RGBA, no background
 //   assets/bitjang-hero.png                                 640 px wide RGBA, no background, cropped to the symbol
+//   ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png   1024x1024 RGB (iOS refuses alpha)
 // Only the pictures a platform needs a background for keep it: the launcher background layer,
-// the Play icon and the feature graphic.
+// the Play icon, the feature graphic and the iOS icon.
 // With --play <dir> also <dir>/icon-512.png and <dir>/feature-graphic-1024x500.png.
 // Needs node and rsvg-convert. Every PNG is re-encoded with only IHDR, sRGB, IDAT and IEND.
 const fs = require("fs"), os = require("os"), path = require("path");
@@ -87,6 +88,8 @@ function wide(w, h, height, withBackground) {
 	return render([(box[0] + box[2]) / 2 - w * u / 2, (box[1] + box[3]) / 2 - h * u / 2, w * u, h * u], w, h, withBackground);
 }
 put(inRoot("assets/bitjang-social.png"), wide(1280, 640, 460, false), true);
+// iOS: full square with the background; the system rounds the corners.
+put(inRoot("ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png"), wide(1024, 1024, 700, true), false);
 if (playDir) {
 	put(path.join(playDir, "icon-512.png"), store, true);
 	put(path.join(playDir, "feature-graphic-1024x500.png"), wide(1024, 500, 360, true), false);

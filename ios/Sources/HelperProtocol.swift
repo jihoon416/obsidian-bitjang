@@ -1,0 +1,107 @@
+// Protocol v1, the same as the Android helper (the other side is src/helper-companion.ts).
+//
+//   in:  bitjang-helper://unlock?v=1&n=NONCE&vault=NAME
+//   out: obsidian://bitjang?v=1&op=unlock&n=NONCE&vault=NAME&sig=..
+//        obsidian://bitjang?v=1&op=fail&n=NONCE&vault=NAME&reason=..
+//
+// No UI and no keys here, so that test.sh can run this file on a Mac.
+import CryptoKit
+import Foundation
+import LocalAuthentication
+
+enum HelperProtocol {
+    static let version = "1"
+    static let scheme = "bitjang-helper"
+
+    /// Why nothing was signed. The raw values are what the plugin reads.
+    enum Failure: String {
+        case cancel
+        case lockout
+        case noneEnrolled = "none_enrolled"
+        case noKey = "no_key"
+        case keyInvalidated = "key_invalidated"
+        case version
+        case unsupported
+    }
+
+    /// Any app can open the link: everything is checked, anything else is ignored.
+    /// Signing is all it can ask for; nothing here creates, replaces or deletes the key.
+    struct Request: Equatable {
+        /// Nil or another number than `HelperProtocol.version`: answered with `version`.
+        let version: String?
+        let nonce: String
+        let vault: String
+
+        init?(url: URL) {
+            guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                  parts.scheme?.lowercased() == HelperProtocol.scheme,
+                  parts.host == "unlock"
+            else { return nil }
+            func value(_ name: String) -> String? {
+                parts.queryItems?.first { $0.name == name }?.value
+            }
+            guard let nonce = value("n"), nonce.utf8.count == 32,
+                  nonce.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+                  let vault = value("vault"), !vault.isEmpty, vault.utf16.count <= 200,
+                  // A line break would change what the signature says.
+                  !vault.unicodeScalars.contains(where: { $0.value < 0x20 || (0x7f...0x9f).contains($0.value) })
+            else { return nil }
+            self.version = value("v")
+            self.nonce = nonce
+            self.vault = vault
+        }
+
+        /// What gets signed. The fixed prefix keeps the key from signing anything else.
+        var message: Data {
+            Data("bitjang:v1\nunlock\n\(vault)\n\(nonce)".utf8)
+        }
+
+        func signed(_ signature: Data) -> URL {
+            answer("unlock", "sig", HelperProtocol.base64URL(signature))
+        }
+
+        func failed(_ reason: Failure) -> URL {
+            answer("fail", "reason", reason.rawValue)
+        }
+
+        private func answer(_ operation: String, _ name: String, _ value: String) -> URL {
+            // Only the unreserved characters of RFC 3986 stay as they are.
+            let plain = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+            let query = [("v", HelperProtocol.version), ("op", operation), ("n", nonce), ("vault", vault), (name, value)]
+                .map { "\($0.0)=\($0.1.addingPercentEncoding(withAllowedCharacters: plain) ?? "")" }
+                .joined(separator: "&")
+            // Only unreserved characters, `%XX`, `=` and `&`: always a URL.
+            return URL(string: "obsidian://bitjang?\(query)")!
+        }
+    }
+
+    /// What to tell the plugin after a LocalAuthentication error; nil: say nothing,
+    /// because the system took the prompt away (answering would pull Obsidian back).
+    static func failure(for code: LAError.Code) -> Failure? {
+        switch code {
+        case .systemCancel, .appCancel, .notInteractive:
+            return nil
+        case .userCancel, .userFallback, .authenticationFailed:
+            return .cancel
+        case .biometryLockout:
+            return .lockout
+        case .biometryNotEnrolled, .passcodeNotSet:
+            return .noneEnrolled
+        default:
+            return .unsupported
+        }
+    }
+
+    static func base64URL(_ data: Data) -> String {
+        data.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
+    /// Six digits that the plugin computes the same way from the pasted key.
+    static func confirmationCode(publicKey: Data) -> String {
+        let value = SHA256.hash(data: publicKey).prefix(4).reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
+        return String(format: "%06u", value % 1_000_000)
+    }
+}

@@ -1,4 +1,4 @@
-import { Modal, Notice, type App, type Plugin } from 'obsidian';
+import { Modal, Notice, Platform, type App, type Plugin } from 'obsidian';
 import {
 	HelperRoundTrip,
 	parseConfig,
@@ -9,6 +9,7 @@ import {
 } from './helper-auth.ts';
 import { HELPER_INSTALL_URL } from './constants.ts';
 import { t, type MessageKey } from './i18n.ts';
+import { platformText } from './platform-text.ts';
 import type { NativeAuth } from './native-auth.ts';
 import { snippetSwitch } from './platform/internals.ts';
 
@@ -16,7 +17,13 @@ import { snippetSwitch } from './platform/internals.ts';
 const CONFIG_KEY = 'bitjang-helper';
 const PENDING_KEY = 'bitjang-helper-pending';
 
-const FAILURE_KEY: Record<Failure, Extract<MessageKey, `helper.err.${string}`>> = {
+// iOS puts the whole app in the background to show the helper, which takes a
+// while (2 s seen on an iPhone 16e) and may need a tap on "Open".
+const IOS_OPEN_TIMEOUT_MS = 5_000;
+// On the way back `focus` can come before the answer.
+const IOS_RETURN_GRACE_MS = 2_000;
+
+const FAILURE_KEY = {
 	cancel: 'helper.err.cancel',
 	lockout: 'helper.err.lockout',
 	none_enrolled: 'helper.err.none_enrolled',
@@ -25,11 +32,13 @@ const FAILURE_KEY: Record<Failure, Extract<MessageKey, `helper.err.${string}`>> 
 	version: 'helper.err.version',
 	unsupported: 'helper.err.unsupported',
 	bad_answer: 'helper.err.bad_answer',
-};
+} as const satisfies Record<Failure, MessageKey>;
 
 /** Not a constant: the language is chosen in `onload`. */
 function failureText(failure: Failure): string {
-	return t(FAILURE_KEY[failure]);
+	const key = FAILURE_KEY[failure];
+	// Nothing about these two differs on iOS.
+	return key === 'helper.err.version' || key === 'helper.err.bad_answer' ? t(key) : platformText(key);
 }
 
 /** Where CSS snippets go, as shown to the user. */
@@ -37,7 +46,8 @@ export function startupCssFolder(app: App): string {
 	return `${app.vault.configDir}/snippets`;
 }
 
-export class AndroidHelper {
+/** The helper app of a phone or tablet: ../android or ../ios. */
+export class PhoneHelper {
 	readonly kind: HelperKind;
 	readonly roundTrip: HelperRoundTrip;
 	private readonly app: App;
@@ -51,11 +61,12 @@ export class AndroidHelper {
 			savePending: (pending) => app.saveLocalStorage(PENDING_KEY, pending),
 			key: () => this.config()?.key ?? null,
 			vault: () => app.vault.getName(),
-			// Android hands an unknown scheme to the app that registered it.
+			// Android and iOS hand an unknown scheme to the app that registered it.
 			open: (url) => window.location.assign(url),
 			setTimer: (run, ms) => window.setTimeout(run, ms),
 			clearTimer: (id) => window.clearTimeout(id),
 			now: () => Date.now(),
+			...(Platform.isIosApp ? { openTimeoutMs: IOS_OPEN_TIMEOUT_MS, returnGraceMs: IOS_RETURN_GRACE_MS } : {}),
 		});
 	}
 
@@ -99,17 +110,17 @@ export class AndroidHelper {
 	native(): NativeAuth {
 		const { roundTrip } = this;
 		return {
-			label: t('helper.button'),
+			label: platformText('helper.button'),
 			authenticate: () => roundTrip.authenticate(),
 			cancel: () => roundTrip.cancel(),
 			cancelEndsPrompt: true,
 			messages: {
-				waiting: t('helper.waiting'),
+				waiting: platformText('helper.waiting'),
 				// Read when the call has failed, so it can tell why.
 				get denied() {
-					return roundTrip.failure ? failureText(roundTrip.failure) : t('helper.unfinished');
+					return roundTrip.failure ? failureText(roundTrip.failure) : platformText('helper.unfinished');
 				},
-				unavailable: t('helper.notOpened'),
+				unavailable: platformText('helper.notOpened'),
 			},
 			// No retry by itself: repeated failures can lock the whole phone.
 			openPasswordOnFailure: true,
@@ -128,15 +139,25 @@ export class AndroidHelper {
 		const doc = this.app.workspace.containerEl.doc;
 		plugin.registerDomEvent(doc, 'pause', () => this.roundTrip.left());
 		plugin.registerDomEvent(window, 'focus', () => this.roundTrip.returned());
+		// iOS shows the helper in place of this app, so the app is hidden and shown
+		// again. The answer arrives between those events and `resume`, or before all
+		// of them after a new start; `returned` only starts a short wait for it.
+		if (Platform.isIosApp) {
+			plugin.registerDomEvent(doc, 'visibilitychange', () => {
+				if (doc.visibilityState === 'hidden') this.roundTrip.left();
+				else this.roundTrip.returned();
+			});
+			plugin.registerDomEvent(doc, 'resume', () => this.roundTrip.returned());
+		}
 	}
 }
 
 class HelperSetupModal extends Modal {
-	private readonly helper: AndroidHelper;
+	private readonly helper: PhoneHelper;
 	private readonly onEnabled: () => void;
 	private closed = false;
 
-	constructor(app: App, helper: AndroidHelper, onEnabled: () => void) {
+	constructor(app: App, helper: PhoneHelper, onEnabled: () => void) {
 		super(app);
 		this.helper = helper;
 		this.onEnabled = onEnabled;
@@ -145,27 +166,28 @@ class HelperSetupModal extends Modal {
 	onOpen(): void {
 		this.closed = false;
 		this.modalEl.addClass('bitjang-dialog');
-		this.setTitle(t('helper.modal.title'));
+		this.setTitle(platformText('helper.modal.title'));
 		const el = this.contentEl;
-		el.createEl('p', { text: t('helper.modal.intro') });
+		el.createEl('p', { text: platformText('helper.modal.intro') });
 		// The app is not on Google Play or anywhere the plugin may point to until the
 		// URL is set in constants.ts; the README is the fallback.
 		const install = el.createEl('p');
-		if (HELPER_INSTALL_URL) {
+		// The URL is that of the Android app; the iOS one is built by the user.
+		if (HELPER_INSTALL_URL && !Platform.isIosApp) {
 			install.appendText(`${t('helper.modal.installFrom')} `);
 			install.createEl('a', { text: HELPER_INSTALL_URL, href: HELPER_INSTALL_URL });
 		} else {
-			install.setText(t('helper.modal.installReadme'));
+			install.setText(platformText('helper.modal.installReadme'));
 		}
 		const steps = el.createEl('ol');
 		for (const key of ['helper.modal.step1', 'helper.modal.step2', 'helper.modal.step3', 'helper.modal.step4'] as const) {
-			steps.createEl('li', { text: t(key) });
+			steps.createEl('li', { text: key === 'helper.modal.step3' ? t(key) : platformText(key) });
 		}
-		el.createEl('p', { text: t('helper.modal.chooser') });
-		el.createEl('p', { text: t('helper.modal.lockoutWarning') });
+		el.createEl('p', { text: platformText('helper.modal.chooser') });
+		el.createEl('p', { text: platformText('helper.modal.lockoutWarning') });
 		el.createEl('p', {
-			// Points to the switch in the settings, where there is one.
-			text: snippetSwitch(this.app)
+			// Points to the switch in the settings, where there is one (Android).
+			text: !Platform.isIosApp && snippetSwitch(this.app)
 				? t('startupCss.pointer', { name: t('startupCss.name') })
 				: t('startupCss.tip', { folder: startupCssFolder(this.app) }),
 			cls: 'bitjang-tip',
@@ -225,7 +247,7 @@ class HelperSetupModal extends Modal {
 		const { roundTrip } = this.helper;
 		roundTrip.cancel();
 		this.helper.save({ key, enabled: false });
-		const waiting = t('helper.waiting');
+		const waiting = platformText('helper.waiting');
 		status.setText(waiting);
 		const result = await roundTrip.authenticate();
 		button.disabled = false;
@@ -234,16 +256,16 @@ class HelperSetupModal extends Modal {
 		if (result !== 'ok') {
 			status.setText(
 				result === 'unavailable'
-					? t('helper.notOpenedShort')
+					? platformText('helper.notOpenedShort')
 					: roundTrip.failure && roundTrip.failure !== 'cancel'
 						? failureText(roundTrip.failure)
-						: t('helper.retryPair'),
+						: platformText('helper.retryPair'),
 			);
 			return;
 		}
 		this.helper.save({ key, enabled: true });
 		this.onEnabled();
-		new Notice(t('notice.fingerprintOn'));
+		new Notice(platformText('notice.fingerprintOn'));
 		this.close();
 	}
 }

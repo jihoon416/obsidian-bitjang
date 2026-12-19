@@ -13,7 +13,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs the unit tests in `test/`. `test/container/` holds a Linux container test run that needs Docker and is not part of CI.
+`npm test` runs the unit tests in `test/`; on a Mac with Xcode it also checks the iOS helper's protocol code (see [`ios/`](ios/README.md)). `test/container/` holds a Linux container test run that needs Docker and is not part of CI.
 
 ## Pull requests
 

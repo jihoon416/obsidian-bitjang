@@ -1,6 +1,7 @@
 import { Platform, Scope, type App } from 'obsidian';
 import { t } from './i18n.ts';
 import type { NativeAuth } from './native-auth.ts';
+import { platformText } from './platform-text.ts';
 import { watchPopupInput, wrapWindowOpen } from './platform/internals.ts';
 import { guardTitle } from './title-guard.ts';
 
@@ -192,7 +193,7 @@ export class LockScreen {
 		const status = add(panel, 'p', { class: 'bitjang-status', role: 'status' });
 		const help = add(panel, 'details');
 		add(help, 'summary', {}, t('lock.forgotSummary'));
-		add(help, 'p', {}, t('lock.forgot.device'));
+		add(help, 'p', {}, platformText('lock.forgot.device'));
 		add(help, 'p', {}, t('lock.forgot.otherDevice'));
 		add(help, 'p', {}, t('lock.forgot.folder', { path: this.deps.pluginFolder() }));
 		add(help, 'p', {}, t('lock.forgot.warning'));
@@ -202,7 +203,7 @@ export class LockScreen {
 		add(recovery, 'p', {}, t('lock.unreadable.why'));
 		add(recovery, 'p', {}, t('lock.unreadable.intro'));
 		const steps = add(recovery, 'ul');
-		add(steps, 'li', {}, t('lock.unreadable.device'));
+		add(steps, 'li', {}, platformText('lock.unreadable.device'));
 		add(steps, 'li', {}, t('lock.unreadable.update'));
 		add(steps, 'li', {}, t('lock.unreadable.file', { path: this.deps.pluginFolder() }));
 		if (Platform.isAndroidApp) add(recovery, 'p', {}, t('lock.unreadable.android'));

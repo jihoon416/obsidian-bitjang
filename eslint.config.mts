@@ -8,6 +8,7 @@ export default defineConfig(
 		'dist',
 		// Android helper app, and the Node scripts that draw its icons.
 		'android',
+		'ios',
 		'scripts',
 		'e2e-build',
 		'test',
