@@ -165,18 +165,22 @@ An app from a different store than before may be signed with a different key and
 
 ### 3. Pair it with Obsidian
 
-Pairing copies the public key by hand. It does not use a link, so another app cannot slip its own key in through one.
+The helper app sends its public key to Obsidian, and you type the 6-digit code it shows. Any app or web page can send such a link, so a key is only taken while the connect window is open, and only after you have typed its code. If two different keys arrive, nothing is connected.
 
-> If an app chooser appears at any point while pairing or testing, stop. Another app on the phone handles `bitjang-helper` links as well. Remove that app, copy the key from the helper app again, and restart the pairing. The plugin cannot prove that the helper app is the real one, so install the helper only from a source you trust.
+> If an app chooser appears at any point while pairing or testing, stop. Another app on the phone handles `bitjang-helper` links as well. Remove that app and restart the pairing. The plugin cannot prove that the helper app is the real one, so install the helper only from a source you trust.
 
 1. Register a fingerprint in the phone settings.
 2. In Obsidian, set the plugin password first.
-3. Open **Bitjang for Obsidian** from the app list, select "Create key", then "Copy public key". A 6-digit check code is shown.
-4. In Obsidian, open Bitjang settings, find "Unlock with fingerprint (this phone)", press "Connect", paste the key, and select "Show confirmation code".
-5. Compare the code with the one in the helper app. If they match, select "They match". If not, cancel and copy the key again. The code is a short fingerprint of the key. It catches mix-ups, such as an old key left in the clipboard. It has only about 20 bits, so it does not stop a deliberate attack.
-6. Touch the fingerprint sensor once. This test is the real protection: fingerprint unlock is turned on only if the helper app signs a test message with the private key that matches the key you pasted.
+3. In Obsidian, open Bitjang settings, find "Unlock with fingerprint (this phone)" and press "Connect".
+4. Open **Bitjang for Obsidian** from the app list and select "Connect to Obsidian" ("Create key and connect" the first time). A 6-digit code is shown in the app.
+5. Back in Obsidian, type the code. Type only the code you see in the helper app that you opened yourself.
+6. Touch the fingerprint sensor once. Fingerprint unlock is turned on only if the helper app signs a test message with the private key that matches the key that arrived.
 
-If you leave Obsidian for longer than your re-lock time (1 minute by default) while no fingerprint check is waiting, or for more than a minute even while one is, the vault locks again and the pairing window closes. Unlock with the password and start again at step 4.
+The button needs helper app 1.8 or later. With an older app, or if nothing arrives, use "Paste the public key instead" in the same window: select "Copy public key" in the app, paste it, compare the codes and select "They match". The code has only about 20 bits, so it does not stop a deliberate attack.
+
+The connect window also has a link to the latest release on GitHub. It opens in your browser only when you select it.
+
+If you leave Obsidian for longer than your re-lock time (1 minute by default) while no fingerprint check is waiting, or for more than a minute even while one is, the vault locks again and the pairing window closes. Unlock with the password and start again at step 3.
 
 ### After pairing
 
@@ -229,7 +233,7 @@ A lock screen that is already showing keeps the old password if Sync deletes the
 
 This section follows the Obsidian developer policies.
 
-- **Network:** none. The plugin and the helper app make no network requests, and the helper app has no internet permission. No telemetry, no ads, no account, no payment.
+- **Network:** none. The plugin and the helper app make no network requests, and the helper app has no internet permission. No telemetry, no ads, no account, no payment. The connect window on a phone has a link to github.com that your browser opens only if you select it.
 - **Files outside the vault:** the plugin code reads the contents of none and writes none. On Linux, unless the experimental fingerprint switch is off, it checks the type, owner, and permissions of `fprintd-verify` and `fprintd-list` at the fixed system paths listed below before running them. On Windows, PowerShell may create temporary files while it compiles the Windows Hello helper code.
 - **Files it writes in the config folder:** besides its own `data.json`, on Android only, `snippets/bitjang-mobile-startup.css` when it is missing (bundled in `main.js`, never overwritten). When the plugin turns the snippet on (once) or you use the switch, Obsidian records the change in `appearance.json`.
 - **Programs it runs:** on Linux, unless you turn off the experimental fingerprint switch (on by default): `fprintd-list` (with your user name as its only argument, to see whether a finger is enrolled) and `fprintd-verify -f any` (to check it). Both are found only in `/usr/bin`, `/usr/sbin`, `/bin`, `/usr/local/bin`, or `/run/current-system/sw/bin` (never through `PATH`; a file not owned by root, or writable by its group or others, is refused). They are started with `execFile` without a shell, with an environment of only `LC_ALL=C` and `LANG=C` (nothing is inherited from Obsidian, so no `HOME`, `PATH`, or `DBUS_SYSTEM_BUS_ADDRESS`) and a time limit (10 seconds to list, 30 to verify). Success needs exit code 0 and a last result line of exactly `Verify result: verify-match (done)`. On Windows only, `powershell.exe` (Windows PowerShell 5.1) with a fixed script (`src/platform/hello-script.ts`) to show Windows Hello. No user input is placed in the command line. The plugin passes a copy of Obsidian's environment variables to PowerShell, plus the window handle, a mode flag, and the text of the dialog (in the app's language, passed as data and never inserted into the script). It loads `child_process` through `window.require` only on desktop.

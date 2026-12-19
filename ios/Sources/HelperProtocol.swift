@@ -3,6 +3,7 @@
 //   in:  bitjang-helper://unlock?v=1&n=NONCE&vault=NAME
 //   out: obsidian://bitjang?v=1&op=unlock&n=NONCE&vault=NAME&sig=..
 //        obsidian://bitjang?v=1&op=fail&n=NONCE&vault=NAME&reason=..
+//   out, from the app's own screen: obsidian://bitjang?v=1&op=offer&pk=PUBLICKEY
 //
 // No UI and no keys here, so that test.sh can run this file on a Mac.
 import CryptoKit
@@ -90,6 +91,13 @@ enum HelperProtocol {
         default:
             return .unsupported
         }
+    }
+
+    /// Pairing: offers the public key to the plugin, which takes it only while its
+    /// connect dialog is open and after the user has typed the code shown here.
+    static func offerURL(publicKey: Data) -> URL {
+        // base64url has only characters that need no escaping.
+        URL(string: "obsidian://bitjang?v=\(version)&op=offer&pk=\(base64URL(publicKey))")!
     }
 
     static func base64URL(_ data: Data) -> String {

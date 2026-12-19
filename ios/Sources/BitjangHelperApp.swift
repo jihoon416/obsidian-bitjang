@@ -12,7 +12,7 @@ struct BitjangHelperApp: App {
                 if let request = gate.request {
                     UnlockView(vault: request.vault)
                 } else {
-                    PairingView(note: gate.note)
+                    PairingView(note: gate.note, calledByLink: gate.calledByLink)
                 }
             }
             .onOpenURL { gate.receive($0) }
@@ -21,7 +21,7 @@ struct BitjangHelperApp: App {
             }
             // Not `.inactive`: the Face ID prompt itself makes the app inactive.
             .onChange(of: phase) { _, now in
-                if now == .background { gate.abandon() }
+                if now == .background { gate.leave() }
             }
         }
     }

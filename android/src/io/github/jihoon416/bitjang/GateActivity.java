@@ -24,14 +24,14 @@ import java.security.Signature;
  *      obsidian://bitjang?v=1&amp;op=fail&amp;n=NONCE&amp;vault=NAME&amp;reason=..
  * </pre>
  *
- * Signing is all a link can ask for: pairing is done by hand in MainActivity, and
- * nothing here creates, replaces or deletes the key.
+ * Signing is all a link can ask for: pairing is started by the user in MainActivity,
+ * and nothing here creates, replaces or deletes the key.
  */
 public class GateActivity extends Activity {
     private static final String VERSION = "1";
     private static final String TAG = "Bitjang";
     /** The answer goes to Obsidian and nowhere else. */
-    private static final String TARGET_PACKAGE = "md.obsidian";
+    static final String TARGET_PACKAGE = "md.obsidian";
 
     private final CancellationSignal cancellation = new CancellationSignal();
     private String nonce;

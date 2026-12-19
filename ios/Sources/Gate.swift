@@ -15,6 +15,9 @@ final class Gate: ObservableObject {
     /// A key of a `.lproj` string about the last call, if something is worth saying.
     @Published private(set) var note: String?
 
+    /// True from a link until the app has been left: its screen then offers no pairing.
+    @Published private(set) var calledByLink = false
+
     private let log = Logger(subsystem: "bitjang", category: "gate")
     private var context: LAContext?
     /// Not started yet, because the app was not active.
@@ -25,9 +28,16 @@ final class Gate: ObservableObject {
         // A newer link replaces an earlier call, which then stays unanswered.
         abandon()
         note = nil
+        calledByLink = true
         self.request = request
         waiting = true
         startIfActive()
+    }
+
+    /// The app went to the background: the next opening is the user's own.
+    func leave() {
+        abandon()
+        calledByLink = false
     }
 
     /// Face ID cannot be shown before the app is active.

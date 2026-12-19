@@ -11,13 +11,15 @@
     <string name="no_fingerprint_enrolled">휴대폰 설정에서 먼저 지문을 등록하세요.</string>
     <string name="sensor_unavailable">이 휴대폰의 지문 센서를 지금 쓸 수 없습니다.</string>
     <string name="no_key_yet">아직 키가 없습니다.</string>
-    <string name="create_key">키 만들기</string>
     <string name="key_invalidated">지문이 새로 등록되어 전의 키를 쓸 수 없습니다. 새 키를 만들고 Obsidian에서 다시 연결하세요.</string>
     <string name="create_new_key">새 키 만들기</string>
     <string name="key_unusable">키를 지금 쓸 수 없습니다. 휴대폰 잠금을 풀었다가 이 앱을 다시 열어 보세요.</string>
     <string name="replace_key">기존 키를 버리고 새로 만들기</string>
     <string name="confirmation_code">확인 코드</string>
-    <string name="pairing_steps">1. 아래 \"공개키 복사\"를 누릅니다.\n2. Obsidian → Bitjang 설정 → 지문으로 열기 → 연결에 붙여넣습니다.\n3. Obsidian에 위와 같은 코드가 나올 때만 \"같습니다\"를 누릅니다.</string>
+    <string name="pairing_steps">1. Obsidian → Bitjang 설정 → 지문으로 열기 → 연결을 엽니다.\n2. 여기로 돌아와 \"Obsidian에 연결\"을 누릅니다.\n3. Obsidian에 위의 코드를 입력합니다.</string>
+    <string name="connect_obsidian">Obsidian에 연결</string>
+    <string name="create_and_connect">키 만들고 연결</string>
+    <string name="copy_instead">Obsidian이 반응하지 않으면 Bitjang 플러그인을 업데이트하거나, 키를 복사해 붙여넣으세요.</string>
     <string name="copy_public_key">공개키 복사</string>
     <string name="clip_label">빗장 공개키</string>
     <string name="copied">복사했습니다.</string>

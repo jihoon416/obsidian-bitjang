@@ -1,5 +1,6 @@
-// Opened by the user from the home screen, for pairing: the key is carried to
-// Obsidian by hand, so no other app can slip in its own.
+// Opened by the user from the home screen, for pairing. "Connect to Obsidian" sends
+// the public key to Obsidian, where the user types the code shown here; it can also
+// be copied and pasted by hand.
 import LocalAuthentication
 import os
 import SwiftUI
@@ -8,6 +9,8 @@ import UniformTypeIdentifiers
 
 struct PairingView: View {
     let note: String?
+    /// A link brought the app up: no pairing until the user opens it again.
+    let calledByLink: Bool
 
     private enum Phase {
         case noBiometrics(String)
@@ -21,6 +24,7 @@ struct PairingView: View {
     @State private var failed = false
     @State private var copied = false
     @State private var confirming = false
+    @State private var openFailed = false
 
     var body: some View {
         ScrollView {
@@ -28,6 +32,7 @@ struct PairingView: View {
                 Text("app_title").font(.title2.bold())
                 if let note { Text(LocalizedStringKey(note)).foregroundStyle(.red) }
                 if failed { Text("key_error").foregroundStyle(.red) }
+                if openFailed { Text("obsidian_not_found").foregroundStyle(.red) }
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,7 +57,13 @@ struct PairingView: View {
             Text(LocalizedStringKey(message))
         case .noKey:
             Text("no_key_yet")
-            Button("create_key", action: createKey).buttonStyle(.borderedProminent)
+            if !calledByLink {
+                Button("create_and_connect") {
+                    createKey()
+                    if case .ready(let key, _) = phase { connect(key) }
+                }
+                .buttonStyle(.borderedProminent)
+            }
         case .unreadable:
             Text("key_unusable")
             Button("replace_key") { confirming = true }
@@ -60,26 +71,39 @@ struct PairingView: View {
             if changed {
                 Text("key_invalidated").foregroundStyle(.red)
             }
-            Text("confirmation_code")
-            Text(HelperProtocol.confirmationCode(publicKey: key.publicKey))
-                .font(.system(size: 40, weight: .semibold).monospacedDigit())
-            Text("pairing_steps")
-            Button("copy_public_key") {
-                // Not handed to the user's other devices: it is pasted on this one.
-                UIPasteboard.general.setItems(
-                    [[UTType.plainText.identifier: HelperProtocol.base64URL(key.publicKey)]],
-                    options: [.localOnly: true]
-                )
-                copied = true
+            if calledByLink {
+                Text("reopen_to_connect")
+            } else {
+                Text("confirmation_code")
+                Text(HelperProtocol.confirmationCode(publicKey: key.publicKey))
+                    .font(.system(size: 40, weight: .semibold).monospacedDigit())
+                Text("pairing_steps")
+                Button("connect_obsidian") { connect(key) }
+                    .buttonStyle(.borderedProminent)
+                Text("copy_instead").font(.footnote).foregroundStyle(.secondary)
+                Button("copy_public_key") {
+                    // Not handed to the user's other devices: it is pasted on this one.
+                    UIPasteboard.general.setItems(
+                        [[UTType.plainText.identifier: HelperProtocol.base64URL(key.publicKey)]],
+                        options: [.localOnly: true]
+                    )
+                    copied = true
+                }
+                .buttonStyle(.bordered)
+                if copied { Text("copied").foregroundStyle(.secondary) }
+                Text("public_key_note").font(.footnote).foregroundStyle(.secondary)
+                Text(HelperProtocol.base64URL(key.publicKey))
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
             }
-            .buttonStyle(.borderedProminent)
-            if copied { Text("copied").foregroundStyle(.secondary) }
-            Text("public_key_note").font(.footnote).foregroundStyle(.secondary)
-            Text(HelperProtocol.base64URL(key.publicKey))
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
             Button("replace_key") { confirming = true }.font(.footnote)
+        }
+    }
+
+    private func connect(_ key: DeviceKey) {
+        UIApplication.shared.open(HelperProtocol.offerURL(publicKey: key.publicKey), options: [:]) { opened in
+            Task { @MainActor in openFailed = !opened }
         }
     }
 

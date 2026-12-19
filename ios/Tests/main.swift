@@ -70,6 +70,11 @@ for code in [LAError.Code.systemCancel, .appCancel, .notInteractive] {
 for code in [LAError.Code.userCancel, .userFallback, .authenticationFailed] {
     check(HelperProtocol.failure(for: code) == .cancel, "cancel for \(code.rawValue)")
 }
+check(
+    HelperProtocol.offerURL(publicKey: Data([0xfb, 0xff, 0x01])).absoluteString == "obsidian://bitjang?v=1&op=offer&pk=-_8B",
+    "offer link"
+)
+
 check(HelperProtocol.failure(for: .biometryLockout) == .lockout, "lockout")
 check(HelperProtocol.failure(for: .biometryNotEnrolled) == .noneEnrolled, "not enrolled")
 check(HelperProtocol.failure(for: .biometryNotAvailable) == .unsupported, "not available")

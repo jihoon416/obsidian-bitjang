@@ -58,6 +58,43 @@ async function signatureMatches(key: string, message: string, signature: string)
 	return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, raw, encoder.encode(message));
 }
 
+/** `offer`: ask for the code. `conflict`: two different keys arrived, connect nothing. */
+export type OfferResult = 'offer' | 'conflict' | 'version' | 'bad';
+
+/**
+ * Keys that arrive by link (`op=offer`, sent by the button in the helper app). Any app
+ * or web page can send one, so a key counts only after the user has typed the code
+ * that the helper app shows for it. One of these per open connect dialog.
+ */
+export class KeyOffer {
+	private first: string | null = null;
+	private offered: { key: string; code: string } | null = null;
+	private conflicted = false;
+
+	async receive(params: Record<string, string | undefined>): Promise<OfferResult> {
+		if (params['v'] !== PROTOCOL_VERSION) return 'version';
+		const paired = await companion.pairedKey(params['pk'] ?? '');
+		// Looked at after the await: offers can arrive while one is being checked.
+		if (this.conflicted) return 'conflict';
+		if (!paired) return 'bad';
+		if (this.first !== null && this.first !== paired.key) {
+			this.conflicted = true;
+			this.offered = null;
+			return 'conflict';
+		}
+		this.first = paired.key;
+		this.offered = paired;
+		return 'offer';
+	}
+
+	/** The offered key if `code` is its code. Either way the offer is used up. */
+	take(code: string): string | null {
+		const offered = this.offered;
+		this.offered = null;
+		return offered && offered.code === code ? offered.key : null;
+	}
+}
+
 export const companion: HelperKind = {
 	// An X.509 P-256 public key is 91 bytes.
 	isKey: (text) => fromBase64Url(text)?.length === 91,

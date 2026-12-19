@@ -2,10 +2,13 @@ package io.github.jihoon416.bitjang;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
 import android.content.res.TypedArray;
 import android.hardware.biometrics.BiometricManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.util.Log;
@@ -20,8 +23,9 @@ import android.widget.Toast;
 import java.security.InvalidKeyException;
 
 /**
- * Opened by the user from the launcher, for pairing: the key is carried to
- * Obsidian by hand, so no other app can slip in its own.
+ * Opened by the user from the launcher, for pairing. "Connect to Obsidian" sends the
+ * public key to Obsidian, where the user types the code shown here; it can also be
+ * copied and pasted by hand.
  */
 public class MainActivity extends Activity {
     private LinearLayout page;
@@ -61,7 +65,9 @@ public class MainActivity extends Activity {
         try {
             if (Keys.signer() == null) {
                 text(getString(R.string.no_key_yet), 16);
-                button(getString(R.string.create_key), view -> createKey());
+                button(getString(R.string.create_and_connect), view -> {
+                    if (createKey()) connect();
+                });
                 return;
             }
         } catch (KeyPermanentlyInvalidatedException e) {
@@ -84,6 +90,8 @@ public class MainActivity extends Activity {
             text(getString(R.string.confirmation_code), 16);
             text(Keys.confirmationCode(publicKey), 40);
             text(getString(R.string.pairing_steps), 16);
+            button(getString(R.string.connect_obsidian), view -> connect());
+            secondaryText(getString(R.string.copy_instead), 14);
             button(getString(R.string.copy_public_key), view -> {
                 getSystemService(ClipboardManager.class)
                         .setPrimaryClip(ClipData.newPlainText(getString(R.string.clip_label), encoded));
@@ -105,10 +113,29 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    private void createKey() {
+    private boolean createKey() {
         try {
             Keys.create();
             show();
+            return true;
+        } catch (Exception e) {
+            failed(e);
+            return false;
+        }
+    }
+
+    /**
+     * Offers the public key to Obsidian, and to no other package. The plugin takes it
+     * only while its connect dialog is open and after the user has typed the code.
+     */
+    private void connect() {
+        try {
+            Uri offer = Uri.parse("obsidian://bitjang?v=1&op=offer&pk=" + Keys.encode(Keys.publicKey()));
+            startActivity(new Intent(Intent.ACTION_VIEW, offer)
+                    .setPackage(GateActivity.TARGET_PACKAGE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.obsidian_not_found, Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             failed(e);
         }

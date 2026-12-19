@@ -1,11 +1,15 @@
 // No `obsidian` import, so `node --test` can load this file.
 
 /**
- * Where the user can download the Android helper app. Shown in the setup dialog.
- * Left empty until the app has a public page (Google Play, F-Droid, or the releases
- * page of the repository). Empty: the dialog points to the README.
+ * Linked in the connect dialog; opened only when the user selects the link, and the
+ * plugin downloads nothing. Android: the latest release, which must carry the APK.
+ * iOS: there is nothing to download, only how to build the app. Change these to the
+ * store pages once the apps are listed.
  */
-export const HELPER_INSTALL_URL = '' as string;
+export const HELPER_INSTALL_URL = {
+	android: 'https://github.com/jihoon416/obsidian-bitjang/releases/latest',
+	ios: 'https://github.com/jihoon416/obsidian-bitjang/tree/main/ios#build-and-install',
+} as const;
 
 /**
  * Android package of the helper app (android/AndroidManifest.xml). The helper

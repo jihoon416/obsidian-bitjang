@@ -35,9 +35,11 @@ Without a listed account, a build can still be signed if Xcode already has an un
 ## Pair it
 
 1. In Obsidian, set a Bitjang backup password first.
-2. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short), create a key, and copy the public key.
-3. In Obsidian: Bitjang settings > Unlock with Face ID or Touch ID > Connect. Paste the key.
-4. Tap "They match" only if both show the same 6-digit code, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
+2. In Obsidian: Bitjang settings > Unlock with Face ID or Touch ID > Connect.
+3. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short) from the home screen and tap "Connect to Obsidian" ("Create key and connect" the first time).
+4. Back in Obsidian, type the 6-digit code that the app shows, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
+
+A key that arrives by link is only taken while the connect window is open and after its code has been typed; two different keys connect nothing. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" in the app. **This way of pairing has not been tried on a device yet**; the earlier paste way has.
 
 ## After 7 days, and when you have to pair again
 
@@ -61,7 +63,9 @@ Without a listed account, a build can still be signed if Xcode already has an un
 Only the ticked items have been tried, once, on an iPhone 16e.
 
 - [x] Signing with a free team, install, first launch.
-- [x] Creating the key, pairing, the test signature.
+- [x] Creating the key, pairing by pasting, the test signature.
+- [ ] Pairing with "Connect to Obsidian" and typing the code; whether the connect window stays open on the way there and back.
+- [ ] In the connect window: the keyboard does not cover the code field.
 - [x] Unlocking with Face ID (not noted: whether the plugin called by itself or by the button).
 - [x] Quitting Obsidian while unlocked and opening it again: no note showed first, and Face ID unlocked.
 - [ ] Unlock after leaving Obsidian for longer than the relock time (the plugin calls the helper by itself 0.6 s after the app is loaded or visible again; if iOS drops that call, the button still works).

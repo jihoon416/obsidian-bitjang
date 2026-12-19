@@ -8,6 +8,7 @@ import {
 	type HelperKind,
 } from './helper-auth.ts';
 import { HELPER_INSTALL_URL } from './constants.ts';
+import { KeyOffer, type OfferResult } from './helper-companion.ts';
 import { t, type MessageKey } from './i18n.ts';
 import { platformText } from './platform-text.ts';
 import type { NativeAuth } from './native-auth.ts';
@@ -130,6 +131,12 @@ export class PhoneHelper {
 	/** Must be called from `onload`: the answer can be what started the app. */
 	register(plugin: Plugin, onVerified: () => void): void {
 		plugin.registerObsidianProtocolHandler(PROTOCOL_ACTION, (params) => {
+			// A key on offer is not an answer to a call: only the open dialog takes it.
+			if (params['op'] === 'offer') {
+				if (this.setup) this.setup.offer(params);
+				else new Notice(t('helper.modal.noDialog'), 10_000);
+				return;
+			}
 			void this.roundTrip.accept(params).then((result) => {
 				if (result === 'ok') onVerified();
 			});
@@ -155,7 +162,12 @@ export class PhoneHelper {
 class HelperSetupModal extends Modal {
 	private readonly helper: PhoneHelper;
 	private readonly onEnabled: () => void;
+	private readonly offers = new KeyOffer();
 	private closed = false;
+	/** Goes up whenever an earlier test signature no longer matters. */
+	private round = 0;
+	/** Set in `onOpen`: shows what an offer led to. */
+	private showOffer: ((result: OfferResult) => void) | null = null;
 
 	constructor(app: App, helper: PhoneHelper, onEnabled: () => void) {
 		super(app);
@@ -163,26 +175,117 @@ class HelperSetupModal extends Modal {
 		this.onEnabled = onEnabled;
 	}
 
+	/** A key arrived by link. */
+	offer(params: Record<string, string | undefined>): void {
+		void this.offers.receive(params).then((result) => {
+			if (!this.closed) this.showOffer?.(result);
+		});
+	}
+
 	onOpen(): void {
 		this.closed = false;
 		this.modalEl.addClass('bitjang-dialog');
 		this.setTitle(platformText('helper.modal.title'));
 		const el = this.contentEl;
+
+		// What has to be seen and touched comes first: on a phone the keyboard covers
+		// the lower half of the dialog.
+		el.createEl('p', { text: platformText('helper.modal.how') });
+		// Disabled until a key is there, so that no keyboard opens with the dialog.
+		const code = el.createEl('input', {
+			type: 'text',
+			cls: 'bitjang-code',
+			attr: { inputmode: 'numeric', maxlength: '6', autocomplete: 'off', 'aria-label': t('helper.modal.codeLabel'), placeholder: t('helper.modal.codeLabel') },
+		});
+		code.disabled = true;
+		const status = el.createEl('p', { attr: { role: 'status' } });
+		const actions = el.createDiv();
+		const link = el.createEl('p');
+		link.createEl('a', {
+			text: platformText('helper.modal.getApp'),
+			href: HELPER_INSTALL_URL[Platform.isIosApp ? 'ios' : 'android'],
+		});
+
+		const paste = el.createEl('details');
+		paste.createEl('summary', { text: t('helper.modal.paste') });
+		paste.createEl('p', { text: t('helper.modal.pasteHow') });
+		const field = paste.createEl('textarea', {
+			cls: 'bitjang-key',
+			attr: { rows: '4', spellcheck: 'false', autocomplete: 'off', 'aria-label': t('helper.modal.keyLabel'), placeholder: t('helper.modal.keyPlaceholder') },
+		});
+		const next = paste.createEl('button', { text: t('helper.modal.showCode') });
+		const pasteStatus = paste.createEl('p', { attr: { role: 'status' } });
+		const confirm = paste.createDiv();
+
+		/** Drops whatever either way had got to. */
+		const reset = () => {
+			this.round++;
+			this.helper.roundTrip.cancel();
+			status.setText('');
+			actions.empty();
+			pasteStatus.setText('');
+			confirm.empty();
+		};
+
+		this.showOffer = (result) => {
+			if (result === 'bad') return;
+			reset();
+			code.value = '';
+			code.disabled = result !== 'offer';
+			if (result === 'offer') status.setText(t('helper.modal.received'));
+			else if (result === 'version') status.setText(t('helper.err.version'));
+			else {
+				// A key that was saved for its test must not stay.
+				if (!this.helper.enabled) this.helper.save(null);
+				status.setText(t('helper.modal.conflict'));
+			}
+		};
+
+		code.addEventListener('input', () => {
+			const digits = code.value.replace(/\D/g, '');
+			if (digits.length < 6) return;
+			// The keyboard goes, so that the outcome can be seen.
+			code.blur();
+			code.value = digits;
+			code.disabled = true;
+			const key = this.offers.take(digits);
+			reset();
+			if (!key) {
+				status.setText(t('helper.modal.codeWrong'));
+				return;
+			}
+			const retry = actions.createEl('button', { text: t('helper.modal.retry') });
+			const test = () => void this.verify(key, retry, status, platformText('helper.modal.offerRetry'));
+			retry.addEventListener('click', test);
+			test();
+		});
+
+		// An edited key needs its code to be compared again.
+		field.addEventListener('input', reset);
+		next.addEventListener('click', () => {
+			field.blur();
+			const round = this.round;
+			void this.helper.kind.pairedKey(field.value).then((paired) => {
+				if (this.closed || round !== this.round) return;
+				reset();
+				if (!paired) {
+					pasteStatus.setText(t('helper.modal.notAKey'));
+					return;
+				}
+				pasteStatus.setText(t('helper.modal.codeQuestion', { code: paired.code }));
+				const same = confirm.createEl('button', { text: t('helper.modal.same'), cls: 'mod-cta' });
+				const different = confirm.createEl('button', { text: t('helper.modal.different') });
+				same.addEventListener('click', () => void this.verify(paired.key, same, pasteStatus, platformText('helper.retryPair')));
+				different.addEventListener('click', () => {
+					reset();
+					field.value = '';
+					pasteStatus.setText(t('helper.modal.notPaired'));
+				});
+			});
+		});
+
+		// Below, for reading.
 		el.createEl('p', { text: platformText('helper.modal.intro') });
-		// The app is not on Google Play or anywhere the plugin may point to until the
-		// URL is set in constants.ts; the README is the fallback.
-		const install = el.createEl('p');
-		// The URL is that of the Android app; the iOS one is built by the user.
-		if (HELPER_INSTALL_URL && !Platform.isIosApp) {
-			install.appendText(`${t('helper.modal.installFrom')} `);
-			install.createEl('a', { text: HELPER_INSTALL_URL, href: HELPER_INSTALL_URL });
-		} else {
-			install.setText(platformText('helper.modal.installReadme'));
-		}
-		const steps = el.createEl('ol');
-		for (const key of ['helper.modal.step1', 'helper.modal.step2', 'helper.modal.step3', 'helper.modal.step4'] as const) {
-			steps.createEl('li', { text: key === 'helper.modal.step3' ? t(key) : platformText(key) });
-		}
 		el.createEl('p', { text: platformText('helper.modal.chooser') });
 		el.createEl('p', { text: platformText('helper.modal.lockoutWarning') });
 		el.createEl('p', {
@@ -191,38 +294,6 @@ class HelperSetupModal extends Modal {
 				? t('startupCss.pointer', { name: t('startupCss.name') })
 				: t('startupCss.tip', { folder: startupCssFolder(this.app) }),
 			cls: 'bitjang-tip',
-		});
-
-		const field = el.createEl('textarea', {
-			cls: 'bitjang-key',
-			attr: { rows: '4', spellcheck: 'false', autocomplete: 'off', 'aria-label': t('helper.modal.keyLabel'), placeholder: t('helper.modal.keyPlaceholder') },
-		});
-		const next = el.createEl('button', { text: t('helper.modal.showCode'), cls: 'mod-cta' });
-		const status = el.createEl('p', { attr: { role: 'status' } });
-		const confirm = el.createDiv();
-		// An edited key needs its code to be compared again.
-		field.addEventListener('input', () => {
-			this.helper.roundTrip.cancel();
-			status.setText('');
-			confirm.empty();
-		});
-		next.addEventListener('click', () => {
-			void this.helper.kind.pairedKey(field.value).then((paired) => {
-				confirm.empty();
-				if (!paired) {
-					status.setText(t('helper.modal.notAKey'));
-					return;
-				}
-				status.setText(t('helper.modal.codeQuestion', { code: paired.code }));
-				const same = confirm.createEl('button', { text: t('helper.modal.same'), cls: 'mod-cta' });
-				const different = confirm.createEl('button', { text: t('helper.modal.different') });
-				same.addEventListener('click', () => void this.verify(paired.key, same, status));
-				different.addEventListener('click', () => {
-					field.value = '';
-					confirm.empty();
-					status.setText(t('helper.modal.notPaired'));
-				});
-			});
 		});
 	}
 
@@ -241,25 +312,25 @@ class HelperSetupModal extends Modal {
 		if (!this.helper.enabled) this.helper.save(null);
 	}
 
-	/** The pasted key becomes the way in only after one signature has checked out against it. */
-	private async verify(key: string, button: HTMLButtonElement, status: HTMLElement): Promise<void> {
+	/** A key becomes the way in only after one signature has checked out against it. */
+	private async verify(key: string, button: HTMLButtonElement, status: HTMLElement, retryText: string): Promise<void> {
 		button.disabled = true;
 		const { roundTrip } = this.helper;
 		roundTrip.cancel();
 		this.helper.save({ key, enabled: false });
-		const waiting = platformText('helper.waiting');
-		status.setText(waiting);
+		const round = ++this.round;
+		status.setText(platformText('helper.waiting'));
 		const result = await roundTrip.authenticate();
 		button.disabled = false;
-		// Closed, or the field was edited meanwhile.
-		if (this.closed || status.textContent !== waiting) return;
+		// Closed, or something else was started meanwhile.
+		if (this.closed || round !== this.round) return;
 		if (result !== 'ok') {
 			status.setText(
 				result === 'unavailable'
 					? platformText('helper.notOpenedShort')
 					: roundTrip.failure && roundTrip.failure !== 'cancel'
 						? failureText(roundTrip.failure)
-						: platformText('helper.retryPair'),
+						: retryText,
 			);
 			return;
 		}

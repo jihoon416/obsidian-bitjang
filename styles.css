@@ -109,7 +109,12 @@
 	color: var(--text-muted);
 }
 
-/* Android: the pasted public key. */
+/* The 6-digit code in the helper app dialog. */
+.bitjang-code {
+	width: 100%;
+}
+
+/* The pasted public key. */
 .bitjang-key {
 	width: 100%;
 	/* The mobile app squeezes a text area in a long dialog to one cut-off line. */

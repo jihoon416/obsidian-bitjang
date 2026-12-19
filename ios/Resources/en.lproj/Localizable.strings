@@ -6,12 +6,15 @@
 "not_enrolled" = "Set up Face ID or Touch ID and a passcode in Settings first.";
 "sensor_unavailable" = "Face ID or Touch ID is not available to this app right now. Check Settings > Face ID & Passcode (or Touch ID), and that this app may use Face ID.";
 "no_key_yet" = "There is no key yet.";
-"create_key" = "Create key";
 "key_invalidated" = "Face ID or Touch ID has changed since this key was made, so it can probably no longer be used. Create a new key and connect again in Obsidian.";
 "key_unusable" = "The key cannot be read right now. Unlock the device and open this app again.";
 "replace_key" = "Discard the key and create a new one";
 "confirmation_code" = "Confirmation code";
-"pairing_steps" = "1. Tap \"Copy public key\" below.\n2. In Obsidian, open Bitjang settings, Unlock with Face ID or Touch ID, Connect, and paste it.\n3. Tap \"They match\" only if Obsidian shows the same code as above.";
+"pairing_steps" = "1. In Obsidian, open Bitjang settings, Unlock with Face ID or Touch ID, Connect.\n2. Come back here and tap \"Connect to Obsidian\".\n3. In Obsidian, type the code above.";
+"connect_obsidian" = "Connect to Obsidian";
+"create_and_connect" = "Create key and connect";
+"copy_instead" = "If Obsidian does not react, update the Bitjang plugin, or copy the key and paste it there.";
+"reopen_to_connect" = "To connect, close this app and open it again from the home screen.";
 "copy_public_key" = "Copy public key";
 "copied" = "Copied.";
 "public_key_note" = "Public key (not a secret)";

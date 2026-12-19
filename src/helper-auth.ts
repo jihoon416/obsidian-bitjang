@@ -22,8 +22,9 @@ export interface HelperKind {
 	/** Is this stored value a usable key? */
 	isKey(text: string): boolean;
 	/**
-	 * Reads the key the user copied from the helper app, with the code that the app
-	 * shows for it. Keys never arrive by link: any app can send one.
+	 * Reads a public key, with the code that the helper app shows for it. The key is
+	 * pasted by the user, or comes by link and counts only once the user has typed
+	 * the code (`KeyOffer`).
 	 */
 	pairedKey(pasted: string): Promise<{ key: string; code: string } | null>;
 	/** Opening this link makes the helper ask for the fingerprint. */
