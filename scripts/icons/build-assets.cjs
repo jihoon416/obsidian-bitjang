@@ -6,8 +6,10 @@
 //   android/icon/monochrome.svg                             themed-icon layer (monochrome.cjs)
 //   android/res/drawable-nodpi/ic_launcher_monochrome.png   the same, 432x432 RGBA
 //   android/icon/store-icon-512.png                         512x512 RGBA (opaque), Play listing
-//   assets/bitjang-social.png                               1280x640 RGB
-//   assets/bitjang-hero.png                                 640x640 RGB
+//   assets/bitjang-social.png                               1280x640 RGBA, no background
+//   assets/bitjang-hero.png                                 640 px wide RGBA, no background, cropped to the symbol
+// Only the pictures a platform needs a background for keep it: the launcher background layer,
+// the Play icon and the feature graphic.
 // With --play <dir> also <dir>/icon-512.png and <dir>/feature-graphic-1024x500.png.
 // Needs node and rsvg-convert. Every PNG is re-encoded with only IHDR, sRGB, IDAT and IEND.
 const fs = require("fs"), os = require("os"), path = require("path");
@@ -81,18 +83,21 @@ fs.writeFileSync(inRoot("android/res/drawable/ic_launcher_background.xml"), `<?x
 </vector>
 `);
 
-// Play icon and README hero: the master as drawn (Play only rounds the corners).
+// Play icon: the master as drawn (Play only rounds the corners).
 const store = render([0, 0, 512, 512], 512, 512, true);
 put(inRoot("android/icon/store-icon-512.png"), store, true);
-put(inRoot("assets/bitjang-hero.png"), render([0, 0, 512, 512], 640, 640, true), false);
+// README hero: no background (the gaps show the page), cropped to the symbol with a thin margin.
+const M = 4; // master units
+const heroBox = [box[0] - M, box[1] - M, box[2] - box[0] + 2 * M, box[3] - box[1] + 2 * M];
+put(inRoot("assets/bitjang-hero.png"), render(heroBox, 640, Math.round(640 * heroBox[3] / heroBox[2]), false), true);
 // Wide pictures: the symbol centred, `height` px tall, no text.
-function wide(w, h, height) {
+function wide(w, h, height, withBackground) {
 	const u = (box[3] - box[1]) / height; // master units per px
-	return render([(box[0] + box[2]) / 2 - w * u / 2, (box[1] + box[3]) / 2 - h * u / 2, w * u, h * u], w, h, true);
+	return render([(box[0] + box[2]) / 2 - w * u / 2, (box[1] + box[3]) / 2 - h * u / 2, w * u, h * u], w, h, withBackground);
 }
-put(inRoot("assets/bitjang-social.png"), wide(1280, 640, 460), false);
+put(inRoot("assets/bitjang-social.png"), wide(1280, 640, 460, false), true);
 if (playDir) {
 	put(path.join(playDir, "icon-512.png"), store, true);
-	put(path.join(playDir, "feature-graphic-1024x500.png"), wide(1024, 500, 360), false);
+	put(path.join(playDir, "feature-graphic-1024x500.png"), wide(1024, 500, 360, true), false);
 }
 fs.rmSync(tmp, { recursive: true, force: true });
