@@ -27,7 +27,7 @@ Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
 | Windows 11 | Windows Hello (the system dialog also accepts the Windows PIN), plugin password | Tested on a real PC: Windows Hello unlocks, and the plugin password unlocks. Not separately checked: whether the Hello window always appears in front of Obsidian. |
 | Android | Fingerprint through the helper app, Bitjang for Obsidian (optional), plugin password | Tested on a real phone (Samsung, One UI): the password unlocks, and the fingerprint unlocks after the helper app is installed and paired. The startup snippet (see below) and its switch in the settings also work on the same phone. |
 | Linux | Plugin password; fingerprint through fprintd (experimental, on by default when a finger is enrolled) | The lock screen and password were exercised in an automated Linux test container, not on a real Linux desktop. **The fingerprint option is not tested on real hardware.** The fingerprint code ran in that container with stand-in programs in place of `fprintd-list` and `fprintd-verify` (no fprintd service, no reader): the switch, no enrolled finger, busy sensor, no match, unexpected output, time limit, and cancelling. The refusal of programs not owned by root or writable by others was checked only by unit tests. |
-| iOS and iPadOS | Face ID or Touch ID through a helper app that you build yourself (experimental), plugin password | Tried once, on an iPhone 16e with a development build: creating the key, pairing and unlocking with Face ID worked; going back to Obsidian without answering left it locked; after quitting and reopening Obsidian no note showed first and Face ID unlocked. **The app switcher preview showed the note** that was open, so do not count on it being hidden there. **Not confirmed**: relock, Face ID changes, the 7-day expiry, iPads and Touch ID, among others. See [iOS](#ios-face-id-experimental). |
+| iOS and iPadOS | Face ID or Touch ID through a helper app that you build yourself (experimental), plugin password | Tried once, on an iPhone 16e with a development build: creating the key, pairing and unlocking with Face ID worked; going back to Obsidian without answering left it locked; after quitting and reopening Obsidian no note showed first and Face ID unlocked. The app switcher preview showed the open note, as the recent-apps preview does on Android. **Not confirmed**: relock, Face ID changes, the 7-day expiry, iPads and Touch ID, among others. See [iOS](#ios-face-id-experimental). |
 
 The device checks in this table were made on development builds, before release 0.1.1. The 0.1.1 text changes (Korean line wrapping and helper app text) were checked only on an Android emulator.
 
@@ -49,7 +49,7 @@ A person who is at your computer or holding your phone while the vault is locked
 | Someone who can turn off or remove the plugin | No | Restricted mode, deleting the plugin folder, or opening developer tools removes the lock. |
 | Other plugins, `obsidian://` links, the Obsidian CLI, home screen widgets, Local REST API | No | They keep working while the vault is locked. |
 | The moment Obsidian starts, before the plugin loads | Partly | On desktop the plugin blanks Obsidian's start-up snapshot. On Android the plugin adds a startup snippet (below) and turns it on once when a password is set; you can turn it off. Both depend on undocumented Obsidian behavior and can break after an Obsidian update. |
-| Android recent-apps preview while the vault is unlocked | No | The notes are visible in the preview. Android decides this, not the plugin. |
+| The recent-apps preview (Android) or app switcher (iOS) while the vault is unlocked | No | The notes are visible in the preview. This is a limit on both kinds of phone; the plugin does not hide them there. |
 | Someone who has your Obsidian Sync account or `data.json` | The password hash is exposed | The hash can be attacked offline. A 4-character password gives little protection against that. |
 | Someone who can change the password on any device | No | Changing the password does not ask for the old one, and the change spreads to your other devices with Sync. |
 | Repeated password guessing at the lock screen | No limit | There is no delay or lockout after wrong passwords today. |
@@ -189,7 +189,7 @@ If you leave Obsidian for longer than your re-lock time (1 minute by default) wh
 
 ## iOS Face ID (experimental)
 
-**Barely tried**: on one iPhone 16e, pairing, unlocking with Face ID, going back without answering and a fresh start of Obsidian behaved as intended; the rest of the [checklist](ios/README.md#to-check-on-a-device) is open. **The app switcher preview showed the open note.** The plugin part is in release 0.1.5 and later; the helper app is not attached to releases.
+**Barely tried**: on one iPhone 16e, pairing, unlocking with Face ID, going back without answering and a fresh start of Obsidian behaved as intended; the rest of the [checklist](ios/README.md#to-check-on-a-device) is open. The app switcher preview showed the open note, as on Android. The plugin part is in release 0.1.5 and later; the helper app is not attached to releases.
 
 A plugin cannot call Face ID on iOS, so, as on Android, a small helper app checks it and signs the request. It is not on the App Store: you build it on a Mac with Xcode and your own Apple ID. With a free Apple ID it stops opening after 7 days and has to be installed again; your backup password keeps working. Building, pairing, limits (iOS does not let either app check who sent or receives a link) and the list of things still to check on a device are in [`ios/README.md`](ios/README.md).
 
@@ -279,7 +279,7 @@ This section follows the Obsidian developer policies.
 - **On Android, the last note can be visible for a moment before the plugin loads** unless the startup snippet is on. Setting the core option "Default file to open" to an empty note helps. The plugin cannot fix this by itself.
 - Android fingerprint is a convenient lock, not encryption. Whoever can turn off the plugin or edit the device's storage can bypass it.
 - Another app can open a fingerprint dialog or send an `obsidian://` link that dismisses it. Without a valid signature the vault stays locked.
-- While the vault is unlocked on Android, the recent-apps preview shows the note.
+- While the vault is unlocked on a phone (Android or iOS), the recent-apps preview or app switcher shows the note.
 - On Windows the minimize and close buttons are covered while locked. Use Alt+F4 or the taskbar.
 - A pop-out window's title in the task switcher can show a note name for a moment.
 - If a plugin browser window is open when the plugin reloads, that window is covered only from your first input in it.

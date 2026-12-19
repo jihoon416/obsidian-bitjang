@@ -73,7 +73,7 @@ Only the ticked items have been tried, once, on an iPhone 16e.
 - [ ] Setting up Face ID again, or adding a finger: the key should stop working, and the app and Obsidian should say so.
 - [ ] No passcode offered after failed attempts.
 - [ ] After the 7 days: what happens when Obsidian opens the expired app, and whether the key survives installing again.
-- [x] The app switcher while unlocked: **the preview showed the note.** The plugin does not hide it there (see [threat model](../docs/threat-model.md)).
+- [x] The app switcher while unlocked: the preview showed the note, as on Android. A limit on both (see [threat model](../docs/threat-model.md)).
 
 ## Tests
 
