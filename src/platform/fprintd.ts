@@ -27,11 +27,19 @@ export const FPRINTD_LIST_TIMEOUT_MS = 10_000;
 export const FPRINTD_VERIFY_ARGS: readonly string[] = ['-f', 'any'];
 
 /**
- * The stored switch of this device: on unless it was turned off. Only `false` is
- * off, so nothing stored (never touched) is on.
+ * What "off" is stored as. Not `false`: Obsidian's `saveLocalStorage` removes the
+ * key for any falsy value, and a missing key means on.
  */
+export const LINUX_FINGERPRINT_OFF = 'off';
+
+/** What to store for this device: nothing for on, which is the default. */
+export function linuxFingerprintToStore(on: boolean): string | null {
+	return on ? null : LINUX_FINGERPRINT_OFF;
+}
+
+/** The stored switch of this device: on unless it was turned off. */
 export function linuxFingerprintFrom(stored: unknown): boolean {
-	return stored !== false;
+	return stored !== LINUX_FINGERPRINT_OFF;
 }
 
 /** What `fs.statSync` says about a candidate, reduced to what is checked. */

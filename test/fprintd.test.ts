@@ -5,6 +5,7 @@ import {
 	FPRINTD_DIRS,
 	fprintdEnv,
 	linuxFingerprintFrom,
+	linuxFingerprintToStore,
 	parseFprintdOutput,
 	probeFprintd,
 	runFprintd,
@@ -72,10 +73,18 @@ test('findFprintd: fixed folders only, root-owned executables that only root can
 	assert.equal(findFprintd(bad), '/bin/fprintd-verify');
 });
 
-test('linuxFingerprintFrom: on by default, only a stored false turns it off', () => {
+test('linuxFingerprintFrom: on by default, off only after it was turned off', () => {
 	// Never touched (null), and switched on by an earlier version (true).
 	for (const stored of [null, undefined, true]) assert.equal(linuxFingerprintFrom(stored), true, String(stored));
-	assert.equal(linuxFingerprintFrom(false), false);
+});
+
+test('linux fingerprint switch: survives Obsidian storage, which drops falsy values', () => {
+	for (const on of [true, false]) {
+		const value = linuxFingerprintToStore(on);
+		// As app.saveLocalStorage then app.loadLocalStorage do.
+		const loaded: unknown = value ? JSON.parse(JSON.stringify(value)) : null;
+		assert.equal(linuxFingerprintFrom(loaded), on);
+	}
 });
 
 test('fprintdEnv: a fixed language and nothing inherited', () => {

@@ -26,7 +26,7 @@ import {
 	type SaveResult,
 } from './logic.ts';
 import { getNativeAuth, probeLinuxFingerprint, type NativeAuth } from './native-auth.ts';
-import { linuxFingerprintFrom, type FprintdState } from './platform/fprintd.ts';
+import { linuxFingerprintFrom, linuxFingerprintToStore, type FprintdState } from './platform/fprintd.ts';
 import { closeSettings, snippetSwitch, wrapWindowOpen } from './platform/internals.ts';
 import { BitjangSettingTab } from './settings.ts';
 import { createStartupSnippet, StartupSnippet } from './startup-snippet.ts';
@@ -300,7 +300,7 @@ export default class BitjangPlugin extends Plugin {
 	/** Settings: the experimental Linux fingerprint, for this device. */
 	setLinuxFingerprint(on: boolean): void {
 		this.linuxFingerprint = on;
-		this.app.saveLocalStorage(LINUX_FINGERPRINT_KEY, on ? null : false);
+		this.app.saveLocalStorage(LINUX_FINGERPRINT_KEY, linuxFingerprintToStore(on));
 		if (Platform.isAndroidApp) return;
 		this.native?.cancel();
 		this.setDesktopNative();

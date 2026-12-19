@@ -6,6 +6,9 @@ set -euo pipefail
 # Only the header line: no IPv4 route, so nothing can be reached or downloaded.
 [ "$(wc -l </proc/net/route)" -le 1 ] || { echo 'the container still has a network' >&2; exit 1; }
 
+# A run that stopped half-way leaves its stand-in fprintd programs; they would answer "match".
+rm -f /tmp/ag-fprintd-* /tmp/ag-fp-*
+
 export DISPLAY=:99
 Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
 xvfb=$!
