@@ -65,7 +65,7 @@ Only the ticked items have been tried, once, on an iPhone 16e.
 
 - [x] Signing with a free team, install, first launch.
 - [x] Creating the key, pairing by pasting, the test signature.
-- [x] Pairing with "Connect with this code" and picking the code (re-lock setting not noted).
+- [x] Pairing with "Connect with this code" and picking the code (re-lock setting not noted; with a build from before the button was renamed from "Connect to Obsidian").
 - [ ] The same with re-lock set to "immediately"; that after more than 2 minutes away the vault is locked.
 - [ ] "Open Bitjang for Obsidian" in the connect window: it shows the pairing screen, also right after an unlock.
 - [ ] In the connect window: the keyboard does not cover the code field.

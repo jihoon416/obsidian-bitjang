@@ -173,12 +173,12 @@ The helper app sends its public key to Obsidian together with a freshly drawn nu
 2. In Obsidian, set the plugin password first.
 3. In Obsidian, open Bitjang settings, find "Unlock with fingerprint (this phone)" and press "Connect".
 4. Open **Bitjang for Obsidian**, with "Open Bitjang for Obsidian" in the window or from the app list ("Create key" the first time), note the 6-digit code and select "Connect with this code".
-5. Back in Obsidian, tap the same code among the three. Compare it with the helper app that you opened yourself; if it is not there, tap "None of these".
+5. Back in Obsidian, tap the same code among the three. Compare it with the code that your helper app shows; if it is not there, tap "None of these".
 6. Touch the fingerprint sensor once. Fingerprint unlock is turned on only if the helper app signs a test message with the private key that matches the key that arrived.
 
 Another app can register the same `bitjang-helper` links, receive the open button's link and show a screen that looks like the helper; picking its code would pair its key, and it could then unlock without your fingerprint or face. The plugin cannot detect this. Guarding against a malicious app that imitates the helper is outside what Bitjang is for (the notes are not encrypted either); if that concerns you, do not use the open button, and open the helper from the app list.
 
-Both buttons need helper app 1.8 or later (1.7 has neither). With an older app, or if nothing arrives, use "Paste the public key instead" in the same window: select "Copy public key" in the app, paste it, compare with the app's "Code for pasting by hand" (with an older app, the one code it shows) and select "They match". The code has only about 20 bits, so it does not stop a deliberate attack.
+Both buttons need Android helper app 1.8 or later (1.7 has neither; an older iOS build comes to the front but ignores the open button's link). With an older app, or if nothing arrives, use "Paste the public key instead" in the same window: select "Copy public key" in the app, paste it, compare with the app's "Code for pasting by hand" (with an older app, the one code it shows) and select "They match". The code has only about 20 bits, so it does not stop a deliberate attack.
 
 The connect window also has a link to the latest release on GitHub. It opens in your browser only when you select it.
 

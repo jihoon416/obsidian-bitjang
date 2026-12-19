@@ -43,9 +43,11 @@ public class GateActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (state == null && isPairingLink(getIntent().getData())) {
-            // In this app's own task, as from the launcher.
+            // In this app's own task, as from the launcher. A screen that is already
+            // there is brought up as it is (SINGLE_TOP), with the code it shows.
             startActivity(new Intent(this, MainActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             finish();
             return;
         }
