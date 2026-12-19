@@ -11,7 +11,7 @@ It is not on the App Store. You build it yourself. It is a screen lock helper, n
 - A Mac with Xcode 16 or later (built here with Xcode 27.2).
 - An iPhone or iPad with iOS 17 or later, Face ID or Touch ID set up, and Obsidian.
 - An Apple ID. A free one works, with one catch: **the app stops opening after 7 days** and has to be installed again. A paid Apple Developer account makes this about a year.
-- A build of the plugin from this source. Release 0.1.4 has no iOS support.
+- The Bitjang plugin, 0.1.5 or later.
 
 ## Build and install
 
@@ -58,7 +58,7 @@ Without a listed account, a build can still be signed if Xcode already has an un
 
 ## To check on a device
 
-Only the ticked items have been seen to work, once, on an iPhone 16e.
+Only the ticked items have been tried, once, on an iPhone 16e.
 
 - [x] Signing with a free team, install, first launch.
 - [x] Creating the key, pairing, the test signature.
@@ -73,7 +73,7 @@ Only the ticked items have been seen to work, once, on an iPhone 16e.
 - [ ] Setting up Face ID again, or adding a finger: the key should stop working, and the app and Obsidian should say so.
 - [ ] No passcode offered after failed attempts.
 - [ ] After the 7 days: what happens when Obsidian opens the expired app, and whether the key survives installing again.
-- [ ] The app switcher: whether your note is visible there while unlocked (see [threat model](../docs/threat-model.md)).
+- [x] The app switcher while unlocked: **the preview showed the note.** The plugin does not hide it there (see [threat model](../docs/threat-model.md)).
 
 ## Tests
 
