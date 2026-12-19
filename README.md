@@ -184,7 +184,7 @@ The connect window also has a link to the latest release on GitHub. It opens in 
 
 For 2 minutes from when the pairing window opens, the vault does not lock while you are away, even with re-lock set to "immediately". If you take longer and the vault locks, the pairing window closes: unlock with the password and start again at step 3 (install the helper app first, so that steps 3 to 6 fit in the time).
 
-Pairing with "Connect with this code" and the picked code has been tried on an Android emulator and on one iPhone 16e, not on a real Android phone. The open button has not been tried on a real phone.
+Pairing with "Connect with this code" and the picked code has been tried on an Android emulator and on one iPhone 16e, not on a real Android phone. The open button has been tried on that iPhone, not on a real Android phone.
 
 ### After pairing
 
