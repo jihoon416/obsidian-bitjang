@@ -125,7 +125,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Bitjang;
+				INFOPLIST_KEY_CFBundleDisplayName = "Bitjang for Obsidian";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Bitjang uses Face ID to unlock your Obsidian vault.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -145,7 +145,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Bitjang;
+				INFOPLIST_KEY_CFBundleDisplayName = "Bitjang for Obsidian";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Bitjang uses Face ID to unlock your Obsidian vault.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
