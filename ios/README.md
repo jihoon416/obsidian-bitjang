@@ -2,7 +2,7 @@
 
 A small app that lets the Bitjang plugin use **Face ID or Touch ID** on an iPhone or iPad. It is the iOS counterpart of the Android helper in [`../android`](../android) and speaks the same protocol.
 
-> **Not tested on a device.** The app builds for devices and simulators. Its links and prompts were tried in a simulator with a stand-in for Obsidian, and the signed answer passed the plugin's own check there, but with a software key: the simulator has no Secure Enclave. A separate throwaway app showed on an iPhone 16e that Obsidian can open a helper by link and gets the answer back, also after Obsidian was killed. This app and the plugin's iOS code have never run together.
+> **Not tested on a device.** The app builds for devices and simulators. Its links and prompts were tried in a simulator with a stand-in for Obsidian, but the simulator supports neither the Secure Enclave nor the key-use prompt (`evaluateAccessControl`). The signed answer that passed the plugin's own check came from a temporary copy of the app with a software key and a plain Face ID check (`evaluatePolicy`); that copy is not in the repository. A separate throwaway app showed on an iPhone 16e that Obsidian can open a helper by link and gets the answer back, also after Obsidian was killed. This app and the plugin's iOS code have never run together.
 
 It is not on the App Store. You build it yourself. It is a screen lock helper, not encryption.
 
@@ -40,17 +40,19 @@ xcrun devicectl device install app --device <device id> ios/build/Build/Products
 ## After 7 days, and when you have to pair again
 
 - When the signing has expired the helper does not open. Obsidian waits a few seconds and offers your password. Install again **over the old app** (do not delete it). The key is expected to survive that and pairing to stay; this has not been checked on a device.
-- Pair again after: adding or removing a face or finger (the key is then unusable by design), creating a new key, installing with another team or bundle identifier, erasing the device or restoring to a new one. Unlock with your password, turn the Face ID unlock off and on in the plugin settings.
+- Pair again after: adding or removing a finger (Touch ID) or setting up Face ID again (Apple documents that the key then stops working; not tried here), creating a new key, installing with another team or bundle identifier, erasing the device or restoring to a new one. Unlock with your password, turn the Face ID unlock off and on in the plugin settings.
 
 ## Security, and what iOS does not allow
 
-- The private key is an EC P-256 key in the Secure Enclave with `biometryCurrentSet`: every signature needs Face ID or Touch ID, the device passcode is **not** accepted instead, and a change of the enrolled face or fingers ends the key. None of this has been observed on a device.
+- The private key is an EC P-256 key in the Secure Enclave with `biometryCurrentSet`: every signature needs Face ID or Touch ID, the device passcode is **not** accepted instead. Apple documents that the key stops working when a finger is added or removed (Touch ID) or Face ID is enrolled again. None of this has been observed on a device.
+- **Not known: whether adding an alternate appearance to Face ID ends the key.** Apple's text does not cover it. If it does not, someone who knows the device passcode could add their face and then unlock.
 - The app has no network code and no third-party code. A link can only ask for a signature; creating or replacing the key takes a tap in the app.
-- **The app cannot tell who called it.** iOS names the calling app only to apps of the same developer team, so any app can open `bitjang-helper://` and make a Face ID prompt appear. Face ID may succeed just because you are looking at the screen.
+- **The app cannot tell who called it.** iOS names the calling app only to apps of the same developer team, so any app, or a web page (Safari asks first), can open `bitjang-helper://` and make a Face ID prompt appear. Face ID may succeed just because you are looking at the screen.
 - **Nobody can choose who receives a link.** Any app may claim `bitjang-helper` or `obsidian`, and which one iOS then opens is not defined. Android lets the helper name Obsidian as the receiver; iOS has no such thing.
   - An app posing as the helper gets the one-time request number and the vault name. It cannot sign, but it can make the check fail, or show a screen that asks for your backup password. **The real helper never asks for a password.**
   - An app posing as Obsidian can receive the helper's answer. The answer is a signature over one random number and one vault name; the plugin accepts only the number it is waiting for, once, for two minutes.
-  - Without your face or finger there is no signature, so these do not give a way past the lock by themselves. Install only apps you trust.
+  - **Pairing is the weak moment.** If you paste the key of an impostor (copied from a fake app, or put on the clipboard by one, with a matching code), an impostor that receives `bitjang-helper://` links passes the test signature and can sign from then on **without Face ID**. iOS shows no app chooser that would warn you. Copy the key only from the helper you built, and check the code in that app.
+  - Once the real helper's key is paired, there is no signature without your face or finger, so the above do not by themselves give a way past the lock. Install only apps you trust.
 
 ## To check on a device
 
@@ -62,7 +64,8 @@ Nothing below is known to work.
 - [ ] Unlock after Obsidian was killed while the helper was open.
 - [ ] Cancel in the prompt, and going back to Obsidian without answering.
 - [ ] Which confirmation dialogs iOS shows, and whether every time.
-- [ ] Adding a face or finger: the key must stop working, and the app and Obsidian should say so.
+- [ ] Adding a Face ID alternate appearance: does the key stop working? (Unknown. Changes your Face ID settings.)
+- [ ] Setting up Face ID again, or adding a finger: the key should stop working, and the app and Obsidian should say so.
 - [ ] No passcode offered after failed attempts.
 - [ ] After the 7 days: what happens when Obsidian opens the expired app, and whether the key survives installing again.
 - [ ] The app switcher: whether your note is visible there while unlocked (see [threat model](../docs/threat-model.md)).

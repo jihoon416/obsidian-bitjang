@@ -499,8 +499,8 @@ export default class BitjangPlugin extends Plugin {
 			const now = Date.now();
 			const suspended = suspendsRelock(
 				this.helper?.setupOpen === true,
-				// On iOS the app comes back from the helper, so the answer may already be
-				// in and under check.
+				// The answer may already be in and under check. This applies to every
+				// phone; it matters on iOS, where the app comes back from the helper.
 				this.helper?.roundTrip.hasPending() === true || this.helper?.roundTrip.answering === true,
 				hiddenAt,
 				now,
