@@ -27,7 +27,7 @@ Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
 | Windows 11 | Windows Hello (the system dialog also accepts the Windows PIN), plugin password | Tested on a real PC: Windows Hello unlocks, and the plugin password unlocks. Not separately checked: whether the Hello window always appears in front of Obsidian. |
 | Android | Fingerprint through the helper app, Bitjang for Obsidian (optional), plugin password | Tested on a real phone (Samsung, One UI): the password unlocks, and the fingerprint unlocks after the helper app is installed and paired. The startup snippet (see below) and its switch in the settings also work on the same phone. |
 | Linux | Plugin password; fingerprint through fprintd (experimental, on by default when a finger is enrolled) | The lock screen and password were exercised in an automated Linux test container, not on a real Linux desktop. **The fingerprint option is not tested on real hardware.** The fingerprint code ran in that container with stand-in programs in place of `fprintd-list` and `fprintd-verify` (no fprintd service, no reader): the switch, no enrolled finger, busy sensor, no match, unexpected output, time limit, and cancelling. The refusal of programs not owned by root or writable by others was checked only by unit tests. |
-| iOS and iPadOS | Face ID or Touch ID through a helper app that you build yourself (experimental), plugin password | **Not tested on a device.** Neither the plugin's iOS code nor the helper app has run there. See [iOS](#ios-face-id-experimental). |
+| iOS and iPadOS | Face ID or Touch ID through a helper app that you build yourself (experimental), plugin password | Tried once, on an iPhone 16e with a development build: creating the key, pairing and unlocking with Face ID worked; going back to Obsidian without answering left it locked; after quitting and reopening Obsidian no note showed first and Face ID unlocked. **Not confirmed**: relock, the app switcher, Face ID changes, the 7-day expiry, iPads and Touch ID, among others. See [iOS](#ios-face-id-experimental). |
 
 The device checks in this table were made on development builds, before release 0.1.1. The 0.1.1 text changes (Korean line wrapping and helper app text) were checked only on an Android emulator.
 
@@ -189,7 +189,7 @@ If you leave Obsidian for longer than your re-lock time (1 minute by default) wh
 
 ## iOS Face ID (experimental)
 
-**Not tested on a device**, and not part of release 0.1.4: build the plugin from this source.
+**Barely tried**: on one iPhone 16e, pairing, unlocking with Face ID, going back without answering and a fresh start of Obsidian behaved as intended; the rest of the [checklist](ios/README.md#to-check-on-a-device) is open. Not part of release 0.1.4: build the plugin from this source.
 
 A plugin cannot call Face ID on iOS, so, as on Android, a small helper app checks it and signs the request. It is not on the App Store: you build it on a Mac with Xcode and your own Apple ID. With a free Apple ID it stops opening after 7 days and has to be installed again; your backup password keeps working. Building, pairing, limits (iOS does not let either app check who sent or receives a link) and the list of things still to check on a device are in [`ios/README.md`](ios/README.md).
 

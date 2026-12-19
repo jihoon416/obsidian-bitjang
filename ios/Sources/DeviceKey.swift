@@ -1,6 +1,8 @@
 // The one key of this device: an EC P-256 key inside the Secure Enclave that signs
-// only after Face ID or Touch ID, with no passcode in its place, and stops working
-// when the enrolled face or fingers change (`biometryCurrentSet`).
+// only after Face ID or Touch ID, with no passcode in its place. With
+// `biometryCurrentSet`, Apple documents that it stops working when a finger is added
+// or removed, or Face ID is enrolled again. Not known for a Face ID alternate
+// appearance.
 import CryptoKit
 import Foundation
 import LocalAuthentication
