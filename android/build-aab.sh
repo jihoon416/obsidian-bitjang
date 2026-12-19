@@ -29,8 +29,8 @@ TOOLS=$SDK/build-tools/${BUILD_TOOLS_VERSION:-36.0.0}
 PLATFORM=$SDK/platforms/${ANDROID_PLATFORM:-android-36}/android.jar
 OUT=${BITJANG_OUT:-$HERE/build}
 AAB_OUT=${BITJANG_AAB_OUT:-$OUT}
-VERSION_CODE=${VERSION_CODE:-7}
-VERSION_NAME=${VERSION_NAME:-1.6}
+VERSION_CODE=${VERSION_CODE:-8}
+VERSION_NAME=${VERSION_NAME:-1.7}
 JAR=${BUNDLETOOL_JAR:-}
 
 [ -n "$JAR" ] && [ -f "$JAR" ] || { echo "Set BUNDLETOOL_JAR to the bundletool-all jar." >&2; exit 1; }

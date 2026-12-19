@@ -2,7 +2,7 @@
 //   node scripts/icons/build-assets.cjs [--play <dir>]
 // Writes (relative to the repository root):
 //   android/res/drawable-nodpi/ic_launcher_foreground.png   432x432 RGBA, adaptive foreground
-//   android/res/drawable/ic_launcher_background.xml         the master's background gradient
+//   android/res/drawable/ic_launcher_background.xml         the master's background colour
 //   android/icon/monochrome.svg                             themed-icon layer (monochrome.cjs)
 //   android/res/drawable-nodpi/ic_launcher_monochrome.png   the same, 432x432 RGBA
 //   android/icon/store-icon-512.png                         512x512 RGBA (opaque), Play listing
@@ -24,15 +24,15 @@ if (args.length && !playDir) { console.error("usage: node build-assets.cjs [--pl
 
 const master = fs.readFileSync(path.join(ROOT, "android/icon/icon.svg"), "utf8");
 const BG_GROUP = /<g id="background">.*?<\/g>/s;
-const GRAD = master.match(/<linearGradient id="x3bg"[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)">\s*<stop offset="0" stop-color="(#[0-9a-fA-F]{6})"\/>\s*<stop offset="1" stop-color="(#[0-9a-fA-F]{6})"\/>/);
-if (!GRAD) throw new Error("icon.svg: background gradient x3bg not found");
+const BG = master.match(/<g id="background">\s*<rect [^>]*fill="(#[0-9a-fA-F]{6})"/);
+if (!BG) throw new Error("icon.svg: flat background colour not found");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bitjang-icons-"));
 
 // The master seen through another window (in master units), rendered at w x h.
 function render([x, y, vw, vh], w, h, withBackground, source = master) {
 	const svg = source
 		.replace(/width="512" height="512" viewBox="0 0 512 512"/, `width="${w}" height="${h}" viewBox="${x} ${y} ${vw} ${vh}"`)
-		.replace(BG_GROUP, withBackground ? `<rect x="${x - 1}" y="${y - 1}" width="${vw + 2}" height="${vh + 2}" fill="url(#x3bg)"/>` : "");
+		.replace(BG_GROUP, withBackground ? `<rect x="${x - 1}" y="${y - 1}" width="${vw + 2}" height="${vh + 2}" fill="${BG[1]}"/>` : "");
 	const file = path.join(tmp, "in.svg"), out = path.join(tmp, "out.png");
 	fs.writeFileSync(file, svg);
 	execFileSync("rsvg-convert", ["-w", String(w), "-h", String(h), "-o", out, file]);
@@ -66,20 +66,11 @@ const mono = monochrome(master);
 fs.writeFileSync(inRoot("android/icon/monochrome.svg"), mono);
 layer("android/res/drawable-nodpi/ic_launcher_monochrome.png", mono);
 
-const dp = v => Math.round(v * 108 / 512 * 100) / 100;
 fs.writeFileSync(inRoot("android/res/drawable/ic_launcher_background.xml"), `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear"
-                android:startX="54" android:startY="${dp(GRAD[1])}"
-                android:endX="54" android:endY="${dp(GRAD[2])}"
-                android:startColor="${GRAD[3].toUpperCase()}" android:endColor="${GRAD[4].toUpperCase()}" />
-        </aapt:attr>
-    </path>
+    <path android:pathData="M0,0h108v108h-108z" android:fillColor="${BG[1].toUpperCase()}" />
 </vector>
 `);
 

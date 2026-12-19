@@ -1,6 +1,6 @@
 #!/bin/sh
 # Consistency check for the icon assets (no output files are produced):
-#  - the background gradient colours in res/drawable/ic_launcher_background.xml equal the master's
+#  - the background colour in res/drawable/ic_launcher_background.xml equals the master's
 #    (icon/icon.svg)
 #  - the foreground and themed-icon layers are 432x432 PNGs with alpha, the store icon a 512x512
 #    PNG < 1024 KB, and icon/monochrome.svg exists
@@ -12,12 +12,9 @@ RES=$HERE/../res
 
 [ -s "$HERE/monochrome.svg" ] || { echo "monochrome.svg is missing" >&2; exit 1; }
 
-want=$(sed -n 's/.*stop-color="\(#[0-9A-Fa-f]*\)".*/\1/p' <<EOF | tr a-f A-F
-$(sed -n '/<linearGradient id="x3bg"/,/<\/linearGradient>/p' "$HERE/icon.svg")
-EOF
-)
-have=$(sed -n 's/.*android:startColor="\(#[0-9A-F]*\)" android:endColor="\(#[0-9A-F]*\)".*/\1 \2/p' "$RES/drawable/ic_launcher_background.xml" | tr ' ' '\n')
-[ -n "$want" ] && [ "$have" = "$want" ] || { echo "background gradient differs from icon.svg" >&2; exit 1; }
+want=$(sed -n '/<g id="background">/,/<\/g>/s/.*fill="\(#[0-9A-Fa-f]*\)".*/\1/p' "$HERE/icon.svg" | tr a-f A-F)
+have=$(sed -n 's/.*android:fillColor="\(#[0-9A-F]*\)".*/\1/p' "$RES/drawable/ic_launcher_background.xml")
+[ -n "$want" ] && [ "$have" = "$want" ] || { echo "background colour differs from icon.svg" >&2; exit 1; }
 
 for layer in "$RES/mipmap-anydpi/ic_launcher.xml" "$RES/mipmap-anydpi/ic_launcher_round.xml"; do
 	for tag in background foreground monochrome; do

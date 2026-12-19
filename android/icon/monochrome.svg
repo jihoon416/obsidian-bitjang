@@ -71,10 +71,6 @@
 <path d="M122 116C122 102 137 101 147 110Q170 128 210 128H302Q342 128 365 110C375 101 390 102 390 116L392 144Q392 156 376 158Q324 166 256 166Q188 166 136 158Q120 156 120 144Z" fill="#000" stroke="#000" stroke-width="22" stroke-linejoin="round"/>
 <path d="M192 193Q186 219 165 237M256 193V241M320 193Q326 219 347 237" fill="none" stroke="#000" stroke-width="11" stroke-linecap="round"/>
 </mask>
-<linearGradient id="x3bg" gradientUnits="userSpaceOnUse" x1="256" y1="85" x2="256" y2="427">
-<stop offset="0" stop-color="#34235F"/>
-<stop offset="1" stop-color="#261A45"/>
-</linearGradient>
 </defs>
 
 <g id="art" transform="translate(256 256) scale(0.717) translate(-256 -262)">
