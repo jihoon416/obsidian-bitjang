@@ -25,7 +25,8 @@ const ESSENTIAL_STYLES: Record<string, string> = {
 
 export interface LockScreenDeps {
 	app: App;
-	verify(password: string): Promise<boolean>;
+	/** `waitMs`: no other password is taken for this long. */
+	verify(password: string): Promise<{ ok: boolean; waitMs: number }>;
 	/** Documents of every open workspace window. */
 	documents(): Iterable<Document>;
 	/** Called after the right password was entered. */
@@ -107,6 +108,11 @@ export class LockScreen {
 
 	get locked(): boolean {
 		return this.isLocked;
+	}
+
+	/** How many times it has locked: tells whether a relock came in between. */
+	get lockCount(): number {
+		return this.epoch;
 	}
 
 	/** The cover goes up before native authentication is detected; this makes it the primary way in. */
@@ -409,9 +415,10 @@ export class LockScreen {
 		this.setMessage(t('lock.checking'));
 		this.render();
 		let ok = false;
+		let waitMs = 0;
 		let failed = false;
 		try {
-			ok = await this.deps.verify(value);
+			({ ok, waitMs } = await this.deps.verify(value));
 		} catch (error) {
 			// Stays locked: the self-test at start already proved that hashing works.
 			console.error('Bitjang: could not check the password', error);
@@ -424,7 +431,8 @@ export class LockScreen {
 			this.unlock();
 			return;
 		}
-		this.setMessage(failed ? t('lock.checkFailed') : t('lock.wrongPassword'), true);
+		if (waitMs > 0) this.setMessage(t('lock.wait', { n: Math.ceil(waitMs / 1000) }), true);
+		else this.setMessage(failed ? t('lock.checkFailed') : t('lock.wrongPassword'), true);
 		if (!failed) cover.password.value = '';
 		this.render();
 	}

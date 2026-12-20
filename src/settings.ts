@@ -1,15 +1,15 @@
-import { Notice, Platform, PluginSettingTab, type App, type SettingDefinitionItem } from 'obsidian';
+import { Notice, Platform, PluginSettingTab, type App, type Setting, type SettingDefinitionItem } from 'obsidian';
 import { t } from './i18n.ts';
 import {
 	AUTO_LOCK_CHOICES,
 	checkNewPassword,
 	MIN_PASSWORD_LENGTH,
 	parseData,
-	RECOMMENDED_PASSWORD_LENGTH,
 	RELOCK_GRACE_CHOICES,
 	type SaveResult,
 } from './logic.ts';
 import type BitjangPlugin from './main.ts';
+import type { Ownership } from './main.ts';
 import { startupCssFolder } from './phone-helper.ts';
 import { platformText } from './platform-text.ts';
 import { snippetSwitch } from './platform/internals.ts';
@@ -125,39 +125,33 @@ export class BitjangSettingTab extends PluginSettingTab {
 				name: t('settings.password.name'),
 				desc: platformText('settings.password.desc'),
 				render: (setting) => {
+					let current: HTMLInputElement | null = null;
 					let first: HTMLInputElement | null = null;
 					let second: HTMLInputElement | null = null;
-					const input = (placeholder: string, assign: (el: HTMLInputElement) => void) =>
-						setting.addText((text) => {
-							text.setPlaceholder(placeholder);
-							text.inputEl.type = 'password';
-							text.inputEl.autocomplete = 'new-password';
-							text.inputEl.setAttribute('aria-label', placeholder);
-							assign(text.inputEl);
-						});
 					// Lets styles.css stack the fields on a phone.
 					setting.settingEl.addClass('bitjang-password');
 					// The rules are shown before anything is typed or saved.
 					setting.descEl.createDiv({
 						cls: 'bitjang-tip',
-						text: t('settings.password.rules', { min: MIN_PASSWORD_LENGTH, rec: RECOMMENDED_PASSWORD_LENGTH }),
+						text: t('settings.password.rules', { min: MIN_PASSWORD_LENGTH }),
 					});
+					if (this.plugin.data.password !== null && this.plugin.hasDeviceAuth) {
+						setting.descEl.createDiv({ cls: 'bitjang-tip', text: platformText('settings.password.proof') });
+					}
 					if (Platform.isAndroidApp) {
 						setting.descEl.createDiv({ cls: 'bitjang-hint', text: t('settings.password.androidStorage') });
 					}
-					// Shown while typing, so that the advice comes before the save.
-					const hint = setting.descEl.createDiv({ cls: 'bitjang-hint', attr: { role: 'status' } });
-					input(t('settings.password.new'), (el) => {
-						first = el;
-						el.addEventListener('input', () => hint.setText(isShort(el.value) ? shortWarning() : ''));
-					});
-					input(t('settings.password.confirm'), (el) => (second = el));
+					if (this.plugin.data.password !== null) {
+						passwordInput(setting, t('settings.password.current'), 'current-password', (el) => (current = el));
+					}
+					passwordInput(setting, t('settings.password.new'), 'new-password', (el) => (first = el));
+					passwordInput(setting, t('settings.password.confirm'), 'new-password', (el) => (second = el));
 					setting.addButton((button) =>
 						button.setButtonText(t('settings.save')).onClick(async () => {
 							if (!first || !second) return;
 							button.setDisabled(true);
 							try {
-								await this.save(first, second);
+								await this.save(current, first, second, button.buttonEl.win);
 							} finally {
 								button.setDisabled(false);
 							}
@@ -212,8 +206,14 @@ export class BitjangSettingTab extends PluginSettingTab {
 				const helper = this.plugin.helper;
 				if (!helper) return;
 				const enabled = helper.enabled;
+				// A new key is a new way in: the current password is asked for first.
+				let current: HTMLInputElement | null = null;
+				if (!enabled && this.plugin.data.password !== null) {
+					setting.settingEl.addClass('bitjang-password');
+					passwordInput(setting, t('settings.password.current'), 'current-password', (el) => (current = el));
+				}
 				setting.addButton((button) =>
-					button.setButtonText(enabled ? t('settings.turnOff') : t('settings.connect')).onClick(() => {
+					button.setButtonText(enabled ? t('settings.turnOff') : t('settings.connect')).onClick(async () => {
 						if (enabled) {
 							helper.roundTrip.cancel();
 							helper.save(null);
@@ -223,6 +223,11 @@ export class BitjangSettingTab extends PluginSettingTab {
 						} else if (this.plugin.data.password === null) {
 							new Notice(t('notice.setPasswordFirst'));
 						} else {
+							button.setDisabled(true);
+							const owner = await this.plugin.proveOwner(current?.value ?? '', button.buttonEl.win);
+							button.setDisabled(false);
+							if ('error' in owner) return proofFailed(owner);
+							if (current) current.value = '';
 							helper.openSetup(() => {
 								this.plugin.setHelperNative();
 								this.update();
@@ -235,14 +240,22 @@ export class BitjangSettingTab extends PluginSettingTab {
 	}
 
 	private saveFailed(result: SaveResult): void {
-		new Notice(t(result === 'newer' ? 'notice.dataNewer' : 'notice.saveFailed'));
+		const key =
+			result === 'newer' ? 'notice.dataNewer' : result === 'changed' ? 'password.changedElsewhere' : 'notice.saveFailed';
+		new Notice(t(key));
 		// The status line may be out of date now.
 		this.update();
 	}
 
-	// The old password is not asked for: an unlocked session can disable the plugin anyway.
-	private async save(first: HTMLInputElement, second: HTMLInputElement): Promise<void> {
-		const check = checkNewPassword(first.value, second.value);
+	private async save(
+		current: HTMLInputElement | null,
+		first: HTMLInputElement,
+		second: HTMLInputElement,
+		win: Window,
+	): Promise<void> {
+		// Taken now: what is saved is what was there when Save was selected.
+		const password = first.value;
+		const check = checkNewPassword(password, second.value);
 		if (check !== 'ok') {
 			new Notice(
 				{
@@ -253,19 +266,44 @@ export class BitjangSettingTab extends PluginSettingTab {
 			);
 			return;
 		}
-		const short = isShort(first.value);
-		const result = await this.plugin.setPassword(first.value).catch((): SaveResult => 'failed');
+		const owner = await this.plugin.proveOwner(current?.value ?? '', win);
+		if ('error' in owner) return proofFailed(owner);
+		const result = await this.plugin.setPassword(password, owner.proof).catch((): SaveResult => 'failed');
 		if (result !== 'ok') {
 			this.saveFailed(result);
 			return;
 		}
+		if (current) current.value = '';
 		first.value = '';
 		second.value = '';
 		new Notice(t('notice.saved'));
-		// Not refused: a short password still locks. The user is told how to do better.
-		if (short) new Notice(shortWarning());
 		this.update();
 	}
+}
+
+function passwordInput(
+	setting: Setting,
+	label: string,
+	autocomplete: 'current-password' | 'new-password',
+	assign: (el: HTMLInputElement) => void,
+): void {
+	setting.addText((text) => {
+		text.setPlaceholder(label);
+		text.inputEl.type = 'password';
+		text.inputEl.autocomplete = autocomplete;
+		text.inputEl.setAttribute('aria-label', label);
+		assign(text.inputEl);
+	});
+}
+
+/** Says why nothing was changed. A relock needs no words: the lock screen is up. */
+function proofFailed(owner: Exclude<Ownership, { proof: unknown }>): void {
+	if (owner.error === 'relocked') return;
+	if (owner.error === 'device') new Notice(owner.message);
+	else if (owner.error === 'wait') new Notice(t('lock.wait', { n: Math.ceil(owner.waitMs / 1000) }));
+	else if (owner.error === 'wrong') new Notice(t('lock.wrongPassword'));
+	else if (owner.error === 'type-password') new Notice(t('password.typeCurrent'));
+	else new Notice(t('lock.checkFailed'));
 }
 
 function relockLabel(seconds: number): string {
@@ -273,11 +311,3 @@ function relockLabel(seconds: number): string {
 	return seconds < 60 ? t('settings.relock.seconds', { n: seconds }) : t('settings.autoLock.minutes', { n: seconds / 60 });
 }
 
-/** Long enough to be accepted, but shorter than what is advised. */
-function isShort(password: string): boolean {
-	return password.length >= MIN_PASSWORD_LENGTH && password.length < RECOMMENDED_PASSWORD_LENGTH;
-}
-
-function shortWarning(): string {
-	return t('settings.password.short', { n: RECOMMENDED_PASSWORD_LENGTH });
-}

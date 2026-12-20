@@ -117,7 +117,7 @@ test('the password rules are stated before saving and are not tied to one operat
 		}
 		const warning = messages['settings.password.androidStorage'];
 		assert.ok(/Android/.test(warning), `${code} storage warning does not say Android`);
-		assert.equal(placeholders(messages['settings.password.rules']), 'min,rec', code);
+		assert.equal(placeholders(messages['settings.password.rules']), 'min', code);
 	}
 	// The save-time refusal keeps its opening words, which the container suite looks for in Korean.
 	assert.ok((LOCALES['ko'] as Record<string, string>)['password.notAscii']?.startsWith('영문, 숫자, 기호'));

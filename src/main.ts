@@ -6,8 +6,10 @@ import { companion } from './helper-companion.ts';
 import { setLocale, t } from './i18n.ts';
 import { LockScreen } from './lock-screen.ts';
 import {
+	countAttempt,
 	DEFAULT_AUTO_LOCK_MINUTES,
 	DEFAULT_RELOCK_GRACE_SECONDS,
+	delayLeftMs,
 	effectiveTimes,
 	hashPassword,
 	isIdleExpired,
@@ -15,6 +17,9 @@ import {
 	isNewerData,
 	parseData,
 	parseDeviceTimes,
+	proofNeeded,
+	readAttempts,
+	rebaseAttempts,
 	selfTest,
 	shouldRelock,
 	suspendsRelock,
@@ -22,6 +27,7 @@ import {
 	type DataChange,
 	type DeviceTimes,
 	type PluginData,
+	type ProvenPassword,
 	type SaveResult,
 } from './logic.ts';
 import { getNativeAuth, probeLinuxFingerprint, type NativeAuth } from './native-auth.ts';
@@ -36,6 +42,8 @@ const INFLIGHT_KEY = 'bitjang-inflight';
 const DEVICE_TIMES_KEY = 'bitjang-device-times';
 const LINUX_FINGERPRINT_KEY = 'bitjang-linux-fingerprint';
 const STARTUP_DECIDED_KEY = 'bitjang-startup-css-done';
+// Per vault and per device, never synced: kept over restarts.
+const ATTEMPTS_KEY = 'bitjang-attempts';
 // styles.css blanks Obsidian's start-up snapshot while this class is on the body.
 const PRIVATE_CLASS = 'bitjang-private';
 const IDLE_CHECK_MS = 5_000;
@@ -43,6 +51,13 @@ const IDLE_CHECK_MS = 5_000;
 // little after the page is visible again; a call made too early is dropped.
 const IOS_AUTO_CALL_DELAY_MS = 600;
 const INPUT_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'] as const;
+
+/** The outcome of `proveOwner`; `relocked`: the answer came too late and is dropped. */
+export type Ownership =
+	| { proof: ProvenPassword }
+	| { error: 'wrong' | 'type-password' | 'relocked' | 'failed' }
+	| { error: 'wait'; waitMs: number }
+	| { error: 'device'; message: string };
 
 export default class BitjangPlugin extends Plugin {
 	data: PluginData = {
@@ -74,6 +89,8 @@ export default class BitjangPlugin extends Plugin {
 	private ready: Promise<void> = Promise.resolve();
 	private hiddenAt: number | null = null;
 	private disposed = false;
+	/** The settings are asking for the current password or the device's dialog. */
+	private proving = false;
 	/** data.json was written by a newer version: this one reads it but never writes it. */
 	private newerData = false;
 	/** Kept so its status line can be redrawn once data.json has been read. */
@@ -118,7 +135,7 @@ export default class BitjangPlugin extends Plugin {
 		});
 		this.screen = new LockScreen({
 			app: this.app,
-			verify: (password) => this.verify(password),
+			verify: (password) => this.tryPassword(password),
 			documents: () => this.workspaceDocuments(),
 			passwordAccepted: () => this.deviceAuth.passwordAccepted(),
 			unlocked: () => {
@@ -362,9 +379,50 @@ export default class BitjangPlugin extends Plugin {
 		return this.newerData;
 	}
 
-	async setPassword(password: string): Promise<SaveResult> {
+	/** Whether the device's own authentication can be asked for right now. */
+	get hasDeviceAuth(): boolean {
+		return this.native !== null;
+	}
+
+	/**
+	 * Before the password is replaced or a helper app connected: an unlocked session
+	 * is not enough. `typed` is the current password field; empty asks the device.
+	 */
+	async proveOwner(typed: string, win: Window): Promise<Ownership> {
+		const { password, passwordUnreadable } = this.data;
+		const proof = { password, passwordUnreadable };
+		const native = this.native;
+		const needed = proofNeeded(proof, typed, native !== null);
+		if (needed === 'none') return { proof };
+		if (needed === 'type-password') return { error: 'type-password' };
+		const lockCount = this.screen.lockCount;
+		const relocked = () => this.disposed || this.screen.locked || this.screen.lockCount !== lockCount;
+		this.proving = true;
+		try {
+			if (needed === 'password') {
+				const { ok, waitMs } = await this.tryPassword(typed);
+				if (relocked()) return { error: 'relocked' };
+				if (ok) return { proof };
+				return waitMs > 0 ? { error: 'wait', waitMs } : { error: 'wrong' };
+			}
+			const result = await native?.authenticate(win);
+			if (relocked()) return { error: 'relocked' };
+			if (result === 'ok') return { proof };
+			return { error: 'device', message: native?.messages?.denied ?? t('lock.nativeDenied') };
+		} catch (error) {
+			console.error('Bitjang: could not check who is changing the password', error);
+			return { error: 'failed' };
+		} finally {
+			this.proving = false;
+		}
+	}
+
+	async setPassword(password: string, replaces: ProvenPassword): Promise<SaveResult> {
 		const hash = await hashPassword(password);
-		const result = await this.save({ password: hash });
+		const result = await this.save({ password: hash, replaces });
+		if (result === 'ok') this.saveAttempts(null);
+		// Show what the file holds now, so that the next try is about that password.
+		if (result === 'changed') await this.onExternalSettingsChange();
 		// So that the switch in the settings is right when the tab is redrawn.
 		await this.snippetTurnedOn;
 		return result;
@@ -478,9 +536,31 @@ export default class BitjangPlugin extends Plugin {
 		void this.screen.runNative(window);
 	}
 
-	private async verify(password: string): Promise<boolean> {
+	/** The lock screen and the settings share one count of wrong passwords. */
+	private async tryPassword(password: string): Promise<{ ok: boolean; waitMs: number }> {
 		await this.ready;
-		return this.data.password !== null && verifyPassword(password, this.data.password);
+		const encoded = this.data.password;
+		if (encoded === null) return { ok: false, waitMs: 0 };
+		let attempts = readAttempts(this.app.loadLocalStorage(ATTEMPTS_KEY), encoded);
+		const rebased = rebaseAttempts(attempts, Date.now());
+		if (rebased !== attempts) this.saveAttempts(rebased);
+		attempts = rebased;
+		const left = delayLeftMs(attempts, Date.now());
+		if (left > 0) return { ok: false, waitMs: left };
+		attempts = countAttempt(attempts, password, Date.now());
+		if (attempts.failures > 0) this.saveAttempts(attempts);
+		const ok = await verifyPassword(password, encoded);
+		if (ok) this.saveAttempts(null);
+		return { ok, waitMs: ok ? 0 : delayLeftMs(attempts, Date.now()) };
+	}
+
+	private saveAttempts(attempts: object | null): void {
+		try {
+			this.app.saveLocalStorage(ATTEMPTS_KEY, attempts);
+		} catch (error) {
+			// Only the delay is lost; the password must keep working.
+			console.error('Bitjang: could not store the number of wrong passwords', error);
+		}
 	}
 
 	private onBackground(): void {
@@ -500,7 +580,8 @@ export default class BitjangPlugin extends Plugin {
 			// absence; after that the app relocks as usual.
 			const now = Date.now();
 			const suspended = suspendsRelock(
-				this.helper?.setupOpen === true,
+				// Also while the settings ask the helper who is changing the password.
+				this.helper?.setupOpen === true || this.proving,
 				// The answer may already be in and under check. This applies to every
 				// phone; it matters on iOS, where the app comes back from the helper.
 				this.helper?.roundTrip.hasPending() === true || this.helper?.roundTrip.answering === true,

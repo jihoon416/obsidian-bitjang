@@ -24,16 +24,56 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # All history and branches, for the check below.
+          fetch-depth: 0
+      - name: The tagged commit must be on main
+        run: git merge-base --is-ancestor HEAD origin/main
       # Installs the pnpm version named by `packageManager` in package.json.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          cache: pnpm
+          # A release is built from the lockfile alone, never from a shared cache.
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
       - run: pnpm test
       - run: pnpm run build
+
+      # The same checks as in ci.yml. The plugin must not use the network. Each check below fails the build if a
+      # network API or the INTERNET permission shows up.
+      - name: No network APIs in the bundle
+        run: |
+          count=$(grep -cE "fetch\(|XMLHttpRequest|WebSocket" main.js || true)
+          echo "network matches in main.js: $count"
+          test "$count" = "0"
+      - name: No network APIs in the plugin source
+        run: |
+          # Narrower than a plain grep on src, which also lists `require(` and
+          # `child_process` (used on purpose on Windows) and a URL in a comment.
+          if grep -rnE "fetch\(|XMLHttpRequest|WebSocket|requestUrl|sendBeacon|EventSource" src; then
+            echo "network API found in src" >&2
+            exit 1
+          fi
+      - name: No network APIs in the Android helper app
+        run: |
+          if [ -d android/src ]; then
+            if grep -rnE "java\.net|HttpURLConnection|okhttp|Socket" android/src; then
+              echo "network API found in android/src" >&2
+              exit 1
+            fi
+            if grep -n "android.permission.INTERNET" android/AndroidManifest.xml; then
+              echo "INTERNET permission found" >&2
+              exit 1
+            fi
+          fi
+
+      - name: No network APIs in the iOS helper app
+        run: |
+          if grep -rnE "URLSession|URLConnection|NWConnection|import Network|WKWebView|CFSocket" ios/Sources; then
+            echo "network API found in ios/Sources" >&2
+            exit 1
+          fi
 
       - name: Tag must equal the manifest version
         run: test "${GITHUB_REF_NAME}" = "$(node -p "require('./manifest.json').version")"

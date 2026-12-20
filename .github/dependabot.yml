@@ -1,0 +1,11 @@
+# Weekly pull requests for outdated dependencies, so versions do not silently fall behind.
+version: 2
+updates:
+  - package-ecosystem: npm # also reads pnpm-lock.yaml
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions # keeps the pinned commit SHAs current
+    directory: /
+    schedule:
+      interval: weekly
