@@ -4,7 +4,7 @@ Thanks for looking. This is a small project with one maintainer, so please keep 
 
 ## Setup
 
-Node 22.18 or later, and [pnpm](https://pnpm.io/installation). The exact pnpm version is pinned by `packageManager` in `package.json`, and a different pnpm switches to it by itself.
+Node 26 (the LTS release CI uses) and [pnpm](https://pnpm.io/installation). The exact pnpm version is pinned by `packageManager` in `package.json`, and a different pnpm switches to it by itself.
 
 ```sh
 pnpm install --frozen-lockfile

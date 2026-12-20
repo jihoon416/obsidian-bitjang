@@ -300,7 +300,7 @@ This section follows the Obsidian developer policies.
 
 ## Development
 
-Node 22.18 or later, and [pnpm](https://pnpm.io/installation).
+Node 26 (the LTS release CI uses) and [pnpm](https://pnpm.io/installation).
 
 ```sh
 pnpm install --frozen-lockfile

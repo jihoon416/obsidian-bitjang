@@ -304,7 +304,7 @@ Obsidian 개발자 정책에 따른 고지입니다.
 
 ## 개발
 
-Node 22.18 이상과 [pnpm](https://pnpm.io/installation).
+Node 26(CI가 쓰는 LTS)과 [pnpm](https://pnpm.io/installation).
 
 ```sh
 pnpm install --frozen-lockfile
