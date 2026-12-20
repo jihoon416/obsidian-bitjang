@@ -85,4 +85,4 @@ Only the ticked items have been tried, once, on an iPhone 16e.
 
 ## Tests
 
-`sh ios/test.sh` checks the protocol code on a Mac. `npm test` also runs it and feeds its answers to the plugin's verification. Neither touches the Secure Enclave or biometrics.
+`sh ios/test.sh` checks the protocol code on a Mac. `pnpm test` also runs it and feeds its answers to the plugin's verification. Neither touches the Secure Enclave or biometrics.

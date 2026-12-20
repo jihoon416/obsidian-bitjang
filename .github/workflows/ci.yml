@@ -15,15 +15,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      # Installs the pnpm version named by `packageManager` in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      # `npm run build` runs `tsc -noEmit` and then esbuild.
-      - run: npm run build
-      - run: npm test
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      # `pnpm run build` runs `tsc -noEmit` and then esbuild.
+      - run: pnpm run build
+      - run: pnpm test
 
       # The plugin must not use the network. Each check below fails the build if a
       # network API or the INTERNET permission shows up.

@@ -1,0 +1,9 @@
+# pnpm settings for this single-package repository. Everything not set here keeps
+# pnpm's defaults (release age delay, blocked build scripts, strict node_modules).
+
+# esbuild's postinstall sets up its native binary. No other package may run one.
+allowBuilds:
+  esbuild: true
+
+# Obsidian wants release tags without a leading "v".
+tagVersionPrefix: ""

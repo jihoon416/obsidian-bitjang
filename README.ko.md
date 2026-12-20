@@ -304,16 +304,16 @@ Obsidian 개발자 정책에 따른 고지입니다.
 
 ## 개발
 
-Node 22.18 이상.
+Node 22.18 이상과 [pnpm](https://pnpm.io/installation).
 
 ```sh
-npm ci
-npm run lint
-npm test
-npm run build
+pnpm install --frozen-lockfile
+pnpm run lint
+pnpm test
+pnpm run build
 ```
 
-`npm run build:e2e`는 생체인증 자동 호출을 끈 시험용 빌드를 `e2e-build/main.js`에 만듭니다. 배포하지 마세요.
+`pnpm run build:e2e`는 생체인증 자동 호출을 끈 시험용 빌드를 `e2e-build/main.js`에 만듭니다. 배포하지 마세요.
 
 Android 도우미 앱은 `android/`에 있습니다(`android/build.sh`). 플러그인과 앱은 `src/helper-companion.ts`의 프로토콜로 통신합니다.
 

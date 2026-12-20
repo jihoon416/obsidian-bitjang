@@ -1,4 +1,4 @@
-// Copied from the Obsidian sample plugin. Run by the `version` npm script:
+// Copied from the Obsidian sample plugin. Run by the `version` package script:
 // copies the new package version into manifest.json and versions.json.
 import { readFileSync, writeFileSync } from "fs";
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Protocol checks of the helper app, on a Mac with Xcode. `npm test` runs them too.
+# Protocol checks of the helper app, on a Mac with Xcode. `pnpm test` runs them too.
 #   sh ios/test.sh [output]     with an output path: only build the test program there
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
