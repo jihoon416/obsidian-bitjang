@@ -173,6 +173,14 @@ export function countAttempt(attempts: Attempts, password: string, now: number):
 }
 
 /**
+ * A time in the future (the clock went back since) becomes `now`, to be stored: the
+ * wait then runs out after its own length, not when the clock catches up.
+ */
+export function rebaseAttempts(attempts: Attempts, now: number): Attempts {
+	return attempts.at > now ? { ...attempts, at: now } : attempts;
+}
+
+/**
  * How long until the next try: nothing for the first 4 wrong ones, then 30 s,
  * doubling up to 5 min. Never longer than that step, also if the clock went
  * backwards. There is no lockout.

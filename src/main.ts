@@ -19,6 +19,7 @@ import {
 	parseDeviceTimes,
 	proofNeeded,
 	readAttempts,
+	rebaseAttempts,
 	selfTest,
 	shouldRelock,
 	suspendsRelock,
@@ -541,6 +542,9 @@ export default class BitjangPlugin extends Plugin {
 		const encoded = this.data.password;
 		if (encoded === null) return { ok: false, waitMs: 0 };
 		let attempts = readAttempts(this.app.loadLocalStorage(ATTEMPTS_KEY), encoded);
+		const rebased = rebaseAttempts(attempts, Date.now());
+		if (rebased !== attempts) this.saveAttempts(rebased);
+		attempts = rebased;
 		const left = delayLeftMs(attempts, Date.now());
 		if (left > 0) return { ok: false, waitMs: left };
 		attempts = countAttempt(attempts, password, Date.now());

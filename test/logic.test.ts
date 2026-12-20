@@ -9,6 +9,7 @@ import {
 	passwordChangedSince,
 	proofNeeded,
 	readAttempts,
+	rebaseAttempts,
 	DATA_VERSION,
 	dataVersion,
 	isNewerData,
@@ -403,4 +404,15 @@ test('passwordChangedSince: another password in the file stops the save', () => 
 	assert.equal(passwordChangedSince({ password: 'argon2id$x' }, { password: null, passwordUnreadable: true }), false);
 	// No password in the file (or a file that cannot be read): nothing to protect.
 	for (const raw of [undefined, null, {}]) assert.equal(passwordChangedSince(raw, proven), false);
+});
+
+test('delay: after the clock went back, waiting the delay allows a try', () => {
+	const stored = { salt: 'c2FsdA==', failures: 5, at: 1_000_000_000 };
+	const now = 1_000;
+	const rebased = rebaseAttempts(stored, now);
+	assert.equal(rebased.at, now);
+	assert.equal(delayLeftMs(rebased, now), 30_000);
+	// Stored with the new time, so a later look does not start the wait over.
+	assert.equal(rebaseAttempts(rebased, now + 30_000), rebased);
+	assert.equal(delayLeftMs(rebased, now + 30_000), 0);
 });
