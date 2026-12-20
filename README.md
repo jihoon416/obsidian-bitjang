@@ -300,16 +300,16 @@ This section follows the Obsidian developer policies.
 
 ## Development
 
-Node 22.18 or later.
+Node 22.18 or later, and [pnpm](https://pnpm.io/installation).
 
 ```sh
-npm ci
-npm run lint
-npm test
-npm run build
+pnpm install --frozen-lockfile
+pnpm run lint
+pnpm test
+pnpm run build
 ```
 
-`npm run build:e2e` makes a test build in `e2e-build/main.js` with the automatic biometric prompt turned off. Do not distribute it.
+`pnpm run build:e2e` makes a test build in `e2e-build/main.js` with the automatic biometric prompt turned off. Do not distribute it.
 
 The Android helper app is in `android/`; see `android/build.sh`. The plugin and the helper app talk through the protocol in `src/helper-companion.ts`.
 

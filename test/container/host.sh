@@ -59,7 +59,7 @@ up)
 	snapshot before
 	[ -z "$(docker ps -aq --filter "name=^/$NAME\$")" ] || { echo "$NAME already exists" >&2; exit 1; }
 	[ -z "$(docker network ls -q --filter "name=^$NET\$")" ] || { echo "$NET already exists" >&2; exit 1; }
-	(cd "$PLUGIN" && npm run build:e2e)
+	(cd "$PLUGIN" && pnpm run build:e2e)
 	[ -z "$(find "$PLUGIN/src" -type f -newer "$PLUGIN/main.js")" ] || { echo 'main.js is older than src' >&2; exit 1; }
 	stage_files
 	if docker image inspect "$IMAGE" >/dev/null 2>&1; then
