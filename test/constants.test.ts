@@ -17,6 +17,6 @@ test('the start link uses the scheme constant', () => {
 const manifestPath = new URL('../../android/AndroidManifest.xml', import.meta.url);
 test('the Android manifest names the same package and scheme', { skip: !existsSync(manifestPath) }, () => {
 	const manifest = readFileSync(manifestPath, 'utf8');
-	assert.match(manifest, new RegExp(`package="${HELPER_PACKAGE.replace(/\./g, '\\.')}"`));
+	assert.ok(manifest.includes(`package="${HELPER_PACKAGE}"`));
 	assert.match(manifest, new RegExp(`android:scheme="${HELPER_SCHEME}"`));
 });
