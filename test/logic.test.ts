@@ -33,6 +33,8 @@ import {
 	holdsForSetup,
 	suspendsRelock,
 	verifyPassword,
+	needsSettingsWording,
+	waitSecondsLeft,
 } from '../src/logic.ts';
 
 const DEFAULTS = {
@@ -415,4 +417,20 @@ test('delay: after the clock went back, waiting the delay allows a try', () => {
 	// Stored with the new time, so a later look does not start the wait over.
 	assert.equal(rebaseAttempts(rebased, now + 30_000), rebased);
 	assert.equal(delayLeftMs(rebased, now + 30_000), 0);
+});
+
+test('waitSecondsLeft counts down to zero, also if the clock went back', () => {
+	assert.equal(waitSecondsLeft(1000, 30_000, 1000), 30);
+	assert.equal(waitSecondsLeft(1000, 30_000, 1500), 30);
+	assert.equal(waitSecondsLeft(1000, 30_000, 30_999), 1);
+	assert.equal(waitSecondsLeft(1000, 30_000, 31_000), 0);
+	assert.equal(waitSecondsLeft(1000, 30_000, 999), 0);
+});
+
+test('needsSettingsWording: only the helper app texts that name the lock screen button', () => {
+	assert.equal(needsSettingsWording('denied', { failure: 'cancel' }), true);
+	assert.equal(needsSettingsWording('denied', { failure: null }), true);
+	assert.equal(needsSettingsWording('denied', { failure: 'lockout' }), false);
+	assert.equal(needsSettingsWording('unavailable', { failure: null }), false);
+	assert.equal(needsSettingsWording('denied', null), false);
 });

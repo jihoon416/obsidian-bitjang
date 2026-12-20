@@ -14,6 +14,7 @@ export const ko: Messages = {
 		'Touch ID, Windows Hello, 지문으로 열 수 있다면 그것으로 연 뒤 플러그인 설정에서 현재 비밀번호 칸을 비워 두고 새 예비 비밀번호를 정하세요.',
 	'lock.forgot.otherDevice':
 		'Touch ID, Windows Hello, 지문으로 열 수 있는 다른 기기에서 새로 정해도 됩니다. 그 기기에서도 잠금이 풀려 있는 것만으로는 바꿀 수 없습니다. 동기화되면 이 기기에도 적용됩니다.',
+	'lock.waitOver': '이제 다시 시도할 수 있습니다.',
 	'lock.wait': '비밀번호를 여러 번 틀렸습니다. {n}초 뒤에 다시 시도하세요.',
 	'lock.forgot.folder': '컴퓨터에서는 Obsidian을 완전히 종료한 뒤 플러그인 폴더({path})를 삭제하세요.',
 	'lock.forgot.warning': '주의: 이 폴더나 data.json을 지우면 동기화되는 모든 기기의 잠금도 풀립니다.',
@@ -112,6 +113,7 @@ export const ko: Messages = {
 	'password.notAscii': '영문, 숫자, 기호(ASCII)만 쓸 수 있습니다. 다른 문자는 기기에 따라 입력할 수 없을 수 있습니다.',
 	'password.tooShort': '{min}자 이상 입력하세요.',
 	'password.mismatch': '두 값이 다릅니다.',
+	'password.notConfirmed': '확인이 끝나지 않아 바꾸지 않았습니다. 다시 시도하거나 현재 예비 비밀번호를 입력하세요.',
 	'password.typeCurrent': '현재 예비 비밀번호를 먼저 입력하세요.',
 	'password.changedElsewhere': '그사이 비밀번호가 다른 곳에서 바뀌어 저장하지 않았습니다. 다시 시도하세요.',
 
