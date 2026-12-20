@@ -75,9 +75,13 @@ async function signatureMatches(key: string, message: string, signature: string)
  */
 export type OfferResult = 'offer' | 'conflict' | 'version' | 'bad' | 'held' | 'over';
 
-/** Uniform enough below `n` for the small `n` used here. */
+/** Uniform below `n`: draws above the last full multiple of `n` are thrown away. */
 function randomBelow(n: number): number {
-	return (crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % n;
+	const limit = 2 ** 32 - (2 ** 32 % n);
+	const draw = new Uint32Array(1);
+	do crypto.getRandomValues(draw);
+	while ((draw[0] ?? 0) >= limit);
+	return (draw[0] ?? 0) % n;
 }
 
 /** `code` among two made-up ones, all different, in a random place. */

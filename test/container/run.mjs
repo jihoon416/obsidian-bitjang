@@ -1140,9 +1140,11 @@ async function main() {
 		const put = (obj) => fs.writeFileSync(dataFile('A'), JSON.stringify(obj));
 		const view = () => p.eval(`(()=>{const shown=(e)=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none'; const q=(s)=>document.querySelector(s);
  return {recovery:shown(q('.bitjang-recovery')), text:q('.bitjang-recovery')?.innerText??'', form:shown(q('.bitjang form')), toggle:shown(q('.bitjang-toggle')), help:shown(q('.bitjang details')), native:!!q('.bitjang button.mod-cta[type=button]'), status:q('.bitjang-status')?.textContent??'', lockOn:${plugin}.lockOn, unreadable:${plugin}.data.passwordUnreadable}})()`);
+		// JSON.stringify, with the characters that could break out of generated code escaped too.
+		const jsString = (v) => JSON.stringify(v).replace(/[<>/\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 		const forceSubmit = async (value) => {
 			// The form is hidden, so no one can type: push the value through anyway.
-			await p.eval(`(()=>{const i=document.querySelector('.bitjang input[type=password]'); i.value=${JSON.stringify(value)}; document.querySelector('.bitjang form').requestSubmit(); return true})()`);
+			await p.eval(`(()=>{const i=document.querySelector('.bitjang input[type=password]'); i.value=${jsString(value)}; document.querySelector('.bitjang form').requestSubmit(); return true})()`);
 			await sleep(1500);
 		};
 		await unlock();
