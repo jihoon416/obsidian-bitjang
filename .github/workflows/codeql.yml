@@ -1,0 +1,56 @@
+# CodeQL code scanning, as an advanced setup. GitHub's default setup cannot scan
+# the iOS app: its Swift autobuild counts source files from the build phases of the
+# Xcode project, which are empty when a project uses folder references
+# (`PBXFileSystemSynchronizedRootGroup`), so it finds nothing to build.
+# Default setup has to stay turned off while this workflow is here.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 3 * * 1" # Mondays, 03:23 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: actions, build-mode: none, runner: ubuntu-latest }
+          - { language: java-kotlin, build-mode: none, runner: ubuntu-latest }
+          - { language: javascript-typescript, build-mode: none, runner: ubuntu-latest }
+          # Not `macos-latest`: a newer Xcode can bring a Swift that CodeQL does not
+          # support yet (5.4 to 6.3 as of December 2026; Xcode 27 has Swift 6.4).
+          - { language: swift, build-mode: manual, runner: macos-26 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+      # The app for a simulator, without signing, then the protocol test program,
+      # which is not part of the Xcode project.
+      - name: Build the Swift code
+        if: matrix.build-mode == 'manual'
+        run: |
+          xcodebuild -project ios/BitjangHelper.xcodeproj -scheme BitjangHelper \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived-data" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          sh ios/test.sh "$RUNNER_TEMP/protocol-test"
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"
