@@ -8,14 +8,16 @@
 		"noImplicitReturns": true,
 		"noFallthroughCasesInSwitch": true,
 		"noUncheckedIndexedAccess": true,
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
 		"isolatedModules": true,
 		"skipLibCheck": true,
 		"forceConsistentCasingInFileNames": true,
 		"allowSyntheticDefaultImports": true,
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
-		"lib": ["ES2021", "DOM"]
+		"lib": ["ES2021", "DOM"],
+		// TypeScript 6 and later load no @types package unless it is listed.
+		"types": ["node"]
 	},
 	"include": ["src/**/*.ts", "test/**/*.ts"]
 }
