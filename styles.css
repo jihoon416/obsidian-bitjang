@@ -64,6 +64,33 @@
 	width: 100%;
 }
 
+/* A password field with its eye button. */
+.bitjang-reveal {
+	position: relative;
+	display: flex;
+}
+
+.bitjang-reveal input {
+	flex: 1;
+	min-width: 0;
+	padding-right: 2.75rem;
+}
+
+.bitjang-reveal button.bitjang-eye,
+.bitjang-panel .bitjang-reveal button.bitjang-eye,
+.is-phone .bitjang-password .setting-item-control .bitjang-reveal button.bitjang-eye {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 2.75rem;
+	height: auto;
+	padding: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+}
+
 .bitjang-panel > button {
 	margin-bottom: var(--size-4-2);
 }

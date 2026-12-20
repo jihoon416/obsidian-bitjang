@@ -1,4 +1,5 @@
 import { Notice, Platform, PluginSettingTab, type App, type Setting, type SettingDefinitionItem } from 'obsidian';
+import { addRevealButton, maskPasswords } from './reveal.ts';
 import { t } from './i18n.ts';
 import {
 	AUTO_LOCK_CHOICES,
@@ -228,6 +229,7 @@ export class BitjangSettingTab extends PluginSettingTab {
 							button.setDisabled(false);
 							if ('error' in owner) return proofFailed(owner);
 							if (current) current.value = '';
+							maskPasswords(button.buttonEl.doc);
 							helper.openSetup(() => {
 								this.plugin.setHelperNative();
 								this.update();
@@ -276,6 +278,7 @@ export class BitjangSettingTab extends PluginSettingTab {
 		if (current) current.value = '';
 		first.value = '';
 		second.value = '';
+		maskPasswords(win.document);
 		new Notice(t('notice.saved'));
 		this.update();
 	}
@@ -289,9 +292,9 @@ function passwordInput(
 ): void {
 	setting.addText((text) => {
 		text.setPlaceholder(label);
-		text.inputEl.type = 'password';
 		text.inputEl.autocomplete = autocomplete;
 		text.inputEl.setAttribute('aria-label', label);
+		addRevealButton(text.inputEl);
 		assign(text.inputEl);
 	});
 }

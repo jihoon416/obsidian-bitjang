@@ -34,6 +34,8 @@ export const ko: Messages = {
 	'lock.checkFailed': '확인 중 오류가 났습니다. 다시 시도하세요.',
 	'lock.wrongPassword': '비밀번호가 맞지 않습니다.',
 	'lock.hidePassword': '비밀번호 숨기기',
+	'reveal.show': '입력한 비밀번호 보기',
+	'reveal.hide': '입력한 비밀번호 가리기',
 	'lock.usePassword': '비밀번호 사용',
 
 	'native.touchIdReason': '보관함 잠금 해제',
