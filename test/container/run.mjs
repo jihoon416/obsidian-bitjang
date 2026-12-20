@@ -46,6 +46,8 @@ const reveal = async (page = p) => {
 };
 const readData = (v = 'A') => fs.readFileSync(dataFile(v), 'utf8');
 const writeData = async (pw, v = 'A') => fs.writeFileSync(dataFile(v), JSON.stringify({ password: pw === null ? null : hashPassword(pw) }));
+/** As if the current password had just been proven (the settings are tested in SETTINGS). */
+const setPw = (value) => `app.plugins.plugins['bitjang'].setPassword('${value}', (({password, passwordUnreadable}) => ({password, passwordUnreadable}))(app.plugins.plugins['bitjang'].data))`;
 const READY = `!window.__old && !!window.app?.plugins?.plugins?.['bitjang'] && app.workspace.layoutReady`;
 
 /** Renderer reload = the whole app start-up again, including plugin load. */
@@ -184,19 +186,10 @@ async function main() {
 		const pageText = () => sp.eval(`document.body.innerText`);
 		check('UX', 'settings: status line says the lock is off (no password yet)', (await pageText()).includes('꺼짐. 아래에서 예비 비밀번호를'), (await pageText()).slice(0, 300));
 		check('UX', 'settings: the password rules are shown before anything is typed, and no Android storage warning on desktop', (await pageText()).includes('영문, 숫자, 기호(ASCII)만 쓸 수 있습니다. 동기화하는') && !(await pageText()).includes('앱 전용 저장소'), (await pageText()).slice(0, 400));
-		await sp.eval(`${inp('새 예비 비밀번호')}.value=''`);
-		await sp.click(inp('새 예비 비밀번호'));
-		await sp.type('abcd');
-		await sleep(300);
-		const hint = () => sp.eval(`document.querySelector('.bitjang-hint')?.textContent ?? null`);
-		check('UX', 'settings: 4 to 7 characters show the short-password warning', (await hint()) === '짧은 비밀번호입니다. 8자 이상이 더 안전합니다.', await hint());
-		await sp.eval(`${inp('새 예비 비밀번호')}.value=''; ${inp('새 예비 비밀번호')}.dispatchEvent(new Event('input')); true`);
-		await sp.type('abcdefgh');
-		await sleep(300);
-		check('UX', 'settings: 8 characters show no warning', (await hint()) === '', await hint());
-		let n = await enter('abc', 'abc');
-		check('SET', '3 chars rejected', n.some((t) => t.includes('4자 이상')) && !fs.existsSync(dataFile('A')), n);
-		n = await enter('abcd', 'abce');
+		check('UX', 'settings: no current-password field while there is no password', !(await sp.eval(`!!${inp('현재 예비 비밀번호')}`)));
+		let n = await enter('abcdefg', 'abcdefg');
+		check('SET', '7 chars rejected', n.some((t) => t.includes('8자 이상')) && !fs.existsSync(dataFile('A')), n);
+		n = await enter('abcdefgh', 'abcdefgi');
 		check('SET', 'mismatch rejected', n.some((t) => t.includes('두 값이 다릅니다')) && !fs.existsSync(dataFile('A')), n);
 		for (const value of ['한글비밀번호1', 'pässword12', 'pass😀word']) {
 			await p.eval(`document.querySelectorAll('.notice').forEach(n=>n.remove())`);
@@ -216,6 +209,9 @@ async function main() {
 		check('SET', 'valid password saved via real typing + click, with the file version', /^\{\s*"v": 1,\s*"password": "pbkdf2-sha256\$600000\$[^"]+",\s*"autoLockMinutes": 10,\s*"relockGraceSeconds": 60\s*\}$/.test(raw) && !raw.includes(PW), { n, raw: raw.slice(0, 60) });
 		check('SET', 'saving does not lock the current session', open(await state()));
 		check('UX', 'settings: status line turns to on after the save', (await pageText()).includes('켜짐. Obsidian을 열 때'), (await pageText()).slice(0, 300));
+		check('SET', 'after the save the current password is asked for', await sp.eval(`!!${inp('현재 예비 비밀번호')}`));
+		n = await enter('next-pass-99', 'next-pass-99');
+		check('SET', 'an empty current field asks the device; refused (fake), nothing saved', readData() === raw, n);
 		await sp.screenshot('settings-window.png');
 		await p.eval(`app.setting.close(); true`);
 		await sleep(3000); // let workspace.json be written
@@ -1129,7 +1125,7 @@ async function main() {
 		check('DATA', 'a visible notice tells to update the plugin', n.some((t) => t.includes('더 새 버전')), n);
 		await submit(p, PW);
 		check('DATA', 'and the password still opens', open(await state()));
-		const r3 = await p.eval(`Promise.all([${plugin}.setAutoLockMinutes(15), ${plugin}.setPassword('another-pass-1')])`);
+		const r3 = await p.eval(`Promise.all([${plugin}.setAutoLockMinutes(15), ${setPw('another-pass-1')}])`);
 		check('DATA', 'saving over a newer file is refused', JSON.stringify(r3) === '["newer","newer"]' && readData() === newer, { r3, same: readData() === newer });
 		check('DATA', 'the plugin reports the newer file', await p.eval(`${plugin}.dataIsNewer`));
 		await writeData(PW);
@@ -1239,7 +1235,7 @@ async function main() {
 		const r2 = await p.eval(`${plugin}.setAutoLockMinutes(5)`);
 		const f2 = JSON.parse(readData());
 		check('D1', 'same version, unreadable: another setting saves and the password value is untouched', r2 === 'ok' && f2.password === 'argon2id$19$AAAA$AAAA' && f2.autoLockMinutes === 5 && f2.v === 1, { r2, f2 });
-		const r3 = await p.eval(`${plugin}.setPassword('recovered-pw-1')`);
+		const r3 = await p.eval(setPw('recovered-pw-1'));
 		const f3 = JSON.parse(readData());
 		v = await view();
 		check('D1', 'a new backup password replaces it and clears the flag', r3 === 'ok' && /^pbkdf2-sha256\$/.test(f3.password) && !v.unreadable && v.lockOn, { r3, unreadable: v.unreadable });
@@ -1247,7 +1243,7 @@ async function main() {
 		put({ v: 2, password: 'argon2id$19$AAAA$AAAA', theme: 'x' });
 		const newer = readData();
 		await p.eval(`${plugin}.onExternalSettingsChange()`);
-		const r4 = await p.eval(`Promise.all([${plugin}.setPassword('another-pass-1'), ${plugin}.setAutoLockMinutes(15)])`);
+		const r4 = await p.eval(`Promise.all([${setPw('another-pass-1')}, ${plugin}.setAutoLockMinutes(15)])`);
 		check('D1', 'a newer unreadable file is not overwritten', JSON.stringify(r4) === '["newer","newer"]' && readData() === newer, r4);
 		// Overlapping saves, and a password that arrived by Sync before this device knew of it.
 		const keep = hashPassword('kept-on-disk-1');
@@ -1262,6 +1258,25 @@ async function main() {
 		await writeData(PW);
 		await reload();
 		await unlock();
+	});
+
+	// Wrong passwords: 4 free, then a wait that a reload does not clear.
+	await section('DELAY', async () => {
+		await unlock();
+		await writeData(PW);
+		await relockByReload();
+		for (let i = 0; i < 5; i++) await submit(p, 'wrong-password');
+		let s = await state();
+		check('DELAY', '5th wrong password starts a wait', locked(s) && s.status.includes('초 뒤에'), s);
+		await submit(p, PW);
+		check('DELAY', 'the right password is not taken during the wait', locked(await state()), await state());
+		await reload();
+		await submit(p, PW);
+		check('DELAY', 'a restart does not clear the wait', locked(await state()), await state());
+		await sleep(31_000);
+		await submit(p, PW);
+		check('DELAY', 'after the wait the password opens', open(await state()), await state());
+		check('DELAY', 'and the count is cleared', (await p.eval(`app.loadLocalStorage('bitjang-attempts')`)) === null);
 	});
 
 	await section('FEATURES', async () => {

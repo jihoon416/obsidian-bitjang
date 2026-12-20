@@ -183,3 +183,17 @@ test('a failing call does not stop the saves behind it', async () => {
 	assert.equal((await good).result, 'ok');
 	assert.equal((d.state.file as { autoLockMinutes: number }).autoLockMinutes, 60);
 });
+
+test('a new password is not saved over one that was not proven (Sync in between)', async () => {
+	const mine = await hashPassword('mine-pass-1');
+	const theirs = await hashPassword('theirs-pass-2');
+	const d = disk({ v: 1, password: theirs });
+	const store = new DataStore(d.io, () => true);
+	const replaces = { password: mine, passwordUnreadable: false };
+	const outcome = await store.update({ password: await hashPassword('next-pass-3'), replaces });
+	assert.equal(outcome.result, 'changed');
+	assert.equal(d.state.writes.length, 0);
+	d.state.file = { v: 1, password: mine };
+	assert.equal((await store.update({ password: theirs, replaces })).result, 'ok');
+	assert.ok(!('replaces' in (d.state.file as object)));
+});

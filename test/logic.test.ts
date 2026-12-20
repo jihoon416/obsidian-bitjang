@@ -3,6 +3,12 @@ import { pbkdf2Sync } from 'node:crypto';
 import { test } from 'node:test';
 import {
 	checkNewPassword,
+	countAttempt,
+	delayLeftMs,
+	MAX_DELAY_MS,
+	passwordChangedSince,
+	proofNeeded,
+	readAttempts,
 	DATA_VERSION,
 	dataVersion,
 	isNewerData,
@@ -129,13 +135,13 @@ test('selfTest uses a correct known vector and fails when hashing is broken', as
 });
 
 test('checkNewPassword', () => {
-	assert.equal(checkNewPassword('abc', 'abc'), 'too-short');
+	assert.equal(checkNewPassword('abcdefg', 'abcdefg'), 'too-short');
 	for (const bad of ['비밀번호', 'abcdé', 'abc\td', 'abcd\u007f', 'ａｂｃｄ']) {
 		assert.equal(checkNewPassword(bad, bad), 'not-ascii', JSON.stringify(bad));
 	}
-	assert.equal(checkNewPassword(' ~! ', ' ~! '), 'ok');
-	assert.equal(checkNewPassword('abcd', 'abce'), 'mismatch');
-	assert.equal(checkNewPassword('abcd', 'abcd'), 'ok');
+	assert.equal(checkNewPassword(' ~!  ~! ', ' ~!  ~! '), 'ok');
+	assert.equal(checkNewPassword('abcdefgh', 'abcdefgi'), 'mismatch');
+	assert.equal(checkNewPassword('abcdefgh', 'abcdefgh'), 'ok');
 });
 
 test('relock grace: choices, default, and files that predate the key', () => {
@@ -335,4 +341,61 @@ test('holdsForSetup with re-lock "immediately": no relock on the way back in tim
 	assert.equal(relock(opened + SETUP_HOLD_MS - 1_000, opened + SETUP_HOLD_MS + 1, opened), true);
 	// Closed: as usual.
 	assert.equal(relock(opened + 5_000, opened + 5_001, null), true);
+});
+
+const RECORD = 'pbkdf2-sha256$600000$c2FsdA==$aGFzaA==';
+const OTHER = 'pbkdf2-sha256$600000$b3RoZXI=$aGFzaA==';
+
+test('delay: none for 4 wrong passwords, then 30 s doubling up to 5 min', () => {
+	let attempts = readAttempts(null, RECORD);
+	const delays = [];
+	for (let i = 0; i < 12; i++) {
+		attempts = countAttempt(attempts, 'wrong-one', 1000);
+		delays.push(delayLeftMs(attempts, 1000) / 1000);
+	}
+	assert.deepEqual(delays, [0, 0, 0, 0, 30, 60, 120, 240, 300, 300, 300, 300]);
+	assert.equal(delayLeftMs(attempts, 1000 + MAX_DELAY_MS - 1), 1);
+	assert.equal(delayLeftMs(attempts, 1000 + MAX_DELAY_MS), 0);
+	// A clock set back never makes the wait longer than its step.
+	assert.equal(delayLeftMs(attempts, -1e12), MAX_DELAY_MS);
+});
+
+test('delay: what cannot be a password is not counted', () => {
+	const none = readAttempts(null, RECORD);
+	for (const input of ['', 'abc', '비밀번호1234', 'pässword']) assert.equal(countAttempt(none, input, 1), none, input);
+	assert.equal(countAttempt(none, 'abcd', 1).failures, 1);
+});
+
+test('delay: a stored count is kept only for the same password, and a broken one is zero', () => {
+	const stored = JSON.parse(JSON.stringify(countAttempt(readAttempts(null, RECORD), 'wrong-one', 5))) as unknown;
+	assert.equal(readAttempts(stored, RECORD).failures, 1);
+	assert.equal(readAttempts(stored, OTHER).failures, 0);
+	const salt = 'c2FsdA==';
+	for (const bad of [7, 'x', {}, { salt }, { salt, failures: -1, at: 0 }, { salt, failures: 1.5, at: 0 }, { salt, failures: 9, at: 'x' }]) {
+		assert.equal(readAttempts(bad, RECORD).failures, 0, JSON.stringify(bad));
+	}
+});
+
+test('proofNeeded', () => {
+	const set = { password: RECORD, passwordUnreadable: false };
+	const none = { password: null, passwordUnreadable: false };
+	const unreadable = { password: null, passwordUnreadable: true };
+	assert.equal(proofNeeded(none, '', true), 'none');
+	assert.equal(proofNeeded(set, 'typed', true), 'password');
+	assert.equal(proofNeeded(set, '', true), 'device');
+	assert.equal(proofNeeded(set, '', false), 'type-password');
+	assert.equal(proofNeeded(unreadable, '', true), 'device');
+	assert.equal(proofNeeded(unreadable, '', false), 'none');
+});
+
+test('passwordChangedSince: another password in the file stops the save', () => {
+	const proven = { password: RECORD, passwordUnreadable: false };
+	const none = { password: null, passwordUnreadable: false };
+	assert.equal(passwordChangedSince({ password: RECORD }, proven), false);
+	assert.equal(passwordChangedSince({ password: OTHER }, proven), true);
+	assert.equal(passwordChangedSince({ password: 'argon2id$x' }, proven), true);
+	assert.equal(passwordChangedSince({ password: RECORD }, none), true);
+	assert.equal(passwordChangedSince({ password: 'argon2id$x' }, { password: null, passwordUnreadable: true }), false);
+	// No password in the file (or a file that cannot be read): nothing to protect.
+	for (const raw of [undefined, null, {}]) assert.equal(passwordChangedSince(raw, proven), false);
 });

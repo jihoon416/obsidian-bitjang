@@ -15,15 +15,21 @@ export interface PluginData {
 	relockGraceSeconds: number;
 }
 
-export type SaveResult = 'ok' | 'failed' | 'newer';
+/** `changed`: the file holds another password than the one the user proved to know. */
+export type SaveResult = 'ok' | 'failed' | 'newer' | 'changed';
 
 /** `busy`: Linux only, another program holds the fingerprint sensor. */
 export type NativeResult = 'ok' | 'denied' | 'unavailable' | 'busy';
 
 export const PBKDF2_ITERATIONS = 600_000;
-export const MIN_PASSWORD_LENGTH = 4;
-/** Shorter passwords are accepted (not below the minimum) but the user is warned. */
-export const RECOMMENDED_PASSWORD_LENGTH = 8;
+/** For a new password. Older, shorter ones still open. */
+export const MIN_PASSWORD_LENGTH = 8;
+/** The smallest minimum there has been: nothing shorter can be a password. */
+const MIN_COUNTED_LENGTH = 4;
+/** Wrong passwords with no delay; the next one starts it. */
+const FREE_ATTEMPTS = 4;
+const FIRST_DELAY_MS = 30_000;
+export const MAX_DELAY_MS = 300_000;
 /** Version of the file layout this build writes as `v` in data.json. */
 export const DATA_VERSION = 1;
 export const AUTO_LOCK_CHOICES: readonly number[] = [0, 1, 5, 10, 15, 30, 60];
@@ -123,6 +129,76 @@ export function isIdleExpired(lastInput: number, now: number, minutes: number): 
 	return minutes > 0 && (now - lastInput >= minutes * 60_000 || now < lastInput);
 }
 
+// Printable ASCII only: macOS password fields cannot type e.g. Hangul.
+const NOT_ASCII = /[^\x20-\x7e]/;
+
+/** Passwords tried on this device since the last right one. */
+export interface Attempts {
+	/** Salt of the password they were tried against: another password starts at zero. */
+	salt: string;
+	failures: number;
+	/** When the last one was tried. */
+	at: number;
+}
+
+/** Anything malformed, or counted against another password: none yet. */
+export function readAttempts(raw: unknown, encoded: string): Attempts {
+	const salt = encoded.split('$')[2] ?? '';
+	const stored = typeof raw === 'object' && raw !== null ? (raw as Partial<Attempts>) : {};
+	const { failures, at } = stored;
+	return stored.salt === salt &&
+		typeof failures === 'number' &&
+		Number.isInteger(failures) &&
+		failures > 0 &&
+		typeof at === 'number' &&
+		Number.isFinite(at)
+		? { salt, failures, at }
+		: { salt, failures: 0, at: 0 };
+}
+
+/**
+ * Counted before the password is checked, so that quitting during the check does
+ * not undo it. What cannot be a password (too short, not ASCII) is not counted.
+ */
+export function countAttempt(attempts: Attempts, password: string, now: number): Attempts {
+	if (password.length < MIN_COUNTED_LENGTH || NOT_ASCII.test(password)) return attempts;
+	return { salt: attempts.salt, failures: attempts.failures + 1, at: now };
+}
+
+/**
+ * How long until the next try: nothing for the first 4 wrong ones, then 30 s,
+ * doubling up to 5 min. Never longer than that step, also if the clock went
+ * backwards. There is no lockout.
+ */
+export function delayLeftMs({ failures, at }: Attempts, now: number): number {
+	if (failures <= FREE_ATTEMPTS) return 0;
+	const delay = Math.min(FIRST_DELAY_MS * 2 ** (failures - FREE_ATTEMPTS - 1), MAX_DELAY_MS);
+	return Math.min(delay, Math.max(0, at + delay - now));
+}
+
+/** The stored password at the moment the user showed that they may replace it. */
+export type ProvenPassword = Pick<PluginData, 'password' | 'passwordUnreadable'>;
+
+/**
+ * What it takes to replace the password or connect a helper app: the current
+ * password if one is typed, else a new device authentication. `none`: there is no
+ * password, or an unreadable one on a device that has no authentication of its own
+ * (asking would trap the user). `type-password`: nothing to check yet.
+ */
+export function proofNeeded(data: ProvenPassword, typed: string, hasDevice: boolean): 'none' | 'password' | 'device' | 'type-password' {
+	if (!isLockOn(data)) return 'none';
+	if (data.password !== null && typed !== '') return 'password';
+	if (hasDevice) return 'device';
+	return data.password !== null ? 'type-password' : 'none';
+}
+
+/** True if the file holds a password that is not the proven one (e.g. from Sync). */
+export function passwordChangedSince(raw: unknown, proven: ProvenPassword): boolean {
+	const file = parseData(raw);
+	if (file.password !== null) return file.password !== proven.password;
+	return file.passwordUnreadable && !proven.passwordUnreadable;
+}
+
 interface PasswordRecord {
 	iterations: number;
 	salt: Uint8Array<ArrayBuffer>;
@@ -168,6 +244,8 @@ export function isNewerData(raw: unknown): boolean {
 export interface DataChange {
 	/** Only `setPassword` sets this: no other save writes the password. */
 	password?: string;
+	/** With `password`: what it may replace. Never written. */
+	replaces?: ProvenPassword;
 	autoLockMinutes?: number;
 	relockGraceSeconds?: number;
 }
@@ -260,8 +338,7 @@ export async function verifyPassword(password: string, encoded: string): Promise
 }
 
 export function checkNewPassword(a: string, b: string): 'ok' | 'not-ascii' | 'too-short' | 'mismatch' {
-	// Printable ASCII only: macOS password fields cannot type e.g. Hangul.
-	if (/[^\x20-\x7e]/.test(a)) return 'not-ascii';
+	if (NOT_ASCII.test(a)) return 'not-ascii';
 	if (a.length < MIN_PASSWORD_LENGTH) return 'too-short';
 	return a === b ? 'ok' : 'mismatch';
 }

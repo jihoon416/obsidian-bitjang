@@ -14,8 +14,10 @@ export const en = {
 	'lock.unlock': 'Unlock',
 	'lock.forgotSummary': 'Forgot your password?',
 	'lock.forgot.device':
-		'If Touch ID, Windows Hello, or your fingerprint still works, unlock with it and set a new backup password in the plugin settings.',
-	'lock.forgot.otherDevice': 'You can also set a new one on another device that is unlocked. Sync brings it here.',
+		'If Touch ID, Windows Hello, or your fingerprint still works, unlock with it and set a new backup password in the plugin settings, leaving the current password empty.',
+	'lock.forgot.otherDevice':
+		'You can also set a new one on another device where Touch ID, Windows Hello, or fingerprint unlock works: an unlocked vault alone is not enough there. Sync brings it here.',
+	'lock.wait': 'Too many wrong passwords. Wait {n} s, then try again.',
 	'lock.forgot.folder': 'On a computer, quit Obsidian first, then delete the plugin folder ({path}).',
 	'lock.forgot.warning': 'Warning: deleting that folder or its data.json also removes the lock on every device that syncs it.',
 	'lock.unreadable.title': 'The saved password cannot be read, so the vault stays locked.',
@@ -89,13 +91,15 @@ export const en = {
 	'settings.password.name': 'Backup password',
 	'settings.password.desc':
 		'Used when Touch ID, Windows Hello, or fingerprint (Android) is not available. The lock turns on only after you set one. With Sync, it also applies to devices that receive the plugin data and have Bitjang turned on. Files are not encrypted.',
+	'settings.password.current': 'Current backup password',
+	'settings.password.proof':
+		'To change it, type the current password, or leave that field empty and confirm with Touch ID, Windows Hello, or fingerprint.',
 	'settings.password.new': 'New backup password',
 	'settings.password.confirm': 'Confirm new backup password',
 	'settings.password.rules':
-		'At least {min} characters ({rec} or more is safer). Only English letters, numbers, and symbols (ASCII) are allowed, because the same password has to be typeable on every device you sync.',
+		'At least {min} characters. Only English letters, numbers, and symbols (ASCII) are allowed, because the same password has to be typeable on every device you sync.',
 	'settings.password.androidStorage':
 		'Android: if this vault is kept in the Obsidian app\'s own storage, you cannot reset a forgotten password by deleting the plugin folder, and clearing the app\'s data deletes notes that are not synced. Keep the password safe, and set up Sync first.',
-	'settings.password.short': 'This password is short. {n} or more characters are safer.',
 	'settings.save': 'Save',
 	'settings.fingerprint.name': 'Unlock with fingerprint (this phone)',
 	'settings.fingerprint.desc':
@@ -113,6 +117,8 @@ export const en = {
 	'password.notAscii': 'Use only English letters, numbers, and symbols (ASCII). Other characters may not be typeable on every device.',
 	'password.tooShort': 'Enter at least {min} characters.',
 	'password.mismatch': 'The two entries do not match.',
+	'password.typeCurrent': 'Type the current backup password first.',
+	'password.changedElsewhere': 'The password was changed elsewhere in the meantime, so nothing was saved. Try again.',
 
 	'helper.button': 'Unlock with fingerprint',
 	'helper.waiting': 'Waiting for fingerprint…',
@@ -161,7 +167,8 @@ export const en = {
 	'helper.modal.notPaired': 'Not connected. Copy the public key again from the helper app.',
 
 	// The same texts on iOS (platform-text.ts).
-	'lock.forgot.device.ios': 'If Face ID or Touch ID still works, unlock with it and set a new backup password in the plugin settings.',
+	'lock.forgot.device.ios': 'If Face ID or Touch ID still works, unlock with it and set a new backup password in the plugin settings, leaving the current password empty.',
+	'settings.password.proof.ios': 'To change it, type the current password, or leave that field empty and confirm with Face ID or Touch ID.',
 	'lock.unreadable.device.ios': 'Unlock with Face ID or Touch ID if it is set up on this device, then set a new backup password in the plugin settings.',
 	'notice.fingerprintOff.ios': 'Bitjang: Face ID unlock is off. You can delete the helper app yourself.',
 	'notice.fingerprintOn.ios': 'Bitjang: Face ID unlock is on for this device.',

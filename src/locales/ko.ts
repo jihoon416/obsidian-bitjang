@@ -11,8 +11,10 @@ export const ko: Messages = {
 	'lock.unlock': '잠금 해제',
 	'lock.forgotSummary': '비밀번호를 잊었다면',
 	'lock.forgot.device':
-		'Touch ID, Windows Hello, 지문으로 열 수 있다면 그것으로 연 뒤 플러그인 설정에서 새 예비 비밀번호를 정하세요.',
-	'lock.forgot.otherDevice': '잠금이 풀린 다른 기기에서 새로 정해도 됩니다. 동기화되면 이 기기에도 적용됩니다.',
+		'Touch ID, Windows Hello, 지문으로 열 수 있다면 그것으로 연 뒤 플러그인 설정에서 현재 비밀번호 칸을 비워 두고 새 예비 비밀번호를 정하세요.',
+	'lock.forgot.otherDevice':
+		'Touch ID, Windows Hello, 지문으로 열 수 있는 다른 기기에서 새로 정해도 됩니다. 그 기기에서도 잠금이 풀려 있는 것만으로는 바꿀 수 없습니다. 동기화되면 이 기기에도 적용됩니다.',
+	'lock.wait': '비밀번호를 여러 번 틀렸습니다. {n}초 뒤에 다시 시도하세요.',
 	'lock.forgot.folder': '컴퓨터에서는 Obsidian을 완전히 종료한 뒤 플러그인 폴더({path})를 삭제하세요.',
 	'lock.forgot.warning': '주의: 이 폴더나 data.json을 지우면 동기화되는 모든 기기의 잠금도 풀립니다.',
 	'lock.unreadable.title': '저장된 비밀번호를 읽을 수 없어 잠금을 유지합니다.',
@@ -85,13 +87,15 @@ export const ko: Messages = {
 	'settings.password.name': '예비 비밀번호',
 	'settings.password.desc':
 		'Touch ID, Windows Hello, 지문(Android)을 쓸 수 없을 때 씁니다. 정해야 잠금이 켜집니다. Sync를 쓰면 플러그인 데이터를 받고 Bitjang을 켠 기기에도 적용됩니다. 파일은 암호화되지 않습니다.',
+	'settings.password.current': '현재 예비 비밀번호',
+	'settings.password.proof':
+		'바꾸려면 현재 비밀번호를 입력하거나, 그 칸을 비워 두고 Touch ID, Windows Hello, 지문으로 확인하세요.',
 	'settings.password.new': '새 예비 비밀번호',
 	'settings.password.confirm': '새 예비 비밀번호 확인',
 	'settings.password.rules':
-		'{min}자 이상({rec}자 이상이 더 안전)이며 영문, 숫자, 기호(ASCII)만 쓸 수 있습니다. 동기화하는 모든 기기에서 같은 비밀번호를 입력할 수 있어야 하기 때문입니다.',
+		'{min}자 이상이며 영문, 숫자, 기호(ASCII)만 쓸 수 있습니다. 동기화하는 모든 기기에서 같은 비밀번호를 입력할 수 있어야 하기 때문입니다.',
 	'settings.password.androidStorage':
 		'Android: 이 보관함이 Obsidian 앱 전용 저장소에 있으면 플러그인 폴더를 지워도 잊은 비밀번호를 초기화할 수 없고, 앱 데이터를 지우면 동기화하지 않은 노트가 사라집니다. 비밀번호를 잘 보관하고 먼저 동기화를 설정하세요.',
-	'settings.password.short': '짧은 비밀번호입니다. {n}자 이상이 더 안전합니다.',
 	'settings.save': '저장',
 	'settings.fingerprint.name': '지문으로 열기 (이 휴대폰)',
 	'settings.fingerprint.desc': '지문 도우미 앱이 지문을 확인합니다. 휴대폰마다 따로 연결하며 동기화되지 않습니다.',
@@ -108,6 +112,8 @@ export const ko: Messages = {
 	'password.notAscii': '영문, 숫자, 기호(ASCII)만 쓸 수 있습니다. 다른 문자는 기기에 따라 입력할 수 없을 수 있습니다.',
 	'password.tooShort': '{min}자 이상 입력하세요.',
 	'password.mismatch': '두 값이 다릅니다.',
+	'password.typeCurrent': '현재 예비 비밀번호를 먼저 입력하세요.',
+	'password.changedElsewhere': '그사이 비밀번호가 다른 곳에서 바뀌어 저장하지 않았습니다. 다시 시도하세요.',
 
 	'helper.button': '지문으로 열기',
 	'helper.waiting': '지문 확인을 기다리는 중…',
@@ -155,7 +161,8 @@ export const ko: Messages = {
 	'helper.modal.notPaired': '연결하지 않았습니다. 도우미 앱에서 공개키를 다시 복사하세요.',
 
 	// The same texts on iOS (platform-text.ts).
-	'lock.forgot.device.ios': 'Face ID나 Touch ID가 아직 되면 그것으로 열고 플러그인 설정에서 새 예비 비밀번호를 정하세요.',
+	'lock.forgot.device.ios': 'Face ID나 Touch ID가 아직 되면 그것으로 열고 플러그인 설정에서 현재 비밀번호 칸을 비워 두고 새 예비 비밀번호를 정하세요.',
+	'settings.password.proof.ios': '바꾸려면 현재 비밀번호를 입력하거나, 그 칸을 비워 두고 Face ID나 Touch ID로 확인하세요.',
 	'lock.unreadable.device.ios': '이 기기에 Face ID나 Touch ID가 연결돼 있으면 그것으로 열고, 플러그인 설정에서 새 예비 비밀번호를 정하세요.',
 	'notice.fingerprintOff.ios': 'Bitjang: Face ID 해제를 껐습니다. 도우미 앱은 직접 삭제할 수 있습니다.',
 	'notice.fingerprintOn.ios': 'Bitjang: 이 기기에서 Face ID 해제를 켰습니다.',

@@ -50,9 +50,9 @@ A person who is at your computer or holding your phone while the vault is locked
 | Other plugins, `obsidian://` links, the Obsidian CLI, home screen widgets, Local REST API | No | They keep working while the vault is locked. |
 | The moment Obsidian starts, before the plugin loads | Partly | On desktop the plugin blanks Obsidian's start-up snapshot. On Android the plugin adds a startup snippet (below) and turns it on once when a password is set; you can turn it off. Both depend on undocumented Obsidian behavior and can break after an Obsidian update. |
 | The recent-apps preview (Android) or app switcher (iOS) while the vault is unlocked | No | The notes are visible in the preview. This is a limit on both kinds of phone; the plugin does not hide them there. |
-| Someone who has your Obsidian Sync account or `data.json` | The password hash is exposed | The hash can be attacked offline. A 4-character password gives little protection against that. |
-| Someone who can change the password on any device | No | Changing the password does not ask for the old one, and the change spreads to your other devices with Sync. |
-| Repeated password guessing at the lock screen | No limit | There is no delay or lockout after wrong passwords today. |
+| Someone who has your Obsidian Sync account or `data.json` | The password hash is exposed | The hash can be attacked offline. A short or common password gives little protection against that. Passwords of 4 to 7 characters set with an earlier version still work. |
+| Someone at an unlocked vault who wants to change the password or connect a helper app | Partly | The settings ask for the current password or a new Touch ID, Windows Hello, or fingerprint check. Whoever can turn off the plugin, edit `data.json`, or use developer tools is not stopped, and a change spreads to your other devices with Sync. |
+| Repeated password guessing at the lock screen | Slowed | After 4 wrong passwords the next tries wait 30 seconds, doubling up to 5 minutes. No permanent lockout. It does not affect guessing against a copied `data.json`. |
 
 The same table, with more detail, is in [docs/threat-model.md](docs/threat-model.md).
 
@@ -63,7 +63,7 @@ Each vault and each device is set up separately. Try it first in a test vault wi
 1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/jihoon416/obsidian-bitjang/releases/latest).
 2. Copy them to `<vault>/<config folder>/plugins/bitjang/` (the config folder is usually `.obsidian`).
 3. In Obsidian, open Settings, Community plugins, turn off Restricted mode, and turn on **Bitjang**.
-4. Open the Bitjang settings and set a password. It must be at least 4 characters (8 or more is recommended; the settings warn while you type a shorter one) and may contain only printable ASCII characters (letters, digits, symbols). The rule is shown next to the password field before you save. The vault is not locked until you set one.
+4. Open the Bitjang settings and set a password. A new password must be at least 8 characters (one of 4 to 7 characters set with an earlier version still opens the vault) and may contain only printable ASCII characters (letters, digits, symbols). The rule is shown next to the password field before you save. The vault is not locked until you set one.
 
 Once the plugin is listed in the community plugin directory, you can install it from Settings, Community plugins, Browse instead.
 
@@ -108,6 +108,8 @@ The same password has to be typeable on every device you sync, and some devices 
 
 - **Unlocking.** On macOS and Windows, a biometric dialog opens once when Obsidian starts (when the plugin loads), as soon as an Obsidian window has focus. If it ends without a result, it does not reopen on its own; use the button on the lock screen. On Windows, if Windows Hello is not available on the device, the password field opens. On a Mac, select **Use password** if Touch ID does not work.
 - **Auto-lock.** The vault locks after a period with no keyboard, mouse, scroll, or touch input in Obsidian. The default is 10 minutes. Choose off, 1, 5, 10, 15, 30, or 60 minutes in the settings. Input inside an embedded frame such as a web viewer may not be counted, so the vault can lock while you read there.
+- **Changing the password or connecting a helper app.** Once a password is set, the settings ask for the current password, or (with the field left empty) a new Touch ID, Windows Hello, fingerprint, or Face ID check. Having just unlocked is not enough. Connecting a phone's helper app always takes the current password. If the saved password cannot be read, the device check is asked for where there is one, and nothing is asked where there is none.
+- **Wrong passwords.** The first 4 have no delay. The 5th starts a wait of 30 seconds, which doubles with each further wrong one up to 5 minutes; there is no permanent lockout. The count is shared by the lock screen and the settings, kept on the device over restarts, and returns to zero after the right password or a password change. Biometric unlock is not delayed and does not reset it. Inputs that cannot be a password (under 4 characters, or not ASCII) are not counted.
 - **Lock now.** Click the lock icon in the left ribbon, or run the **Lock now** command from the command palette (you can bind it to a hotkey in Settings, Hotkeys). After auto-lock and Lock now, the biometric dialog does not open by itself; press the button.
 - **Phones and tablets.** The vault locks again when the app has been in the background for the chosen time or more: immediately, 15 seconds, 30 seconds, 1 minute (the default), or 5 minutes. There is no "off". While the app is in the background it is covered, and if you come back sooner the cover is removed without asking. While the window that connects a phone's helper app is open and nothing is connected yet, this re-lock and auto-lock are paused for up to 2 minutes from when it was opened, because you have to go to the helper app and back. So for that long, whoever picks up the phone finds the vault open even with re-lock set to "immediately". The pause ends when the window is closed or a key is connected, and going away again does not start it over. After it, a fingerprint check that is waiting for the helper app still pauses the re-lock for an absence of less than a minute; otherwise the vault locks as usual (which closes the window).
 - **Different values on one device.** Auto-lock and the re-lock time are saved in `data.json`, so Sync gives them to all your devices. Turn on **Use different values on this device** to keep separate values for the device in your hand. They are saved on that device only (not synced), and so is the switch. The password is always shared.
@@ -171,7 +173,7 @@ The helper app sends its public key to Obsidian together with a freshly drawn nu
 
 1. Register a fingerprint in the phone settings.
 2. In Obsidian, set the plugin password first.
-3. In Obsidian, open Bitjang settings, find "Unlock with fingerprint (this phone)" and press "Connect".
+3. In Obsidian, open Bitjang settings, find "Unlock with fingerprint (this phone)", type your password in the field there and press "Connect".
 4. Open **Bitjang for Obsidian**, with "Open Bitjang for Obsidian" in the window or from the app list ("Create key" the first time), note the 6-digit code and select "Connect with this code".
 5. Back in Obsidian, tap the same code among the three. Compare it with the code that your helper app shows; if it is not there, tap "None of these".
 6. Touch the fingerprint sensor once. Fingerprint unlock is turned on only if the helper app signs a test message with the private key that matches the key that arrived.
@@ -217,9 +219,9 @@ Test new versions on a computer before they reach your other devices.
 | Situation | What to do |
 |---|---|
 | The lock screen says "The saved password cannot be read" | `data.json` is damaged or was written by a newer version of this plugin, so there is nothing to compare a password with and **the vault stays locked on purpose**. Unlock with Touch ID, Windows Hello, fingerprint, or the experimental Linux fingerprint if one is set up on this device, then set a new password in the settings. Or update the plugin on this device. Or quit Obsidian and restore a good copy of `<config folder>/plugins/bitjang/data.json`, or delete it (see the warning below). On Android with the vault in the Obsidian app's private storage you cannot edit files, so only the fingerprint (or clearing the app's data, which loses unsynced notes) gets you in. |
-| Forgot the password on macOS or Windows | Unlock with Touch ID or Windows Hello and set a new password in the settings. Or delete `<config folder>/plugins/bitjang/data.json` (see the warning below). |
-| Forgot the password on Android, fingerprint paired | Unlock with the fingerprint and set a new password in the settings. |
-| Forgot the password on Android, no fingerprint | Set a new password on another device. With Sync, it reaches the lock screen (both devices need Installed community plugin list on). |
+| Forgot the password on macOS or Windows | Unlock with Touch ID or Windows Hello and set a new password in the settings, leaving the current password empty. Or delete `<config folder>/plugins/bitjang/data.json` (see the warning below). |
+| Forgot the password on Android, fingerprint paired | Unlock with the fingerprint and set a new password in the settings, leaving the current password empty. |
+| Forgot the password on Android, no fingerprint | Set a new password on another device where Touch ID, Windows Hello, or fingerprint works (or, on a computer, after deleting `data.json` as above). With Sync, it reaches the lock screen (both devices need Installed community plugin list on). |
 | None of the above works on Android | If the vault is in shared device storage, delete the plugin folder with a file manager. **If the vault is in the Obsidian app's private storage, the only way is to clear the app's data, and notes that have not been synced are lost.** Set up Sync, or choose a vault in shared storage, before you rely on this. |
 | The plugin is broken on a computer | Quit Obsidian and delete the `plugins/bitjang` folder. |
 
@@ -229,7 +231,7 @@ A lock screen that is already showing keeps the old password if Sync deletes the
 
 **A saved password that cannot be read keeps the lock on.** If `data.json` has a `password` entry that this version cannot understand (damaged, or a format of a newer version), the plugin does not open the vault. It covers it, accepts no password, and opens only through Touch ID, Windows Hello, or fingerprint where those are set up. The plugin never rewrites that entry, and it never saves over a file written by a newer version. A file with a layout version newer than this plugin knows (a `v` above 1) and no password this version can read is treated the same way, because the newer version may keep the password under another key. A password entry that is absent or `null` in a file of the current layout still means that no password is set, and nothing is locked.
 
-**After an error the plugin opens the vault, on purpose,** with the notice that it was unlocked because of an error, because a lock that cannot be opened would be worse. This happens when `data.json` is not valid JSON (there is no way to tell what it held), and on an unexpected error while the plugin starts, locks, or locks again (for example, password checking or the lock screen does not work on the device, or reading `data.json` fails).
+**After an error the plugin opens the vault, on purpose,** with the notice that it was unlocked because of an error, because a lock that cannot be opened would be worse (the maintainer's decision). This happens when `data.json` is not valid JSON (there is no way to tell what it held), and on an unexpected error while the plugin starts, locks, or locks again (for example, password checking or the lock screen does not work on the device, or reading `data.json` fails).
 
 **If the plugin does not run, there is no lock,** and Bitjang cannot show a notice: Restricted mode, the plugin turned off, or the plugin failing to load (which an Obsidian update could cause). After updating Obsidian or the plugin, check that the lock screen appears.
 
@@ -262,7 +264,7 @@ This section follows the Obsidian developer policies.
 | Where | What |
 |---|---|
 | `<vault>/<config folder>/plugins/bitjang/data.json` (synced if Sync includes it) | The password as a PBKDF2-SHA256 hash with 600,000 iterations and a random salt, the auto-lock minutes, and the re-lock seconds. The password itself is never stored. |
-| Per vault and per device local storage (not synced) | `bitjang-inflight` (a marker that a biometric dialog was started), `bitjang-helper` (the helper's public key and whether fingerprint unlock is on), `bitjang-helper-pending` (a one-time request code and its timestamp), `bitjang-device-times` (the per-device switch and its two values), `bitjang-linux-fingerprint` (the experimental Linux switch was turned off), `bitjang-startup-css-done` (the Android startup snippet was turned on once, or you used its switch). None of it is secret. |
+| Per vault and per device local storage (not synced) | `bitjang-inflight` (a marker that a biometric dialog was started), `bitjang-helper` (the helper's public key and whether fingerprint unlock is on), `bitjang-helper-pending` (a one-time request code and its timestamp), `bitjang-device-times` (the per-device switch and its two values), `bitjang-linux-fingerprint` (the experimental Linux switch was turned off), `bitjang-startup-css-done` (the Android startup snippet was turned on once, or you used its switch), `bitjang-attempts` (the number of wrong passwords, the time of the last one, and the salt of the password they were tried against). None of it is secret. |
 | Helper app on the phone | A private key in the Android Keystore, which cannot be exported. |
 
 ### Uninstall
@@ -283,7 +285,7 @@ This section follows the Obsidian developer policies.
 ## Known limitations
 
 - Not encryption. See the table above.
-- **A broken or empty `data.json` leaves the vault open.** If `data.json` is empty or is not valid JSON (for example, Sync stopped halfway through the file, or the app was killed while writing), the plugin cannot know whether a password had been set. It then opens the vault and shows a notice. This is on purpose, because the opposite rule could lock you out for good, for example on Android with the vault in the app's private storage. It is a known limitation and is not changed for now. Someone who can edit your vault files can also simply delete `data.json`, so this does not give them more than they have already. A half-synced file at start-up, however, can leave the vault open once. If you see the notice that the lock was opened because of an error, check `data.json`, and set the password again.
+- **A broken or empty `data.json` leaves the vault open.** If `data.json` is empty or is not valid JSON (for example, Sync stopped halfway through the file, or the app was killed while writing), the plugin cannot know whether a password had been set. It then opens the vault and shows a notice. This is on purpose, because the opposite rule could lock you out for good, for example on Android with the vault in the app's private storage. It is a known limitation, kept by the maintainer's decision. Someone who can edit your vault files can also simply delete `data.json`, so this does not give them more than they have already. A half-synced file at start-up, however, can leave the vault open once. If you see the notice that the lock was opened because of an error, check `data.json`, and set the password again.
 - **On Android, the last note can be visible for a moment before the plugin loads** unless the startup snippet is on. Setting the core option "Default file to open" to an empty note helps. The plugin cannot fix this by itself.
 - Android fingerprint is a convenient lock, not encryption. Whoever can turn off the plugin or edit the device's storage can bypass it.
 - Another app can open a fingerprint dialog or send an `obsidian://` link that dismisses it. Without a valid signature the vault stays locked.
@@ -296,7 +298,7 @@ This section follows the Obsidian developer policies.
 - On macOS, the Touch ID dialog also accepts the Mac login password.
 - On macOS, if you unlock with the plugin password while the Touch ID dialog is still open, the dialog stays on screen. Cancel it by hand.
 - Older Obsidian installers (for example 1.8.4) can crash the window when plugin files are swapped repeatedly. This is a runtime bug and was reproduced on Linux only. Reinstall the current Obsidian installer; updating inside the app does not replace it.
-- The password is limited to printable ASCII, and there is no wrong-password delay.
+- The password is limited to printable ASCII. The wrong-password delay is stored on the device, so someone who can use developer tools or clear the app's data can reset it.
 
 ## Development
 

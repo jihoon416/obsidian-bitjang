@@ -1,5 +1,5 @@
 // Writes data.json. No `obsidian` import (the file access is injected), so `node --test` can load this file.
-import { isNewerData, mergeData, parseData, type DataChange, type PluginData, type SaveResult } from './logic.ts';
+import { isNewerData, mergeData, parseData, passwordChangedSince, type DataChange, type PluginData, type SaveResult } from './logic.ts';
 
 export interface DataIO {
 	/** Obsidian's `loadData`: `undefined` for a file that is not JSON, `null` for no file. */
@@ -48,6 +48,10 @@ export class DataStore {
 		// it would remove the lock. Only a new password may replace it.
 		if (current === undefined && change.password === undefined && this.lockOn()) {
 			return { result: 'failed', newer: false, data: null };
+		}
+		// Sync may have brought another password since the user proved to know it.
+		if (change.replaces && passwordChangedSince(current, change.replaces)) {
+			return { result: 'changed', newer: false, data: null };
 		}
 		const merged = mergeData(current, change);
 		await this.io.save(merged);
