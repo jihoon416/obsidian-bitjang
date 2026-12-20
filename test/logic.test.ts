@@ -364,6 +364,11 @@ test('delay: what cannot be a password is not counted', () => {
 	const none = readAttempts(null, RECORD);
 	for (const input of ['', 'abc', '비밀번호1234', 'pässword']) assert.equal(countAttempt(none, input, 1), none, input);
 	assert.equal(countAttempt(none, 'abcd', 1).failures, 1);
+	// Not ASCII as typed, but hashed as ASCII: a real guess, so it counts.
+	for (const input of ['\u212Aelvin-12', 'semi\u037Ecolon', 'back\u1FEFtick']) {
+		assert.match(input.normalize('NFC'), /^[\x20-\x7e]+$/);
+		assert.equal(countAttempt(none, input, 1).failures, 1, JSON.stringify(input));
+	}
 });
 
 test('delay: a stored count is kept only for the same password, and a broken one is zero', () => {

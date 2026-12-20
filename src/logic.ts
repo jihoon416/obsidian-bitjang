@@ -132,6 +132,11 @@ export function isIdleExpired(lastInput: number, now: number, minutes: number): 
 // Printable ASCII only: macOS password fields cannot type e.g. Hangul.
 const NOT_ASCII = /[^\x20-\x7e]/;
 
+/** The form of a password that is hashed. NFC: macOS and Windows may compose Hangul differently. */
+function normalizePassword(password: string): string {
+	return password.normalize('NFC');
+}
+
 /** Passwords tried on this device since the last right one. */
 export interface Attempts {
 	/** Salt of the password they were tried against: another password starts at zero. */
@@ -161,7 +166,9 @@ export function readAttempts(raw: unknown, encoded: string): Attempts {
  * not undo it. What cannot be a password (too short, not ASCII) is not counted.
  */
 export function countAttempt(attempts: Attempts, password: string, now: number): Attempts {
-	if (password.length < MIN_COUNTED_LENGTH || NOT_ASCII.test(password)) return attempts;
+	// Judged as it is hashed: e.g. U+212A (Kelvin sign) is hashed as the ASCII K.
+	const hashed = normalizePassword(password);
+	if (hashed.length < MIN_COUNTED_LENGTH || NOT_ASCII.test(hashed)) return attempts;
 	return { salt: attempts.salt, failures: attempts.failures + 1, at: now };
 }
 
@@ -304,8 +311,7 @@ export function isLockOn(data: Pick<PluginData, 'password' | 'passwordUnreadable
 }
 
 async function derive(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number): Promise<Uint8Array> {
-	// NFC: macOS and Windows may compose Hangul differently.
-	const bytes = new TextEncoder().encode(password.normalize('NFC'));
+	const bytes = new TextEncoder().encode(normalizePassword(password));
 	const key = await crypto.subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveBits']);
 	const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
 	return new Uint8Array(bits);
