@@ -17,6 +17,7 @@ export const en = {
 		'If Touch ID, Windows Hello, or your fingerprint still works, unlock with it and set a new backup password in the plugin settings, leaving the current password empty.',
 	'lock.forgot.otherDevice':
 		'You can also set a new one on another device where Touch ID, Windows Hello, or fingerprint unlock works: an unlocked vault alone is not enough there. Sync brings it here.',
+	'lock.waitOver': 'You can try again now.',
 	'lock.wait': 'Too many wrong passwords. Wait {n} s, then try again.',
 	'lock.forgot.folder': 'On a computer, quit Obsidian first, then delete the plugin folder ({path}).',
 	'lock.forgot.warning': 'Warning: deleting that folder or its data.json also removes the lock on every device that syncs it.',
@@ -117,6 +118,8 @@ export const en = {
 	'password.notAscii': 'Use only English letters, numbers, and symbols (ASCII). Other characters may not be typeable on every device.',
 	'password.tooShort': 'Enter at least {min} characters.',
 	'password.mismatch': 'The two entries do not match.',
+	'password.notConfirmed':
+		'The check did not finish, so nothing was changed. Try again, or type the current backup password.',
 	'password.typeCurrent': 'Type the current backup password first.',
 	'password.changedElsewhere': 'The password was changed elsewhere in the meantime, so nothing was saved. Try again.',
 

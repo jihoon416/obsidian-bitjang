@@ -1,5 +1,6 @@
 import { Platform, Scope, type App } from 'obsidian';
 import { t } from './i18n.ts';
+import { waitSecondsLeft } from './logic.ts';
 import type { NativeAuth } from './native-auth.ts';
 import { platformText } from './platform-text.ts';
 import { watchPopupInput, wrapWindowOpen } from './platform/internals.ts';
@@ -50,6 +51,8 @@ interface Cover {
 	nativeButton: HTMLButtonElement | null;
 	passwordToggle: HTMLButtonElement | null;
 	status: HTMLElement;
+	/** The seconds of a wait, for the eyes only: a screen reader hears `status` once. */
+	countdown: HTMLElement;
 	/** The usual help for a forgotten password. */
 	help: HTMLElement;
 	/** Shown instead of the password form while the saved password cannot be read. */
@@ -95,6 +98,8 @@ export class LockScreen {
 	private message = '';
 	/** Styles the message as an error, not only by colour. */
 	private messageIsError = false;
+	/** A wait after wrong passwords that is being counted down. */
+	private wait: { startedAt: number; ms: number; timer: number } | null = null;
 	private native: NativeAuth | null = null;
 	private stopWatching: (() => void)[] = [];
 
@@ -176,6 +181,9 @@ export class LockScreen {
 			'aria-labelledby': 'bitjang-title',
 		});
 		add(panel, 'h2', { id: 'bitjang-title' }, t('lock.title'));
+		// Above the field: a phone's keyboard covers what is below it.
+		const status = add(panel, 'p', { class: 'bitjang-status', role: 'status' });
+		const countdown = add(panel, 'p', { class: 'bitjang-countdown', 'aria-hidden': 'true' });
 		const form = add(panel, 'form');
 		// Lets password managers offer autofill.
 		add(form, 'input', {
@@ -196,7 +204,6 @@ export class LockScreen {
 			'aria-label': t('lock.passwordLabel'),
 		});
 		const submit = add(form, 'button', { type: 'submit', class: 'mod-cta' }, t('lock.unlock'));
-		const status = add(panel, 'p', { class: 'bitjang-status', role: 'status' });
 		const help = add(panel, 'details');
 		add(help, 'summary', {}, t('lock.forgotSummary'));
 		add(help, 'p', {}, platformText('lock.forgot.device'));
@@ -222,6 +229,7 @@ export class LockScreen {
 			nativeButton: null,
 			passwordToggle: null,
 			status,
+			countdown,
 			help,
 			recovery,
 			disposers: [],
@@ -323,8 +331,8 @@ export class LockScreen {
 			(this.passwordOpen ? cover.password : button).focus();
 		});
 		// Above the password form, which is now the backup and starts collapsed.
-		cover.panel.insertBefore(button, cover.form);
-		cover.panel.insertBefore(toggle, cover.form);
+		cover.panel.insertBefore(button, cover.status);
+		cover.panel.insertBefore(toggle, cover.status);
 		cover.submit.classList.remove('mod-cta');
 		cover.nativeButton = button;
 		cover.passwordToggle = toggle;
@@ -349,6 +357,7 @@ export class LockScreen {
 		this.unshade();
 		if (!this.isLocked) return;
 		this.isLocked = false;
+		this.stopWait();
 		for (const stop of this.stopWatching.splice(0)) stop();
 		for (const doc of Array.from(this.covers.keys())) this.uncover(doc);
 		this.native?.cancel();
@@ -431,21 +440,44 @@ export class LockScreen {
 			this.unlock();
 			return;
 		}
-		if (waitMs > 0) this.setMessage(t('lock.wait', { n: Math.ceil(waitMs / 1000) }), true);
+		if (waitMs > 0) this.startWait(waitMs);
 		else this.setMessage(failed ? t('lock.checkFailed') : t('lock.wrongPassword'), true);
 		if (!failed) cover.password.value = '';
 		this.render();
 	}
 
+	private startWait(ms: number): void {
+		this.setMessage(t('lock.wait', { n: Math.ceil(ms / 1000) }), true);
+		const startedAt = Date.now();
+		const timer = window.setInterval(() => {
+			if (waitSecondsLeft(startedAt, ms, Date.now()) === 0) this.setMessage(t('lock.waitOver'));
+			this.render();
+		}, 500);
+		this.wait = { startedAt, ms, timer };
+	}
+
+	private stopWait(): void {
+		if (this.wait) window.clearInterval(this.wait.timer);
+		this.wait = null;
+	}
+
+	/** Any new message ends a countdown. */
 	private setMessage(message: string, isError = false): void {
+		this.stopWait();
 		this.message = message;
 		this.messageIsError = isError && message !== '';
 	}
 
 	private render(): void {
 		for (const cover of this.covers.values()) {
-			cover.status.textContent = this.message;
+			// Written only when it differs, so that it is not read out again.
+			if (cover.status.textContent !== this.message) cover.status.textContent = this.message;
 			cover.status.classList.toggle('bitjang-error', this.messageIsError);
+			// During a wait the message is for screen readers and the seconds are shown.
+			const wait = this.wait;
+			cover.status.classList.toggle('bitjang-unseen', wait !== null);
+			cover.countdown.hidden = wait === null;
+			if (wait) cover.countdown.textContent = t('lock.wait', { n: waitSecondsLeft(wait.startedAt, wait.ms, Date.now()) });
 			if (cover.nativeButton) cover.nativeButton.disabled = this.nativeBusy;
 			// No saved password to compare with: no form, no toggle, no help for a lost one.
 			const blocked = this.deps.passwordUnreadable();

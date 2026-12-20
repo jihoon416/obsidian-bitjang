@@ -82,9 +82,24 @@
 }
 
 /* Not by colour alone: bold as well. */
-.bitjang-status.bitjang-error {
+.bitjang-status.bitjang-error,
+.bitjang-countdown {
 	color: var(--text-error);
 	font-weight: var(--font-semibold);
+}
+
+.bitjang-countdown {
+	min-height: 1.5em;
+}
+
+/* Read out, not shown. */
+.bitjang-status.bitjang-unseen {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
 }
 
 /* Short password warning in the settings. */

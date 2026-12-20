@@ -15,6 +15,7 @@ import {
 	isIdleExpired,
 	isLockOn,
 	isNewerData,
+	needsSettingsWording,
 	parseData,
 	parseDeviceTimes,
 	proofNeeded,
@@ -408,7 +409,12 @@ export default class BitjangPlugin extends Plugin {
 			const result = await native?.authenticate(win);
 			if (relocked()) return { error: 'relocked' };
 			if (result === 'ok') return { proof };
-			return { error: 'device', message: native?.messages?.denied ?? t('lock.nativeDenied') };
+			if (needsSettingsWording(result ?? 'unavailable', this.helper?.roundTrip ?? null)) {
+				return { error: 'device', message: t('password.notConfirmed') };
+			}
+			const own =
+				result === 'unavailable' ? native?.messages?.unavailable : result === 'busy' ? native?.messages?.busy : native?.messages?.denied;
+			return { error: 'device', message: own ?? t(result === 'unavailable' ? 'lock.nativeUnavailable' : 'lock.nativeDenied') };
 		} catch (error) {
 			console.error('Bitjang: could not check who is changing the password', error);
 			return { error: 'failed' };

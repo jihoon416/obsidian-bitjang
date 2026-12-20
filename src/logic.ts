@@ -191,6 +191,24 @@ export function delayLeftMs({ failures, at }: Attempts, now: number): number {
 	return Math.min(delay, Math.max(0, at + delay - now));
 }
 
+/**
+ * Seconds of a wait still to show, 0 when it is over. A clock that went back since
+ * the start ends the countdown too: the next try decides.
+ */
+export function waitSecondsLeft(startedAt: number, waitMs: number, now: number): number {
+	const left = startedAt + waitMs - now;
+	return now < startedAt || left <= 0 ? 0 : Math.ceil(left / 1000);
+}
+
+/**
+ * The helper app's texts for a cancelled or unfinished check tell the user to press
+ * the lock screen's button, which the settings do not have. `helper` is null on a
+ * computer, whose texts fit both places.
+ */
+export function needsSettingsWording(result: NativeResult, helper: { failure: string | null } | null): boolean {
+	return result === 'denied' && helper !== null && (helper.failure === null || helper.failure === 'cancel');
+}
+
 /** The stored password at the moment the user showed that they may replace it. */
 export type ProvenPassword = Pick<PluginData, 'password' | 'passwordUnreadable'>;
 
