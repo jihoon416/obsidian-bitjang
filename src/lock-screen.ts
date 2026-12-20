@@ -1,6 +1,7 @@
 import { Platform, Scope, type App } from 'obsidian';
 import { t } from './i18n.ts';
 import { waitSecondsLeft } from './logic.ts';
+import { addRevealButton, maskPasswords } from './reveal.ts';
 import type { NativeAuth } from './native-auth.ts';
 import { platformText } from './platform-text.ts';
 import { watchPopupInput, wrapWindowOpen } from './platform/internals.ts';
@@ -168,6 +169,8 @@ export class LockScreen {
 	/** No-op when unlocked or already covered. */
 	cover(doc: Document): void {
 		if (!this.isLocked || this.covers.has(doc)) return;
+		// A password shown in the settings underneath is masked for after the unlock.
+		maskPasswords(doc);
 		const win = doc.defaultView;
 		const body = doc.body;
 		const root = createOverlay(doc, 'bitjang');
@@ -203,6 +206,7 @@ export class LockScreen {
 			placeholder: t('lock.passwordLabel'),
 			'aria-label': t('lock.passwordLabel'),
 		});
+		addRevealButton(password);
 		const submit = add(form, 'button', { type: 'submit', class: 'mod-cta' }, t('lock.unlock'));
 		const help = add(panel, 'details');
 		add(help, 'summary', {}, t('lock.forgotSummary'));
@@ -326,6 +330,7 @@ export class LockScreen {
 		});
 		toggle.addEventListener('click', () => {
 			this.passwordOpen = !this.passwordOpen;
+			maskPasswords(doc);
 			this.render();
 			// Collapsing hides the field that may have the focus.
 			(this.passwordOpen ? cover.password : button).focus();
@@ -418,6 +423,7 @@ export class LockScreen {
 
 	private async submit(cover: Cover): Promise<void> {
 		const value = cover.password.value;
+		maskPasswords(cover.password.ownerDocument);
 		if (!value || this.verifying) return;
 		const epoch = this.epoch;
 		this.verifying = true;

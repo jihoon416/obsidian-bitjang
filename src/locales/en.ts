@@ -37,6 +37,8 @@ export const en = {
 	'lock.checkFailed': 'Something went wrong while checking. Try again.',
 	'lock.wrongPassword': 'Incorrect password.',
 	'lock.hidePassword': 'Hide password',
+	'reveal.show': 'Show typed password',
+	'reveal.hide': 'Hide typed password',
 	'lock.usePassword': 'Use password',
 
 	'native.touchIdReason': 'Unlock vault',
