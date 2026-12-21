@@ -1,18 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { signedMessage } from '../src/helper-companion.ts';
 
 // The helper app signs a message and the plugin verifies it. If the two builders differ, every
 // unlock fails (or, worse, the domain prefix stops separating this key from other uses).
 // This reads the Java source only; it builds and runs nothing.
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const JAVA = 'android/src/io/github/jihoon416/bitjang/GateActivity.java';
-// Tried in this order: android/ beside the repository (first), then in the repository root.
-const CANDIDATES = [join(HERE, '..', '..', JAVA), join(HERE, '..', JAVA)];
+const JAVA = new URL('../android/src/io/github/jihoon416/bitjang/GateActivity.java', import.meta.url);
 
 const VAULT = '\u0001vault\u0001';
 const NONCE = '\u0002nonce\u0002';
@@ -61,9 +56,7 @@ function javaSignedMessage(source: string): string {
 }
 
 test('the app and the plugin build the same signed message', () => {
-	const path = CANDIDATES.find((p) => existsSync(p));
-	assert.ok(path, `GateActivity.java not found (looked in ${CANDIDATES.join(', ')})`);
-	const fromJava = javaSignedMessage(readFileSync(path, 'utf8'));
+	const fromJava = javaSignedMessage(readFileSync(JAVA, 'utf8'));
 	const fromPlugin = signedMessage({ vault: VAULT, nonce: NONCE });
 	assert.equal(fromJava, fromPlugin);
 	assert.deepEqual(Buffer.from(fromJava, 'utf8'), Buffer.from(fromPlugin, 'utf8'));
