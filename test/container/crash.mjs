@@ -1,5 +1,6 @@
 // Renderer-crash investigation: swap main.js, reload the renderer, swap back, reload,
-// for bitjang and for control plugins. No password is set, so no variant can prompt.
+// for bitjang and for control plugins. Only the raw-locked-* variants set a password;
+// they run the release build without the prelude, which sees Linux and cannot prompt.
 // The variants that keep the A9/A10 history are `CRASH_SWAP=... ONLY=... run.mjs`.
 // usage: node crash.mjs <variant...>
 import fs from 'node:fs';

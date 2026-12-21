@@ -42,7 +42,8 @@ export const RELOCK_AFTER_MS = DEFAULT_RELOCK_GRACE_SECONDS * 1000;
 /**
  * Relock policy (mobile only): lock again if the app stayed in the background for
  * the grace time or more, or if the clock went backwards in the meantime.
- * `suspended`: the helper app is being set up, which leaves this app on purpose.
+ * `suspended`: a trip to the helper app that is part of a flow (`suspendsRelock`,
+ * `holdsForSetup`).
  */
 export function shouldRelock(
 	hiddenAt: number | null,
@@ -54,14 +55,14 @@ export function shouldRelock(
 	return now - hiddenAt >= graceSeconds * 1000 || now < hiddenAt;
 }
 
-/** How long the helper dialog's own call may keep this app from relocking while it is in the background. */
+/** How long a call that is part of a flow may keep this app from relocking while it is in the background. */
 export const SETUP_AWAY_MAX_MS = 60_000;
 
 /**
- * The connect dialog of the helper app suspends the relock only for the short trip
- * of one call: the dialog is open, its call is still pending, and the app has been
- * away for less than `SETUP_AWAY_MAX_MS` (a clock that went backwards does not count).
- * Anything else relocks as usual, whatever dialog is open.
+ * Suspends the relock only for the short trip of one helper call: `setupOpen` (the
+ * connect dialog is open, or the settings are asking for proof), a call still pending
+ * or its answer under check, and less than `SETUP_AWAY_MAX_MS` away (a clock that
+ * went backwards does not count). Anything else relocks as usual.
  */
 export function suspendsRelock(
 	setupOpen: boolean,
@@ -284,12 +285,10 @@ export interface DataChange {
 }
 
 /**
- * What to write: everything already in the file (keys of newer or other versions
- * included), then the version, then the three known keys. Each of them comes from
- * the change if it has one and else from the file itself, never from what this
- * device holds in memory: that may be older than the file. So the password is
- * rewritten only by a change that brings one, and else stays as the file has it
- * (even an unreadable one); a file without a `password` key gets `null`, as before.
+ * What to write: everything already in the file (unknown keys too), then `v` and
+ * the three known keys, each from the change or else from the file, never from
+ * memory, which may be older. So only a change that brings a password rewrites it;
+ * otherwise even an unreadable one stays, and a missing key becomes `null`.
  */
 export function mergeData(raw: unknown, change: DataChange): Record<string, unknown> {
 	const rest: Record<string, unknown> =
@@ -305,11 +304,9 @@ export function mergeData(raw: unknown, change: DataChange): Record<string, unkn
 }
 
 /**
- * Anything malformed becomes the default: no password, and the default times.
- * An absent or null `password` means that none is set. A `password` that is there
- * but cannot be read (damaged, or a format of a newer version) is not "none": it
- * is reported as `passwordUnreadable`, and the lock must stay on. So is a file
- * of a newer layout version (`v`) with no password that can be read.
+ * Anything malformed becomes the default. An absent or null `password` means none
+ * is set. One that is there but cannot be read (damaged, or a newer format) is not
+ * "none": it is reported as `passwordUnreadable`, and the lock must stay on.
  */
 export function parseData(raw: unknown): PluginData {
 	const data = typeof raw === 'object' && raw !== null ? (raw as Partial<PluginData>) : {};

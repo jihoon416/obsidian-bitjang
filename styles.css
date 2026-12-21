@@ -129,7 +129,7 @@
 	clip-path: inset(50%);
 }
 
-/* Short password warning in the settings. */
+/* Settings: the Android warning about a vault in the app's own storage. */
 .bitjang-hint {
 	color: var(--text-warning);
 }
@@ -146,7 +146,7 @@
 	flex: none;
 }
 
-/* Tip in the helper app dialog. */
+/* Secondary text in the settings and the helper app dialog. */
 .bitjang-tip {
 	color: var(--text-muted);
 }

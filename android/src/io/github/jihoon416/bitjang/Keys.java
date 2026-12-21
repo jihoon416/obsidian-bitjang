@@ -66,8 +66,7 @@ final class Keys {
         return store().getCertificate(ALIAS).getPublicKey().getEncoded();
     }
 
-    /** Six digits that the plugin computes the same way from the pasted key. */
-    /** For pasting by hand: of the key alone, as before "Connect with this code". */
+    /** For pasting by hand: six digits of the key alone, which the plugin computes too. */
     static String confirmationCode(byte[] publicKey) throws Exception {
         return sixDigits(publicKey);
     }

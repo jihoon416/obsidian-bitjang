@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Korean: the wording the app had before it was moved into resources.
-     -->
+<!-- Korean. -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Obsidian용 빗장</string>
     <string name="gate_title">Obsidian 잠금 해제</string>

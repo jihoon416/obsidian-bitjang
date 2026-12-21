@@ -19,11 +19,9 @@
 #                                    the repository that holds the signing key
 #   BITJANG_KEYSTORE_FILE           key file name inside it (default release.p12)
 #   BITJANG_KEYSTORE_PASS_FILE      file name of the key's passphrase file inside it
-#                                    (default: see the script)
-#   BITJANG_KEY_ALIAS               key alias (default bitjang). A key made earlier
-#                                    under another alias needs that alias here (an alias
-#                                    that is not in the key file stops the build with a
-#                                    message; nothing is created)
+#                                    (default password.txt)
+#   BITJANG_KEY_ALIAS               key alias (default bitjang). An alias that is not
+#                                    in the key file stops the build; nothing is created
 #
 # Back the signing folder up: without it an installed app cannot be updated. A
 # missing key stops the build; a new one is created only with BITJANG_NEW_KEY=1.
@@ -117,7 +115,7 @@ sign() {
 	echo "Built $OUT/bitjang-helper.apk"
 }
 
-# A missing key must stop the build before any work, as before.
+# A missing key must stop the build before any work.
 case $STEP in sign | all) ensure_key ;; esac
 case $STEP in unsigned | all) build_unsigned ;; esac
 case $STEP in sign | all) sign ;; esac

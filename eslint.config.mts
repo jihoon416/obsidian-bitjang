@@ -6,7 +6,7 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'dist',
-		// Android helper app, and the Node scripts that draw its icons.
+		// Helper apps, and the Node scripts that draw the icons.
 		'android',
 		'ios',
 		'scripts',

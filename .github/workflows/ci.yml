@@ -36,8 +36,8 @@ jobs:
           test "$count" = "0"
       - name: No network APIs in the plugin source
         run: |
-          # Narrower than a plain grep on src, which also lists `require(` and
-          # `child_process` (used on purpose on Windows) and a URL in a comment.
+          # Network APIs only: `require(` and `child_process` are used on purpose
+          # (Windows Hello, Linux fingerprint).
           if grep -rnE "fetch\(|XMLHttpRequest|WebSocket|requestUrl|sendBeacon|EventSource" src; then
             echo "network API found in src" >&2
             exit 1

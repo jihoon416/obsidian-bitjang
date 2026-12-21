@@ -11,7 +11,7 @@ import { signedMessage } from '../src/helper-companion.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const JAVA = 'android/src/io/github/jihoon416/bitjang/GateActivity.java';
-// Two layouts are tried: test -> ../android (repository root), and test -> ../../android (one level deeper).
+// Tried in this order: android/ beside the repository (first), then in the repository root.
 const CANDIDATES = [join(HERE, '..', '..', JAVA), join(HERE, '..', JAVA)];
 
 const VAULT = '\u0001vault\u0001';

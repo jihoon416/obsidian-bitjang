@@ -1,4 +1,4 @@
-// Texts about the phone helper that read differently on iOS: the key with `.ios`.
+// Texts that read differently on iOS: the key with `.ios`.
 import { Platform } from 'obsidian';
 import { t, type MessageKey } from './i18n.ts';
 

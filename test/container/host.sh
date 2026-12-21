@@ -1,5 +1,6 @@
 #!/bin/bash
-# The ONLY thing phase 2 runs on the Mac. Creates, and later removes, nothing but
+# The only script of this harness that runs on the host. Of Docker objects it
+# creates, and later removes, nothing but
 #   container obsidian-bitjang-e2e, network obsidian-bitjang-net,
 #   image debian:bookworm-slim (only if it was not there before).
 # No build, no volume, no bind mount, no published port.
