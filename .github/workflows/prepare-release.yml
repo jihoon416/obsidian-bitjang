@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   branch:
     runs-on: ubuntu-latest
@@ -35,7 +39,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          printf '%s\n' "$VERSION" | grep -qxE '[0-9]+\.[0-9]+\.[0-9]+' || { echo "Not a version: $VERSION" >&2; exit 1; }
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version: $VERSION" >&2; exit 1; }
           current=$(node -p "require('./manifest.json').version")
           newest=$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)
           if [ "$newest" != "$VERSION" ] || [ "$current" = "$VERSION" ]; then

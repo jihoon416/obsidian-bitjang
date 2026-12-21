@@ -29,11 +29,11 @@ pnpm run build
 
 Both workflows are started from the Actions page, on the web or in GitHub Mobile, on `main`.
 
-1. **Prepare release** with the new version. It pushes a `release/<version>` branch; open the pull request from the link in the run summary and replace the TODO lines in `docs/release-notes/<version>.md` there. If the Android helper's sources changed since the latest release, also raise `VERSION_CODE` and `VERSION_NAME` in `android/build.sh` and `android/build-aab.sh`.
+1. **Prepare release** with the new version. It pushes a `release/<version>` branch; open the pull request from the link in the run summary and replace the TODO lines in `docs/release-notes/<version>.md` there. If the Android helper changed (other than comments) since the latest release, also raise `VERSION_CODE` and `VERSION_NAME` in `android/build.sh` and `android/build-aab.sh`.
 2. Merge when CI passes and wait for CI on `main`.
 3. **Release**. It creates a draft with the plugin files and the helper APK; check it and publish it on the Releases page, or set `publish`. Publishing creates the tag.
 
-The APK is signed again only when `android/src`, `android/res`, `android/AndroidManifest.xml` or `android/build.sh` changed since the latest release; otherwise that release's APK is checked and attached again. `helper` overrides this (`reuse` for changes that need no new APK, such as comments). A signing run waits until the maintainer approves the `release-signing` environment. `dry_run` builds and signs without creating a release.
+The APK is signed again only when `VERSION_CODE` is higher than that of the latest release's APK; otherwise that release's APK is checked and attached again. A run stops if `android/src`, `android/res`, `android/AndroidManifest.xml` or `android/build.sh` changed in more than comments without a new `VERSION_CODE` (`android/helper-plan.mjs`), because a published release cannot be changed. `helper=reuse` attaches the released APK anyway, with a warning. A signing run waits until the maintainer approves the `release-signing` environment. `dry_run` builds and signs without creating a release.
 
 The signing key is in that environment's secrets, put there once with `android/set-signing-secrets.sh` (run it again if the key changes). The app stores are not updated by the workflow.
 

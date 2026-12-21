@@ -4,8 +4,9 @@
 # built files and creates a draft release with the notes in docs/release-notes/.
 # The version tag is created when the draft is published.
 #
-# The APK is signed only when the helper app's sources changed since the latest
-# release; otherwise that release's APK is checked and attached again. Signing is
+# The APK is signed only when VERSION_CODE in android/build.sh is higher than that
+# of the latest release's APK; otherwise that release's APK is checked and attached
+# again (android/helper-plan.mjs stops if the helper's code changed anyway). Signing is
 # a job of its own in the `release-signing` environment, which waits for approval
 # and allows only main. It builds nothing: it gets the unsigned APK and runs
 # apksigner (android/ci-sign.sh).
@@ -15,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       helper:
-        description: "Android helper APK: auto (sign only if its sources changed), rebuild, or reuse the latest release's APK"
+        description: "Android helper APK: auto (sign only for a new versionCode), or reuse (attach the latest release's APK whatever changed)"
         type: choice
-        options: [auto, rebuild, reuse]
+        options: [auto, reuse]
         default: auto
       publish:
         description: "Publish right away (otherwise a draft is left to check)"
@@ -31,6 +32,11 @@ on:
 permissions:
   contents: read
 
+# bash with -o pipefail: a failing command in a pipe stops the step.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: release
   cancel-in-progress: false
@@ -43,15 +49,13 @@ jobs:
       checks: read
     outputs:
       version: ${{ steps.version.outputs.version }}
-      previous: ${{ steps.helper.outputs.previous }}
-      sign: ${{ steps.helper.outputs.sign }}
     steps:
       - name: Only from main
         run: test "$GITHUB_REF" = refs/heads/main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # All history and tags, to compare with the latest release.
+          # All tags, to see that this version has none.
           fetch-depth: 0
       - name: Version, release notes and CI
         id: version
@@ -60,7 +64,8 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           version=$(node -p "require('./manifest.json').version")
-          printf '%s\n' "$version" | grep -qxE '[0-9]+\.[0-9]+\.[0-9]+'
+          # The whole value, not one of its lines: it is written to the step outputs.
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$version" = "$(node -p "require('./package.json').version")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ "$DRY_RUN" = true ]; then
@@ -82,36 +87,6 @@ jobs:
               --jq '[.check_runs[].conclusion] | unique | join(",")')
             test "$result" = success || { echo "CI job '$name' has not passed on this commit (${result:-not finished})" >&2; exit 1; }
           done
-      - name: Does the helper APK have to be signed again?
-        id: helper
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          MODE: ${{ inputs.helper }}
-        run: |
-          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
-          case $DRY_RUN,$MODE in
-            true,* | false,rebuild) sign=true ;;
-            false,reuse) sign=false ;;
-            *)
-              # What goes into the APK. The other files in android/ do not.
-              set +e
-              git diff --quiet "refs/tags/$previous" HEAD -- \
-                android/src android/res android/AndroidManifest.xml android/build.sh
-              status=$?
-              set -e
-              case $status in
-                0) sign=false ;;
-                1) sign=true ;;
-                *) exit "$status" ;;
-              esac
-              ;;
-          esac
-          {
-            echo "previous=$previous"
-            echo "sign=$sign"
-          } >> "$GITHUB_OUTPUT"
-          echo "Latest release: $previous. Sign a new helper APK: $sign" | tee -a "$GITHUB_STEP_SUMMARY"
 
   plugin:
     needs: preflight
@@ -182,61 +157,83 @@ jobs:
     needs: preflight
     runs-on: ubuntu-latest
     outputs:
+      sign: ${{ steps.plan.outputs.sign }}
       unsigned_sha256: ${{ steps.build.outputs.sha256 }}
-    env:
-      PREVIOUS: ${{ needs.preflight.outputs.previous }}
-      SIGN: ${{ needs.preflight.outputs.sign }}
+      reused_sha256: ${{ steps.previous.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # All history and tags, for android/helper-plan.mjs.
+          fetch-depth: 0
       # The latest release's APK: the file GitHub recorded for that release, signed
       # with the release certificate.
       - name: Get and check the latest release's APK
+        id: previous
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           mkdir "$RUNNER_TEMP/previous"
           apk=$RUNNER_TEMP/previous/bitjang-helper.apk
-          gh release download "$PREVIOUS" --pattern bitjang-helper.apk --output "$apk"
-          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$PREVIOUS" \
+          gh release download "$previous" --pattern bitjang-helper.apk --output "$apk"
+          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$previous" \
             --jq '.assets[] | select(.name == "bitjang-helper.apk") | .digest')
           test "sha256:$(sha256sum "$apk" | cut -d ' ' -f 1)" = "$digest"
           # Releases here are immutable, so GitHub signs a record of their files.
-          gh release verify-asset "$PREVIOUS" "$apk"
+          gh release verify-asset "$previous" "$apk"
           sh android/check-apk-cert.sh "$apk"
+          code=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")
+          [[ $code =~ ^[0-9]+$ ]]
+          {
+            echo "release=$previous"
+            echo "code=$code"
+            echo "sha256=$(sha256sum "$apk" | cut -d ' ' -f 1)"
+          } >> "$GITHUB_OUTPUT"
+      - name: Does the helper APK have to be signed again?
+        id: plan
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.release }}
+          CODE: ${{ steps.previous.outputs.code }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          MODE: ${{ inputs.helper }}
+        run: |
+          # A dry run tries the build and the signing, whatever the versions are.
+          if [ "$DRY_RUN" = true ]; then
+            plan=sign=true
+          else
+            plan=$(node android/helper-plan.mjs "$CODE" "$MODE")
+          fi
+          echo "$plan" >> "$GITHUB_OUTPUT"
+          echo "Latest release: $PREVIOUS (helper versionCode $CODE). Sign a new helper APK: ${plan#sign=}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: env.SIGN == 'true'
+        if: steps.plan.outputs.sign == 'true'
         with:
           distribution: temurin
           java-version: 25
       - name: Build the unsigned APK
-        if: env.SIGN == 'true'
+        if: steps.plan.outputs.sign == 'true'
         id: build
         env:
+          CODE: ${{ steps.previous.outputs.code }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           sh android/build.sh unsigned
           apk=android/build/unsigned-aligned.apk
-          code() { "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$1" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p"; }
-          old=$(code "$RUNNER_TEMP/previous/bitjang-helper.apk")
-          new=$(code "$apk")
-          echo "versionCode: released $old, this build $new"
-          if [ "$DRY_RUN" != true ] && [ "$new" -le "$old" ]; then
-            echo "The helper app changed but its versionCode did not go up: raise VERSION_CODE and VERSION_NAME in android/build.sh and build-aab.sh." >&2
-            echo "If the APK does not have to change (comments only, say), run Release with helper=reuse." >&2
-            exit 1
-          fi
+          new=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")
+          echo "versionCode: released $CODE, this build $new"
+          [[ $new =~ ^[0-9]+$ ]]
+          [ "$DRY_RUN" = true ] || [ "$new" -gt "$CODE" ]
           echo "sha256=$(sha256sum "$apk" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.SIGN == 'true'
+        if: steps.plan.outputs.sign == 'true'
         with:
           name: unsigned-apk
           path: android/build/unsigned-aligned.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.SIGN == 'false'
+        if: steps.plan.outputs.sign == 'false'
         with:
           name: apk
           path: ${{ runner.temp }}/previous/bitjang-helper.apk
@@ -246,11 +243,13 @@ jobs:
   # job that sees the signing key.
   sign:
     needs: [preflight, helper]
-    if: needs.preflight.outputs.sign == 'true'
+    if: needs.helper.outputs.sign == 'true'
     runs-on: ubuntu-latest
     environment: release-signing
     permissions:
       contents: read
+    outputs:
+      sha256: ${{ steps.sign.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -261,6 +260,7 @@ jobs:
           name: unsigned-apk
           path: ${{ runner.temp }}/unsigned
       - name: Sign
+        id: sign
         env:
           UNSIGNED_SHA256: ${{ needs.helper.outputs.unsigned_sha256 }}
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -270,6 +270,7 @@ jobs:
           apk=$RUNNER_TEMP/unsigned/unsigned-aligned.apk
           test "$(sha256sum "$apk" | cut -d ' ' -f 1)" = "$UNSIGNED_SHA256"
           sh android/ci-sign.sh "$apk" "$RUNNER_TEMP/bitjang-helper.apk"
+          echo "sha256=$(sha256sum "$RUNNER_TEMP/bitjang-helper.apk" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # A dry run keeps no signed file: artifacts of a public repository can be
         # downloaded by others.
@@ -285,7 +286,7 @@ jobs:
     if: >-
       !cancelled() && !inputs.dry_run &&
       needs.plugin.result == 'success' && needs.helper.result == 'success' &&
-      (needs.sign.result == 'success' || (needs.sign.result == 'skipped' && needs.preflight.outputs.sign == 'false'))
+      (needs.sign.result == 'success' || (needs.sign.result == 'skipped' && needs.helper.outputs.sign == 'false'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -293,7 +294,7 @@ jobs:
       attestations: write
     env:
       VERSION: ${{ needs.preflight.outputs.version }}
-      SIGNED: ${{ needs.preflight.outputs.sign }}
+      SIGNED: ${{ needs.helper.outputs.sign }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
@@ -308,8 +309,14 @@ jobs:
         with:
           name: apk
           path: dist
-      - name: Check the APK's certificate
-        run: sh android/check-apk-cert.sh dist/bitjang-helper.apk
+      # Another job of the run could have replaced the artifact with another file,
+      # for example an older APK signed with the same key.
+      - name: Check that this is the APK that was signed or checked
+        env:
+          SHA256: ${{ needs.helper.outputs.sign == 'true' && needs.sign.outputs.sha256 || needs.helper.outputs.reused_sha256 }}
+        run: |
+          test "$(sha256sum dist/bitjang-helper.apk | cut -d ' ' -f 1)" = "$SHA256"
+          sh android/check-apk-cert.sh dist/bitjang-helper.apk
       - name: Attest build provenance of the plugin
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -329,6 +336,19 @@ jobs:
         run: |
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "A release $VERSION exists already. If it is a draft left by an earlier run, delete it and run again." >&2
+            exit 1
+          fi
+          # Checked again: a run can wait for days, or be re-run later. Publishing
+          # would use an existing tag, and an older version would become "latest".
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq ".[] | select(.ref == \"refs/tags/$VERSION\") | .ref")
+          if [ -n "$tag" ]; then
+            echo "The tag $VERSION exists already." >&2
+            exit 1
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          newest=$(printf '%s\n%s\n' "$latest" "$VERSION" | sort -V | tail -n 1)
+          if [ "$newest" != "$VERSION" ] || [ "$latest" = "$VERSION" ]; then
+            echo "$VERSION is not newer than the latest release, $latest." >&2
             exit 1
           fi
           cert=$(tr -d '[:space:]' < android/release-cert.sha256 | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')

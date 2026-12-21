@@ -25,9 +25,11 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
 printf '%s' "$KEYSTORE_B64" | base64 -d > "$work/key.p12"
+unset KEYSTORE_B64
 
 # The password goes through the environment, never the command line.
 "$APKSIGNER" sign --ks "$work/key.p12" --ks-key-alias "$KEY_ALIAS" \
 	--ks-pass env:KEYSTORE_PASSWORD --out "$work/signed.apk" "$IN"
+unset KEYSTORE_PASSWORD
 sh "$HERE/check-apk-cert.sh" "$work/signed.apk"
 mv "$work/signed.apk" "$OUT"

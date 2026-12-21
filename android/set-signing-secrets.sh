@@ -47,15 +47,22 @@ expected=$(tr -d '[:space:]' < "$CERT_FILE")
 	exit 1
 }
 
-# The key must not go into an environment that any branch can use.
-restricted=$(gh api "repos/$REPO/environments/$ENVIRONMENT" --jq '.deployment_branch_policy != null') || {
+# The key must not go into an environment that other branches can use, that signs
+# without approval, or that lets an admin skip the approval.
+protected=$(gh api "repos/$REPO/environments/$ENVIRONMENT" --jq '
+	.can_admins_bypass == false
+	and .deployment_branch_policy.custom_branch_policies == true
+	and any(.protection_rules[]; .type == "required_reviewers")') &&
+	branches=$(gh api "repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies" \
+		--jq '[.branch_policies[] | .type + ":" + .name] | join(",")') || {
 	echo "Cannot read the environment '$ENVIRONMENT' of $REPO." >&2
 	exit 1
 }
-[ "$restricted" = true ] || {
-	echo "The environment '$ENVIRONMENT' is open to every branch. Restrict it first." >&2
+if [ "$protected" != true ] || [ "$branches" != branch:main ]; then
+	echo "The environment '$ENVIRONMENT' is not protected as expected: it needs a required reviewer," >&2
+	echo "no admin bypass and 'main' as its only deployment branch (now: ${branches:-none})." >&2
 	exit 1
-}
+fi
 
 # `gh secret set` reads the value from standard input and encrypts it locally.
 # The password is the first line of its file, as keytool and apksigner read it.
