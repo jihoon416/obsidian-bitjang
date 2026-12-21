@@ -100,7 +100,7 @@ Google Play와 F-Droid에는 아직 없습니다. [GitHub 릴리스](https://git
 
 ### 2. APK 설치
 
-휴대폰에서 APK를 열어 해당 출처의 설치를 허용하거나, `adb install -r bitjang-helper.apk`를 실행한 뒤 **USB 디버깅을 끄세요**(켜 두면 컴퓨터가 Obsidian을 조작해 잠금을 없앨 수 있습니다). Samsung은 설치할 때 Auto Blocker를 껐다가 다시 켭니다. 보안 폴더를 쓰면 Obsidian 옆에 설치합니다. Google의 [개발자 인증](https://developer.android.com/developer-verification) 때문에 APK 설치에 단계가 늘 수 있습니다.
+휴대폰에서 APK를 열어 해당 출처의 설치를 허용하거나, `adb install -r bitjang-helper.apk`를 실행한 뒤 **USB 디버깅을 끄세요**(켜 두면 컴퓨터가 Obsidian을 조작해 잠금을 없앨 수 있습니다). Samsung은 설치할 때 Auto Blocker를 껐다가 다시 켭니다. 보안 폴더를 쓰면 Obsidian 옆에 설치합니다. 릴리스 APK의 패키지 이름과 서명 키는 Google의 [Android 개발자 인증](https://developer.android.com/developer-verification)에 등록되어 있습니다. Google은 등록된 앱의 설치 과정은 그대로라고 안내하므로, 이 인증 때문에 단계가 늘지는 않을 것입니다.
 
 ### 3. 연결
 

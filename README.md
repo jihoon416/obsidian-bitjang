@@ -100,7 +100,7 @@ Not yet on Google Play or F-Droid. Take the APK from the [GitHub releases](https
 
 ### 2. Install the APK
 
-Open the APK on the phone and allow installs from that source, or run `adb install -r bitjang-helper.apk` and then **turn USB debugging off** (left on, a computer can drive Obsidian and remove the lock). On Samsung, turn Auto Blocker off to install, then on again. With a Secure Folder, install it next to Obsidian. Google's [developer verification](https://developer.android.com/developer-verification) may add steps for APK installs.
+Open the APK on the phone and allow installs from that source, or run `adb install -r bitjang-helper.apk` and then **turn USB debugging off** (left on, a computer can drive Obsidian and remove the lock). On Samsung, turn Auto Blocker off to install, then on again. With a Secure Folder, install it next to Obsidian. The release APK's package name and signing key are registered for Google's [Android developer verification](https://developer.android.com/developer-verification). Google says the install experience of registered apps stays the same, so verification should add no steps.
 
 ### 3. Pair it with Obsidian
 
