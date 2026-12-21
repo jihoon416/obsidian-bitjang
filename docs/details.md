@@ -61,7 +61,7 @@ The snippet is turned on once per device and vault, when a password is first set
 
 The helper sends its public key with a freshly drawn number; you pick, out of three, the 6-digit code it shows for them. A key is taken only while the connect window is open and after you pick its code. There is one pick per window, and two different keys connect nothing until you reopen it. Fingerprint or Face ID unlock is turned on only after the helper signs a test message with the matching private key.
 
-**By paste** (a helper older than 1.8, or nothing arrives): use "Paste the public key instead", select "Copy public key" in the app, paste it, compare with the app's "Code for pasting by hand" (older apps show one code) and select "They match". The code has only about 20 bits and does not stop a deliberate attack. An older iOS build ignores the "Open" button.
+**By paste** (a helper older than 1.8, or nothing arrives): use "Paste the public key instead", select "Copy public key" in the app (from 1.9, under "When the connect button doesn't work"), paste it, compare with the app's "Code for pasting by hand" (older apps show one code) and select "They match". The code has only about 20 bits and does not stop a deliberate attack. An older iOS build ignores the "Open" button.
 
 One key per phone, paired separately for each vault. A link can only ask for a signature or open the helper's screen; it cannot create, replace or send a key. If you force-quit Obsidian within a few seconds of pairing, pair again.
 

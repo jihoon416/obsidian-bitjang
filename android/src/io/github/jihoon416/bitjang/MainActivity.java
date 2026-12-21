@@ -7,6 +7,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.TypedArray;
+import android.graphics.Typeface;
 import android.hardware.biometrics.BiometricManager;
 import android.net.Uri;
 import android.os.Bundle;
@@ -26,10 +27,16 @@ import java.security.InvalidKeyException;
 /**
  * Opened by the user, from the launcher or the plugin's button, for pairing. "Connect with this code" sends the
  * public key to Obsidian, where the user picks the code shown here; it can also be
- * copied and pasted by hand.
+ * copied and pasted by hand, from a section that is folded away until asked for.
  */
 public class MainActivity extends Activity {
+    private static final String MANUAL_OPEN = "manualOpen";
+
     private LinearLayout page;
+    /** Where {@link #text} and {@link #button} add: the page, or the folded section. */
+    private LinearLayout target;
+    /** The folded section; kept open over the trip to Obsidian and back. */
+    private boolean manualOpen;
     /** Part of the code on screen and of the offer; see Keys.offerCode. */
     private String nonce;
     private long nonceAt;
@@ -37,6 +44,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        manualOpen = state != null && state.getBoolean(MANUAL_OPEN);
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         int gap = Math.round(24 * getResources().getDisplayMetrics().density);
@@ -46,6 +54,12 @@ public class MainActivity extends Activity {
         scroll.setFitsSystemWindows(true);
         scroll.addView(page);
         setContentView(scroll);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(MANUAL_OPEN, manualOpen);
     }
 
     /** Again on every return: a finger may have been enrolled meanwhile. */
@@ -62,63 +76,118 @@ public class MainActivity extends Activity {
             nonceAt = SystemClock.elapsedRealtime();
         }
         page.removeAllViews();
+        target = page;
         text(getString(R.string.app_name), 22);
+        boolean hasKey = showKey();
+        // At the bottom and quiet: rarely needed, but never something to search for.
+        if (hasKey) quietButton(getString(R.string.create_new_key), view -> confirmReplace())
+                .setFilterTouchesWhenObscured(true);
+        quietButton(getString(R.string.privacy_policy), view -> openPrivacyPolicy());
+    }
+
+    /** What depends on the sensor and the key; true if a working key is on screen. */
+    private boolean showKey() {
         BiometricManager manager = getSystemService(BiometricManager.class);
         int can = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG);
         if (can != BiometricManager.BIOMETRIC_SUCCESS) {
             text(can == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
                     ? getString(R.string.no_fingerprint_enrolled)
                     : getString(R.string.sensor_unavailable), 16);
-            return;
+            return false;
         }
         try {
             if (Keys.signer() == null) {
                 text(getString(R.string.no_key_yet), 16);
                 button(getString(R.string.create_key), view -> createKey());
-                return;
+                return false;
             }
         } catch (KeyPermanentlyInvalidatedException e) {
             text(getString(R.string.key_invalidated), 16);
             button(getString(R.string.create_new_key), view -> createKey());
-            return;
+            return false;
         } catch (InvalidKeyException e) {
             // May pass by itself, so the old key goes only on an explicit yes.
             Log.w("Bitjang", "key problem", e);
             text(getString(R.string.key_unusable), 16);
-            button(getString(R.string.replace_key), view -> confirmReplace());
-            return;
+            button(getString(R.string.replace_key), view -> confirmReplace())
+                    .setFilterTouchesWhenObscured(true);
+            return false;
         } catch (Exception e) {
             failed(e);
-            return;
+            return false;
         }
         try {
             byte[] publicKey = Keys.publicKey();
             String encoded = Keys.encode(publicKey);
+            text(getString(R.string.key_ready), 16).setTypeface(Typeface.DEFAULT_BOLD);
             text(getString(R.string.confirmation_code), 16);
-            text(Keys.offerCode(encoded, nonce), 40);
+            String code = Keys.offerCode(encoded, nonce);
+            // TalkBack reads the digits one by one, not as a number in the hundred thousands.
+            text(code, 40).setContentDescription(String.join(" ", code.split("")));
+            text(getString(R.string.pairing_prerequisites), 16);
             text(getString(R.string.pairing_steps), 16);
             button(getString(R.string.connect_obsidian), view -> connect());
-            secondaryText(getString(R.string.copy_instead), 14);
-            button(getString(R.string.copy_public_key), view -> {
-                getSystemService(ClipboardManager.class)
-                        .setPrimaryClip(ClipData.newPlainText(getString(R.string.clip_label), encoded));
-                Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
-            });
-            secondaryText(getString(R.string.paste_code, Keys.confirmationCode(publicKey)), 14);
-            secondaryText(getString(R.string.public_key_note), 14);
-            secondaryText(encoded, 12).setTextIsSelectable(true);
+            addManualPath(publicKey, encoded);
+            return true;
         } catch (Exception e) {
             failed(e);
+            return false;
+        }
+    }
+
+    /** Copy and paste, for when the connect button gets no reaction. */
+    private void addManualPath(byte[] publicKey, String encoded) throws Exception {
+        Button toggle = quietButton("", null);
+        LinearLayout manual = new LinearLayout(this);
+        manual.setOrientation(LinearLayout.VERTICAL);
+        page.addView(manual);
+        target = manual;
+        secondaryText(getString(R.string.copy_instead), 14);
+        button(getString(R.string.copy_public_key), view -> {
+            getSystemService(ClipboardManager.class)
+                    .setPrimaryClip(ClipData.newPlainText(getString(R.string.clip_label), encoded));
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+        });
+        secondaryText(getString(R.string.paste_code, Keys.confirmationCode(publicKey)), 14);
+        secondaryText(getString(R.string.public_key_note), 14);
+        secondaryText(encoded, 12).setTextIsSelectable(true);
+        target = page;
+        toggle.setOnClickListener(view -> {
+            manualOpen = !manualOpen;
+            showManual(toggle, manual);
+        });
+        showManual(toggle, manual);
+    }
+
+    private void showManual(Button toggle, View manual) {
+        String label = getString(R.string.manual_toggle);
+        toggle.setText((manualOpen ? "\u25BE " : "\u25B8 ") + label);
+        // Without the triangle, which would be read out.
+        toggle.setContentDescription(label);
+        toggle.setStateDescription(getString(manualOpen ? R.string.expanded : R.string.collapsed));
+        manual.setVisibility(manualOpen ? View.VISIBLE : View.GONE);
+    }
+
+    private void openPrivacyPolicy() {
+        String url = getString(R.string.privacy_url);
+        try {
+            // The browser loads it: this app has no internet permission.
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, url, Toast.LENGTH_LONG).show();
         }
     }
 
     private void confirmReplace() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.discard_title)
                 .setMessage(R.string.discard_message)
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.discard_confirm, (dialog, which) -> createKey())
+                .setPositiveButton(R.string.discard_confirm, (shown, which) -> createKey())
                 .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+        // Enter on a keyboard cancels.
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
     }
 
     private void createKey() {
@@ -168,14 +237,28 @@ public class MainActivity extends Activity {
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         view.setPadding(0, 0, 0, sp);
-        page.addView(view);
+        target.addView(view);
         return view;
     }
 
-    private void button(String label, View.OnClickListener action) {
-        Button button = new Button(this);
+    private Button button(String label, View.OnClickListener action) {
+        return add(new Button(this), label, action);
+    }
+
+    /** A button without a background, in the dimmer colour. */
+    private Button quietButton(String label, View.OnClickListener action) {
+        Button button = add(new Button(this, null, android.R.attr.borderlessButtonStyle), label, action);
+        TypedArray theme = obtainStyledAttributes(new int[] {android.R.attr.textColorSecondary});
+        button.setTextColor(theme.getColorStateList(0));
+        theme.recycle();
+        button.setAllCaps(false);
+        return button;
+    }
+
+    private Button add(Button button, String label, View.OnClickListener action) {
         button.setText(label);
         button.setOnClickListener(action);
-        page.addView(button);
+        target.addView(button);
+        return button;
     }
 }

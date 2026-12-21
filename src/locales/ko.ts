@@ -151,7 +151,7 @@ export const ko: Messages = {
 	'helper.modal.offerRetry': '지문 확인이 끝나지 않았습니다. "다시 시도"를 누르세요.',
 	'helper.modal.getApp': '도우미 앱 받기 (GitHub 릴리스)',
 	'helper.modal.paste': '공개키를 직접 붙여넣기',
-	'helper.modal.pasteHow': '앱에 "이 코드로 연결하기" 버튼이 없거나 여기서 반응이 없으면, 앱에서 "공개키 복사"를 눌러 아래에 붙여넣고 코드가 같은지 확인하세요.',
+	'helper.modal.pasteHow': '앱에 "이 코드로 연결하기" 버튼이 없거나 여기서 반응이 없으면, 앱에서 "공개키 복사"(새 버전은 "연결 버튼이 동작하지 않을 때" 안에 있음)를 눌러 아래에 붙여넣고 코드가 같은지 확인하세요.',
 	'helper.modal.chooser':
 		'연결하거나 시험하는 중에 앱을 고르라는 선택창이 뜨면 중단하고, bitjang-helper 링크를 처리하는 다른 앱을 지우세요.',
 	'helper.modal.lockoutWarning': '지문을 여러 번 틀리면 휴대폰 자체가 잠길 수 있습니다.',

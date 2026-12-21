@@ -19,7 +19,7 @@ Bitjang and its Android helper app do not collect, transmit, share or sell any d
 
 ### What the Android helper app stores
 - One private key in the Android Keystore (alias `gate-v1`, EC P-256). It cannot be exported, and every signature needs a strong biometric (fingerprint) check. The app stores no notes, no fingerprint data, no files and no settings, and it cannot read your vault. Android backup is off for the app.
-- The public key goes to Obsidian when you press "Connect with this code" in the helper app, or to the clipboard when you press "Copy public key". It is not a secret. The connect window in Obsidian has a link to github.com that your browser opens only if you select it.
+- The public key goes to Obsidian when you press "Connect with this code" in the helper app, or to the clipboard when you press "Copy public key". It is not a secret. The connect window in Obsidian and the helper app have links to github.com (the helper app's is to this policy) that your browser opens only if you select them.
 
 ### Permissions
 The Android app requests one permission: `USE_BIOMETRIC` (to show the fingerprint prompt). It has no internet permission.
@@ -57,7 +57,7 @@ Bitjang과 Android 도우미 앱은 어떤 데이터도 수집·전송·공유·
 
 ### Android 도우미 앱이 저장하는 것
 - Android Keystore의 개인키 하나(별칭 `gate-v1`, EC P-256). 밖으로 꺼낼 수 없고 서명할 때마다 강한 생체인증(지문)이 필요합니다. 노트·지문 정보·파일·설정을 저장하지 않고 보관함을 읽지 못합니다. 앱의 Android 백업은 꺼져 있습니다.
-- 공개키는 도우미 앱에서 "이 코드로 연결하기"를 누르면 Obsidian으로 가고, "공개키 복사"를 누르면 클립보드로 갑니다. 비밀이 아닙니다. Obsidian의 연결 창에는 누를 때만 브라우저에서 열리는 github.com 링크가 있습니다.
+- 공개키는 도우미 앱에서 "이 코드로 연결하기"를 누르면 Obsidian으로 가고, "공개키 복사"를 누르면 클립보드로 갑니다. 비밀이 아닙니다. Obsidian의 연결 창과 도우미 앱에는 누를 때만 브라우저에서 열리는 github.com 링크가 있습니다(도우미 앱의 링크는 이 방침입니다).
 
 ### 권한
 Android 앱의 권한은 `USE_BIOMETRIC`(지문 확인 창 표시) 하나이며 인터넷 권한이 없습니다.

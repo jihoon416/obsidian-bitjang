@@ -158,7 +158,7 @@ export const en = {
 	'helper.modal.offerRetry': 'Fingerprint check did not finish. Select "Try again".',
 	'helper.modal.getApp': 'Get the helper app (GitHub releases)',
 	'helper.modal.paste': 'Paste the public key instead',
-	'helper.modal.pasteHow': 'If the app has no "Connect with this code" button or nothing happens here: select "Copy public key" in the app, paste it below and check that the code matches.',
+	'helper.modal.pasteHow': 'If the app has no "Connect with this code" button or nothing happens here: select "Copy public key" in the app (in newer versions, under "When the connect button doesn\'t work"), paste it below and check that the code matches.',
 	'helper.modal.chooser':
 		'If an app chooser appears while setting up or testing, stop and remove the other app that handles bitjang-helper links.',
 	'helper.modal.lockoutWarning': 'Too many wrong fingerprints can lock the phone itself.',
