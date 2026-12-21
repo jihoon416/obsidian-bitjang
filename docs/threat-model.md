@@ -1,6 +1,6 @@
 # Threat model / 위협 모델
 
-Source of truth for the claims in `README.md` and `SECURITY.md`. The rows rest on the code in this repository, its tests, or a check noted in the row (see "Evidence"). Keep this file and the README tables in sync.
+Source of truth for the claims in `README.md`, `docs/details.md` and `SECURITY.md` (Korean: the `.ko.md` files). The rows rest on the code in this repository, its tests, or a check noted in the row (see "Evidence"). Keep this file and the README tables in sync.
 
 ## English
 
@@ -22,7 +22,7 @@ A screen lock for the whole Obsidian window of one vault. It is not encryption. 
 | Person reading files with another program, or copying the vault or disk | **No** | No encryption. Biggest source of misunderstanding; kept first in the README table. |
 | Anyone who can disable the plugin: Restricted mode, deleting the plugin folder, developer tools | No | Documented in the README. |
 | Another running plugin while unlocked, `obsidian://` links, CLI, widgets, Local REST API | No | These do not go through the lock screen. |
-| The moment before the plugin loads | Partly | Desktop: start-up snapshot blanked by `styles.css`, depends on undocumented behavior. Phone: only with `bitjang-mobile-startup.css` turned on. Measured in a Linux container; the author confirmed it on a Mac, a Windows PC and an Android phone with builds before 0.1.1. |
+| The moment before the plugin loads | Partly | Desktop: start-up snapshot blanked by `styles.css`, depends on undocumented behavior. Phone: only with `bitjang-mobile-startup.css` turned on. Measured in a Linux container and checked by the maintainer on real devices. |
 | Phone previews while unlocked: Android recent apps, iOS app switcher | **No: the note is visible** | The OS takes the preview and the plugin does not hide the notes in it. Android: reproduced on an emulator. iOS: seen on an iPhone 16e. |
 | Whoever holds the Sync account or `data.json` | Hash exposed | The password hash can be attacked offline. A new password needs at least 8 printable ASCII characters; ones of 4 to 7 set with an earlier version still work and are weak against this. There is no list of common passwords. |
 | Someone at an unlocked vault who wants to change the password or connect a helper app | Partly | The settings ask for the current password or a new device authentication; having just unlocked does not count (`proofNeeded` in `src/logic.ts`, `proveOwner` in `src/main.ts`). A save is refused if the file holds another password than the proven one, and dropped if the vault locked during the check. Not asked: with no password, or with an unreadable one on a device without authentication of its own. The auto-lock and re-lock settings, turning off fingerprint or Face ID unlock, and turning on the Linux fingerprint (it needs a finger enrolled for the OS user) ask nothing. Whoever can disable the plugin, edit `data.json` or use developer tools is not stopped. A change reaches every synced device. |
@@ -40,7 +40,7 @@ A screen lock for the whole Obsidian window of one vault. It is not encryption. 
 
 ### Password record
 
-`data.json` holds `pbkdf2-sha256$600000$<salt>$<hash>` in a single string, so a Sync merge cannot split salt and hash. The password is never stored. Android helper key: an EC P-256 signing key (SHA256withECDSA) in the Android Keystore, signs only after a strong-biometric prompt, invalidated when a fingerprint is added (`setInvalidatedByBiometricEnrollment`). iOS helper key (on a device, only key creation and signing after Face ID have been seen): an EC P-256 key in the Secure Enclave, `biometryCurrentSet`, no passcode fallback.
+`data.json` holds `pbkdf2-sha256$600000$<salt>$<hash>` in a single string, so a Sync merge cannot split salt and hash. The password is never stored. Android helper key: an EC P-256 signing key (SHA256withECDSA) in the Android Keystore, signs only after a strong-biometric prompt, invalidated when a fingerprint is added (`setInvalidatedByBiometricEnrollment`). iOS helper key (that the key ends when fingers or Face ID change, and that the passcode is refused, have not been checked): an EC P-256 key in the Secure Enclave, `biometryCurrentSet`, no passcode fallback.
 
 ### Out of scope for this project
 
@@ -50,7 +50,7 @@ Encrypting notes, protecting against a compromised operating system, protecting 
 
 - Code: `src/` (the `lock-screen.ts`, `logic.ts`, `main.ts`, `settings.ts`, `platform/internals.ts`, `phone-helper.ts`, `helper-auth.ts`).
 - Tests: `test/` unit tests and `test/container/` Linux container run.
-- Real-device checks were done by the author: Mac, Windows and Android on builds before 0.1.1, and a smaller set on one iPhone 16e (see the README platform table). Later changes have not been re-checked on a real Mac, Windows PC or Android phone.
+- The maintainer checks released versions on real Windows, macOS, iOS and Android devices. That is ordinary use: the attacks in the table were not tried there, and Linux is not checked on a device.
 - The Android pairing flow was reviewed within the project, by AI agents. There has been no independent third-party security audit. To report a problem, see [SECURITY.md](../SECURITY.md).
 
 ## 한국어
@@ -73,7 +73,7 @@ Encrypting notes, protecting against a compromised operating system, protecting 
 | 다른 프로그램으로 파일을 읽거나 보관함·디스크를 복사하는 사람 | **아니오** | 암호화가 없습니다. 가장 큰 오해 지점이라 README 표 맨 위에 둡니다. |
 | 플러그인을 끌 수 있는 사람(제한 모드, 폴더 삭제, 개발자 도구) | 아니오 | README에 적혀 있습니다. |
 | 잠금이 풀린 상태의 다른 플러그인, `obsidian://`, CLI, 위젯, Local REST API | 아니오 | 잠금 화면을 거치지 않습니다. |
-| 플러그인 로드 전 순간 | 일부 | 컴퓨터: `styles.css`가 시작 스냅샷을 비움(비공개 동작에 의존). 휴대폰: `bitjang-mobile-startup.css`를 켠 경우만. Linux 컨테이너에서 측정했고, 작성자가 0.1.1 이전 빌드로 Mac·Windows·Android 실기에서 확인했습니다. |
+| 플러그인 로드 전 순간 | 일부 | 컴퓨터: `styles.css`가 시작 스냅샷을 비움(비공개 동작에 의존). 휴대폰: `bitjang-mobile-startup.css`를 켠 경우만. Linux 컨테이너에서 측정했고, 메인테이너가 실제 기기에서 확인합니다. |
 | 잠금이 풀린 상태의 휴대폰 미리보기: Android 최근 앱, iOS 앱 전환기 | **아니오: 노트가 보임** | 미리보기는 OS가 만들며 플러그인이 그 안의 노트를 가리지 못합니다. Android는 에뮬레이터에서 재현, iOS는 iPhone 16e에서 확인. |
 | Sync 계정이나 `data.json`을 가진 사람 | 해시 노출 | 비밀번호 해시를 오프라인으로 공격할 수 있습니다. 새 비밀번호는 출력 가능한 ASCII 8자 이상입니다. 이전 버전에서 정한 4~7자는 계속 쓸 수 있고 약합니다. 흔한 비밀번호 차단 목록은 없습니다. |
 | 잠금이 풀린 보관함 앞에서 비밀번호를 바꾸거나 도우미 앱을 연결하려는 사람 | 일부 | 설정이 현재 비밀번호나 새 기기 인증을 요구하며, 방금 열었다는 것은 인정하지 않습니다(`src/logic.ts`의 `proofNeeded`, `src/main.ts`의 `proveOwner`). 파일에 확인한 것과 다른 비밀번호가 있으면 저장하지 않고, 확인 중에 잠기면 버립니다. 비밀번호가 없거나, 읽을 수 없는 비밀번호이고 기기 인증도 없으면 묻지 않습니다. 자동 잠금·재잠금 설정, 지문·Face ID 해제 끄기, Linux 지문 켜기(OS 계정에 등록된 지문이 필요)는 묻지 않습니다. 플러그인을 끄거나 `data.json`을 고치거나 개발자 도구를 쓸 수 있으면 막지 못합니다. 바뀐 값은 모든 동기화 기기로 퍼집니다. |
@@ -95,11 +95,11 @@ Encrypting notes, protecting against a compromised operating system, protecting 
 
 ### 비밀번호 기록
 
-`data.json`에는 `pbkdf2-sha256$600000$<salt>$<hash>`를 문자열 하나로 저장하므로 Sync 병합이 salt와 해시를 갈라놓을 수 없습니다. 비밀번호는 저장하지 않습니다. Android 도우미 키: Android Keystore의 EC P-256 서명 키(SHA256withECDSA)로, 강한 생체인증 창을 통과해야만 서명하고 지문이 새로 등록되면 무효가 됩니다(`setInvalidatedByBiometricEnrollment`). iOS 도우미 키(기기에서는 키 생성과 Face ID 뒤 서명만 확인): Secure Enclave의 EC P-256 키, `biometryCurrentSet`, 암호 대체 없음.
+`data.json`에는 `pbkdf2-sha256$600000$<salt>$<hash>`를 문자열 하나로 저장하므로 Sync 병합이 salt와 해시를 갈라놓을 수 없습니다. 비밀번호는 저장하지 않습니다. Android 도우미 키: Android Keystore의 EC P-256 서명 키(SHA256withECDSA)로, 강한 생체인증 창을 통과해야만 서명하고 지문이 새로 등록되면 무효가 됩니다(`setInvalidatedByBiometricEnrollment`). iOS 도우미 키(지문·Face ID를 바꾸면 키가 끝나는지, 암호를 거부하는지는 확인하지 않음): Secure Enclave의 EC P-256 키, `biometryCurrentSet`, 암호 대체 없음.
 
 ### 근거
 
 - 코드: `src/`(`lock-screen.ts`, `logic.ts`, `main.ts`, `settings.ts`, `platform/internals.ts`, `phone-helper.ts`, `helper-auth.ts`).
 - 시험: `test/` 단위 시험과 `test/container/` Linux 컨테이너 시험.
-- 실기기 확인은 작성자가 했습니다. Mac·Windows·Android는 0.1.1 이전 빌드로, iPhone 16e 한 대에서는 더 적은 항목을 했습니다(README 플랫폼 표). 이후 변경은 실제 Mac, Windows PC, Android 휴대폰에서 다시 확인하지 않았습니다.
+- 메인테이너는 릴리스한 버전을 Windows, macOS, iOS, Android 실제 기기에서 확인합니다. 이는 일반 사용 확인이며, 표의 공격들을 기기에서 시험한 것은 아닙니다. Linux는 기기에서 확인하지 않습니다.
 - Android 연결 절차는 프로젝트 안에서 AI 에이전트가 검토했습니다. 독립된 제3자의 보안 감사는 받지 않았습니다. 문제 신고는 [SECURITY.md](../SECURITY.md)를 보세요.

@@ -26,3 +26,5 @@ pnpm run build
 ## License
 
 This project is under the MIT License (see `LICENSE`). Contributions are made under the same license.
+
+`pnpm run build:e2e` makes a test build in `e2e-build/main.js` with the automatic biometric prompt turned off. Do not distribute it.
