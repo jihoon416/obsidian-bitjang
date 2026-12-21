@@ -44,6 +44,7 @@ It protects against a person at your computer or holding your phone while the va
 | Android recent apps, iOS app switcher, while unlocked | No | The note is visible in the preview. |
 | Someone with your Sync account or `data.json` | No | The password hash can be attacked offline; short or common passwords are weak. |
 | Password guessing at the lock screen | Slowed | A wait after 4 wrong tries, up to 5 minutes. No permanent lockout. |
+| The native buttons, menus, sheets and other controls of Obsidian 1.16 on iOS and Android 12+ (early access only as of 2026-12-21) | Not checked | On by default in 1.16. To avoid them, turn them off in Obsidian's Settings → Interface. |
 
 More cases, including malicious apps on a phone, are in the [threat model](docs/threat-model.md); smaller gaps are in [Known limitations](docs/details.md#known-limitations).
 
