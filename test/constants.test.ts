@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { HELPER_PACKAGE, HELPER_SCHEME } from '../src/constants.ts';
 import { companion } from '../src/helper-companion.ts';
@@ -13,10 +13,8 @@ test('the start link uses the scheme constant', () => {
 	assert.equal(companion.launchUrl({ nonce: 'n', vault: 'v' }), `${HELPER_SCHEME}://unlock?v=1&n=n&vault=v`);
 });
 
-// The helper app lives in ../android; skipped where that folder is not part of the checkout.
-const manifestPath = new URL('../../android/AndroidManifest.xml', import.meta.url);
-test('the Android manifest names the same package and scheme', { skip: !existsSync(manifestPath) }, () => {
-	const manifest = readFileSync(manifestPath, 'utf8');
+test('the Android manifest names the same package and scheme', () => {
+	const manifest = readFileSync(new URL('../android/AndroidManifest.xml', import.meta.url), 'utf8');
 	assert.ok(manifest.includes(`package="${HELPER_PACKAGE}"`));
 	assert.match(manifest, new RegExp(`android:scheme="${HELPER_SCHEME}"`));
 });
