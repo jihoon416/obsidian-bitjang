@@ -14,7 +14,7 @@ gh attestation verify styles.css -R jihoon416/obsidian-bitjang
 
 어느 저장소와 워크플로가 만들었는지를 보여 줄 뿐 보안 감사가 아닙니다.
 
-도우미 APK는 메인테이너의 컴퓨터에서 빌드·서명하므로 attestation이 없습니다. 패키지 이름과 서명 인증서 SHA-256을 확인하세요(릴리스 노트에도 있음).
+릴리스 워크플로가 빌드한 도우미 APK에도 attestation이 있습니다(`gh attestation verify bitjang-helper.apk -R jihoon416/obsidian-bitjang`). 0.1.7까지의 APK는 메인테이너의 컴퓨터에서 빌드·서명한 것이라 attestation이 없고, 이후 릴리스가 같은 파일을 다시 첨부한 경우도 같습니다. 어느 APK든 패키지 이름과 서명 인증서 SHA-256을 확인하세요(릴리스 노트에도 있음).
 
 ```
 io.github.jihoon416.bitjang

@@ -1,0 +1,80 @@
+# Step 1 of a release: a branch with the version bump and a release notes file.
+# Start it from the Actions page (web or mobile), then open the pull request with
+# the link in the run summary, write the notes there, and merge once CI passes.
+# The pull request is opened by hand so that CI runs on it: pull requests and
+# pushes made with the workflow token do not start workflows by themselves.
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version, for example 0.1.8"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  branch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Only from main
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Bump the version and add the release notes file
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version: $VERSION" >&2; exit 1; }
+          current=$(node -p "require('./manifest.json').version")
+          newest=$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)
+          if [ "$newest" != "$VERSION" ] || [ "$current" = "$VERSION" ]; then
+            echo "$VERSION is not newer than $current" >&2
+            exit 1
+          fi
+          git switch -c "release/$VERSION"
+          # Runs version-bump.mjs too (the `version` script in package.json).
+          npm version "$VERSION" --no-git-tag-version
+          notes=docs/release-notes/$VERSION.md
+          mkdir -p docs/release-notes
+          if [ ! -f "$notes" ]; then
+            printf '%s\n' \
+              "# Bitjang $VERSION" "" \
+              "- TODO: what changed" \
+              "- TODO: what was tried on a device, and what was not" "" \
+              "---" "" \
+              "# Bitjang(빗장) $VERSION" "" \
+              "- TODO: 바뀐 것" \
+              "- TODO: 기기에서 시험한 것과 안 한 것" > "$notes"
+          fi
+      - name: Push the branch
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json manifest.json versions.json docs/release-notes
+          git commit -m "$VERSION"
+          gh auth setup-git
+          git push origin "release/$VERSION"
+          {
+            echo "### Next"
+            echo "1. [Open the pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...release/$VERSION?expand=1)"
+            echo "2. Replace every TODO in \`docs/release-notes/$VERSION.md\`."
+            echo "3. Merge when CI passes, wait for CI on main, then run **Release**."
+          } >> "$GITHUB_STEP_SUMMARY"
