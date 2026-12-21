@@ -100,7 +100,7 @@ Not yet on Google Play or F-Droid. Take the APK from the [GitHub releases](https
 
 ### 2. Install the APK
 
-Open the APK on the phone and allow installs from that source, or run `adb install -r bitjang-helper.apk` and then **turn USB debugging off** (left on, a computer can drive Obsidian and remove the lock). On Samsung, turn Auto Blocker off to install, then on again. With a Secure Folder, install it next to Obsidian. The release APK's package name and signing key are registered for Google's [Android developer verification](https://developer.android.com/developer-verification). Google says the install experience of registered apps stays the same, so verification should add no steps.
+Open the APK on the phone and allow installs from that source, or run `adb install -r bitjang-helper.apk` and then **turn USB debugging off** (left on, a computer can drive Obsidian and remove the lock). On Samsung, turn Auto Blocker off to install or update, then on again. With a Secure Folder, install it next to Obsidian. The release APK's package name and signing key are registered for Google's [Android developer verification](https://developer.android.com/developer-verification). Google says the install experience of registered apps stays the same, so verification should add no steps.
 
 ### 3. Pair it with Obsidian
 
@@ -111,7 +111,7 @@ Open the APK on the phone and allow installs from that source, or run `adb insta
 
 Finish within 2 minutes of opening the connect window, or unlock and start again. If nothing arrives, or with a helper older than 1.8, see [pairing by paste](docs/details.md#pairing).
 
-> **If an app chooser appears, stop**: another app handles `bitjang-helper` links. Install the helper only from a source you trust. An app imitating it could catch the "Open" button and, if you pick its code, unlock without your fingerprint; to avoid that, open the helper from the app list. ([threat model](docs/threat-model.md))
+> **If an app chooser appears, stop**: another app handles `bitjang-helper` links. Remove it and pair again. The plugin cannot prove that the helper is genuine or detect an imitation, so install it only from a source you trust. An app imitating it could catch the "Open" button and, if you pick its code, unlock without your fingerprint; to avoid that, open the helper from the app list. ([threat model](docs/threat-model.md))
 
 **Afterwards:** several wrong fingerprints can lock the phone itself. A newly enrolled fingerprint, or clearing or reinstalling the helper, ends the key: see [Recovery](#recovery). The plugin cannot revoke the key of a lost phone; use the phone's remote wipe and change the password.
 
@@ -139,7 +139,7 @@ Then restart Obsidian. A new device is not locked until it has synced and you ha
 | Forgot the password, and biometric unlock works on this device (including Linux) | Unlock with it, then set a new password, leaving the current one empty. |
 | Forgot the password, computer without it | Delete `<config folder>/plugins/bitjang/data.json` (warning below). |
 | Forgot the password, phone without it | Set a new one on a device with biometric unlock (or on a computer after deleting `data.json`); Sync carries it to the lock screen. |
-| "The saved password cannot be read" | `data.json` is damaged or from a newer version, and **the vault stays locked on purpose**. Unlock with biometrics and set a new password, update the plugin, or restore or delete `data.json`. |
+| "The saved password cannot be read" | `data.json` is damaged or from a newer version, and **the vault stays locked on purpose**. Unlock with biometrics and set a new password, update the plugin, or quit Obsidian and restore or delete `data.json`. |
 | The iOS helper stopped opening (7 days) | Unlock with your password and [install it again over the old app](ios/README.md#after-7-days-and-when-you-have-to-pair-again). |
 | Fingerprints or Face ID changed, or the helper was cleared or reinstalled | Create a new key in the helper, unlock with your password, turn the unlock off and pair again. |
 | Android, none of the above | Vault in shared storage: delete the plugin folder with a file manager. **Vault in the Obsidian app's private storage: only clearing the app's data works, and unsynced notes are lost.** |

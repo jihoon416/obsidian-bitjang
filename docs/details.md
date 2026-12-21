@@ -45,7 +45,7 @@ While a fingerprint or Face ID check, from that window or from the settings befo
 
 ## Linux fingerprint (experimental)
 
-**Not tested on real hardware.** On by default, and offered only when `fprintd` is installed and a finger is enrolled for your user account. This is checked when the plugin loads and when you turn the switch on, so restart Obsidian after enrolling. It unlocks only when `fprintd-verify` reports a match.
+**Not tested on real hardware.** On by default, and offered only when `fprintd` is installed and a finger is enrolled for your user account. This is checked when the plugin loads and when you turn the switch on, so restart Obsidian after enrolling. It unlocks only when `fprintd-verify` reports a match. Both programs are looked for only in `/usr/bin`, `/usr/sbin`, `/bin`, `/usr/local/bin` and `/run/current-system/sw/bin`; how they are run is in the [threat model](threat-model.md).
 
 - **Any finger enrolled for your user account opens the vault**, so anyone who can enroll one (for example by knowing your account password) can too. A fingerprint is weaker than your Bitjang password. Readers that cannot tell enrolled fingers apart accept only one of them.
 - There is no system dialog. While Obsidian waits (up to 30 seconds), `sudo` and the screen lock cannot use the sensor. Leaving or hiding the window stops the wait.
@@ -67,7 +67,7 @@ One key per phone, paired separately for each vault. A link can only ask for a s
 
 ## A password that cannot be read, and errors
 
-The last rows of the [threat model](threat-model.md) say when the vault stays locked (a damaged or newer password entry) and when it opens on purpose (a `data.json` that is not valid JSON, or an unexpected error). If you see the notice for the latter, check `data.json` and set the password again. A lock screen already showing keeps the old password if Sync deletes the password data (until Obsidian restarts), and picks up a new one set on another device at once.
+The last rows of the [threat model](threat-model.md) say when the vault stays locked (a damaged or newer password entry) and when it opens on purpose (a `data.json` that is not valid JSON, or an unexpected error). If you see the notice for the latter, check `data.json` and set the password again. A lock screen already showing keeps the old password if Sync deletes the password data (until Obsidian restarts), and picks up a new one set on another device at once. If Sync brings a password that cannot be read, the screen stays locked, shows the recovery steps and no longer accepts the old password.
 
 ## Undocumented Obsidian behavior
 
@@ -89,4 +89,4 @@ Mostly in `src/platform/internals.ts`, `styles.css` and `src/title-guard.ts`; ch
 - A pop-out window's title in the task switcher can show a note name for a moment.
 - Turning the plugin on or reloading it while a password is set closes an open settings window. Already open plugin or theme browser windows are covered only from your first mouse move or key press in them.
 - On macOS, unlocking with the password while the Touch ID dialog is open leaves the dialog; cancel it by hand.
-- Older Obsidian installers (for example 1.8.4) can crash the window when plugin files are swapped repeatedly (a runtime bug, reproduced on Linux only). Reinstall the current installer.
+- Older Obsidian installers (for example 1.8.4) can crash the window when plugin files are swapped repeatedly (a runtime bug, reproduced on Linux only). Reinstall the current installer; updating inside the app does not replace it.

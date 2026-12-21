@@ -13,6 +13,8 @@ pnpm test
 pnpm run build
 ```
 
+`pnpm run build:e2e` makes a test build in `e2e-build/main.js` with the automatic biometric prompt turned off. Do not distribute it.
+
 `pnpm test` runs the unit tests in `test/`; on a Mac with Xcode it also checks the iOS helper's protocol code (see [`ios/`](ios/README.md)). `test/container/` holds a Linux container test run that needs Docker and is not part of CI.
 
 ## Pull requests
@@ -26,5 +28,3 @@ pnpm run build
 ## License
 
 This project is under the MIT License (see `LICENSE`). Contributions are made under the same license.
-
-`pnpm run build:e2e` makes a test build in `e2e-build/main.js` with the automatic biometric prompt turned off. Do not distribute it.

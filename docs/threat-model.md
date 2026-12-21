@@ -69,7 +69,7 @@ Encrypting notes, protecting against a compromised operating system, protecting 
 
 | 공격자 | 막는가 | 근거와 메모 |
 |---|---|---|
-| 잠긴 화면 앞의 사람(키보드·마우스·터치) | 예 | 모든 창을 덮고 나머지 화면은 비활성, 단축키 가로챔(`src/lock-screen.ts`). 컨테이너 자동 시험(`test/container`)이 이 동작을 확인합니다. |
+| 잠긴 화면 앞의 사람(키보드·마우스·터치) | 예 | 모든 창을 덮고 나머지 화면은 비활성, 단축키 가로챔(`src/lock-screen.ts`). 컨테이너 자동 시험(`test/container`, CI가 아니라 손으로 실행)이 이 동작을 확인합니다. |
 | 다른 프로그램으로 파일을 읽거나 보관함·디스크를 복사하는 사람 | **아니오** | 암호화가 없습니다. 가장 큰 오해 지점이라 README 표 맨 위에 둡니다. |
 | 플러그인을 끌 수 있는 사람(제한 모드, 폴더 삭제, 개발자 도구) | 아니오 | README에 적혀 있습니다. |
 | 잠금이 풀린 상태의 다른 플러그인, `obsidian://`, CLI, 위젯, Local REST API | 아니오 | 잠금 화면을 거치지 않습니다. |
