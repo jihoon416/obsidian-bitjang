@@ -14,7 +14,7 @@ gh attestation verify styles.css -R jihoon416/obsidian-bitjang
 
 This shows which repository and workflow built a file. It is not a security audit.
 
-The helper APK is built and signed on the maintainer's computer, so it has no attestation. Check its package name and signing certificate SHA-256 (also listed in each release's notes):
+A helper APK that the release workflow built is also attested (`gh attestation verify bitjang-helper.apk -R jihoon416/obsidian-bitjang`). The APKs of 0.1.7 and earlier were built and signed on the maintainer's computer and have no attestation, also where a later release attaches the same file again. For any APK, check its package name and signing certificate SHA-256 (also listed in each release's notes):
 
 ```
 io.github.jihoon416.bitjang
