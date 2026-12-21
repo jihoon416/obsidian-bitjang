@@ -2,7 +2,7 @@
 
 A small app that lets the Bitjang plugin use **Face ID or Touch ID** on an iPhone or iPad. It is the iOS counterpart of the Android helper in [`../android`](../android) and speaks the same protocol.
 
-> **Barely tried on a device.** On one iPhone 16e, with a build signed by a free team, this app and the plugin's iOS code did these: the key was created, Obsidian was paired with it, Face ID unlocked the vault, going back to Obsidian without answering left it locked, and after quitting and reopening Obsidian no note showed first and Face ID unlocked. Nothing else in the [list below](#to-check-on-a-device) has been checked. The simulator supports neither the Secure Enclave nor the key-use prompt (`evaluateAccessControl`), so the success path there was run only with a temporary copy of the app (software key, `evaluatePolicy`), which is not in the repository.
+> **Barely tried on a device.** On one iPhone 16e, with builds signed by a free team, the items ticked in the [list below](#to-check-on-a-device) worked; nothing else has been checked. The simulator supports neither the Secure Enclave nor the key-use prompt (`evaluateAccessControl`), so the success path there was run only with a temporary copy of the app (software key, `evaluatePolicy`), which is not in the repository.
 
 It is not on the App Store. You build it yourself. It is a screen lock helper, not encryption.
 
@@ -11,7 +11,7 @@ It is not on the App Store. You build it yourself. It is a screen lock helper, n
 - A Mac with Xcode 16 or later (built here with Xcode 27.2).
 - An iPhone or iPad with iOS 17 or later, Face ID or Touch ID set up, and Obsidian.
 - An Apple ID. A free one works, with one catch: **the app stops opening after 7 days** and has to be installed again. A paid Apple Developer account makes this about a year.
-- The Bitjang plugin, 0.1.5 or later.
+- The Bitjang plugin, 0.1.5 or later (0.1.6 or later for "Connect with this code").
 
 ## Build and install
 
@@ -22,7 +22,7 @@ It is not on the App Store. You build it yourself. It is a screen lock helper, n
 5. Connect the device, trust the computer, turn on Developer Mode (Settings > Privacy & Security), choose the device in Xcode and press Run.
 6. With a free Apple ID, trust your certificate on the device: Settings > General > VPN & Device Management. Until then the app is installed but does not start.
 
-From the command line. Your account must still be listed under Xcode > Settings > Accounts when you build: automatic signing has failed with `No Accounts: Add a new account in Accounts settings` after it had worked earlier the same day; if you see that, sign in again. Keep the device unlocked.
+From the command line, at the repository root. Your account must be listed under Xcode > Settings > Accounts; if signing fails with `No Accounts`, sign in again. Keep the device unlocked.
 
 ```sh
 xcodebuild -project ios/BitjangHelper.xcodeproj -scheme BitjangHelper -configuration Release \
@@ -39,7 +39,7 @@ Without a listed account, a build can still be signed if Xcode already has an un
 3. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short) with "Open Bitjang for Obsidian" in that window or from the home screen ("Create key" the first time), note the 6-digit code and tap "Connect with this code".
 4. Back in Obsidian, tap the same code among the three, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
 
-A key that arrives by link is only taken while the connect window is open and after its code has been picked (one pick: a wrong one, or "None of these", ends the attempt); two different keys connect nothing until the window is closed and opened again. For up to 2 minutes from when the window opens, the vault does not lock while you are in the helper app. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" and the app's "Code for pasting by hand". Pairing with "Connect with this code" (first by typing the code, then by picking it from three) and the earlier paste way were tried on an iPhone 16e. So was the connect window's open button.
+A key that arrives by link is only taken while the connect window is open and after its code has been picked (one pick: a wrong one, or "None of these", ends the attempt); two different keys connect nothing until the window is closed and opened again. For up to 2 minutes from when the window opens, the vault does not lock, also while you are in the helper app. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" and the app's "Code for pasting by hand".
 
 ## After 7 days, and when you have to pair again
 
@@ -61,11 +61,13 @@ A key that arrives by link is only taken while the connect window is open and af
 
 ## To check on a device
 
-Only the ticked items have been tried, once, on an iPhone 16e.
+Only the ticked items have been tried, on one iPhone 16e.
 
 - [x] Signing with a free team, install, first launch.
 - [x] Creating the key, pairing by pasting, the test signature.
-- [x] Pairing with "Connect with this code" and picking the code (re-lock setting not noted; with a build from before the button was renamed from "Connect to Obsidian").
+- [x] With plugin 0.1.7: connecting after typing the current password, and changing the password with Face ID as proof while re-lock was "immediately".
+- [ ] With plugin 0.1.7: the wait after wrong passwords and its countdown, the button that shows a typed password.
+- [x] Pairing with "Connect with this code" and picking the code (re-lock setting not noted).
 - [ ] The same with re-lock set to "immediately"; that after more than 2 minutes away the vault is locked.
 - [x] "Open Bitjang for Obsidian" in the connect window: it shows the pairing screen.
 - [ ] The same right after an unlock.

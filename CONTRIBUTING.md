@@ -21,7 +21,7 @@ pnpm run build
 - Keep user-facing text in English with sentence case, and update the Korean strings and `README.ko.md` if you change it.
 - Do not add network access, telemetry, or anything that downloads or installs code.
 - Do not report security problems in a public issue; see [SECURITY.md](SECURITY.md).
-- Bug reports and questions go to the [issues](https://github.com/jihoon416/obsidian-bitjang/issues).
+- Bug reports and questions go to the [issues](https://github.com/jihoon416/obsidian-bitjang/issues). Blank issues are off: use the bug report form, also for a question.
 
 ## License
 
