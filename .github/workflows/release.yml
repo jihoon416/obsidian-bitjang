@@ -143,24 +143,27 @@ jobs:
         run: |
           # Network APIs only: `require(` and `child_process` are used on purpose
           # (Windows Hello, Linux fingerprint).
+          test -d src
           if grep -rnE "fetch\(|XMLHttpRequest|WebSocket|requestUrl|sendBeacon|EventSource" src; then
             echo "network API found in src" >&2
             exit 1
           fi
       - name: No network APIs in the Android helper app
         run: |
-          if [ -d android/src ]; then
-            if grep -rnE "java\.net|HttpURLConnection|okhttp|Socket" android/src; then
-              echo "network API found in android/src" >&2
-              exit 1
-            fi
-            if grep -n "android.permission.INTERNET" android/AndroidManifest.xml; then
-              echo "INTERNET permission found" >&2
-              exit 1
-            fi
+          # A missing folder or file fails: grep would count it as "no match".
+          test -d android/src
+          test -f android/AndroidManifest.xml
+          if grep -rnE "java\.net|HttpURLConnection|okhttp|Socket" android/src; then
+            echo "network API found in android/src" >&2
+            exit 1
+          fi
+          if grep -n "android.permission.INTERNET" android/AndroidManifest.xml; then
+            echo "INTERNET permission found" >&2
+            exit 1
           fi
       - name: No network APIs in the iOS helper app
         run: |
+          test -d ios/Sources
           if grep -rnE "URLSession|URLConnection|NWConnection|import Network|WKWebView|CFSocket" ios/Sources; then
             echo "network API found in ios/Sources" >&2
             exit 1
