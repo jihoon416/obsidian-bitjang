@@ -39,11 +39,10 @@ import { BitjangSettingTab } from './settings.ts';
 import { createStartupSnippet, StartupSnippet } from './startup-snippet.ts';
 
 const INFLIGHT_KEY = 'bitjang-inflight';
-// Both are `saveLocalStorage` values: per vault and per device, never synced.
+// `saveLocalStorage` keys: per vault and per device, never synced, kept over restarts.
 const DEVICE_TIMES_KEY = 'bitjang-device-times';
 const LINUX_FINGERPRINT_KEY = 'bitjang-linux-fingerprint';
 const STARTUP_DECIDED_KEY = 'bitjang-startup-css-done';
-// Per vault and per device, never synced: kept over restarts.
 const ATTEMPTS_KEY = 'bitjang-attempts';
 // styles.css blanks Obsidian's start-up snapshot while this class is on the body.
 const PRIVATE_CLASS = 'bitjang-private';
@@ -351,10 +350,9 @@ export default class BitjangPlugin extends Plugin {
 	}
 
 	/**
-	 * The settings tab worked out its status line in onload, before data.json was
-	 * read, and Obsidian keeps that text. Redo it when data arrives from outside
-	 * (start-up, sync). Not from apply(): saving from the tab redraws it already,
-	 * and a redraw while someone is typing would lose the input.
+	 * Obsidian keeps the status line the tab worked out before data.json was read, so
+	 * redraw when data arrives from outside (start-up, Sync). Not from apply(): the
+	 * tab redraws after its own saves, and a redraw mid-typing would lose the input.
 	 */
 	private refreshSettingTab(): void {
 		try {
@@ -510,7 +508,7 @@ export default class BitjangPlugin extends Plugin {
 		}
 	}
 
-	/** Once per lock, in a focused window or else when one first gets the focus. */
+	/** At start-up only: in a focused window, or else when one first gets the focus. */
 	private autoPrompt(): void {
 		const main = this.app.workspace.containerEl.doc;
 		const focused = [main, ...this.workspaceDocuments()].find((doc) => doc.hasFocus());
@@ -519,7 +517,7 @@ export default class BitjangPlugin extends Plugin {
 		});
 	}
 
-	/** Phones: once after a cold start and once per relock. */
+	/** Phones: once after a cold start and once per relock on return. */
 	private autoCallHelper(coldStart: boolean): void {
 		const roundTrip = this.helper?.roundTrip;
 		if (!roundTrip || !this.native || __NO_AUTOPROMPT__) return;
@@ -580,10 +578,9 @@ export default class BitjangPlugin extends Plugin {
 		this.hiddenAt = null;
 		try {
 			// An already locked screen is not relocked, so it does not call again.
-			// While the connect dialog's own call is out with the helper app, the short
-			// trip is part of the flow: no relock (it would close the dialog), and the
-			// idle clock starts anew. Only for a call that is still pending and a short
-			// absence; after that the app relocks as usual.
+			// A short trip for a pending call of the connect dialog or the settings is
+			// part of that flow: no relock (it would close the dialog), and the idle
+			// clock starts anew. See `suspendsRelock`.
 			const now = Date.now();
 			const suspended = suspendsRelock(
 				// Also while the settings ask the helper who is changing the password.

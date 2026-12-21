@@ -45,7 +45,7 @@ WORK=$OUT/aab-work
 rm -rf "$WORK"
 mkdir -p "$WORK" "$AAB_OUT"
 
-# 1. classes.dex (and the compiled resources) with the existing, unchanged steps.
+# 1. classes.dex (and the compiled resources) with build.sh's own steps.
 BITJANG_OUT=$WORK/apk-build "$HERE/build.sh" unsigned >/dev/null
 DEX=$WORK/apk-build/classes.dex
 [ -f "$DEX" ] || { echo "Missing $DEX" >&2; exit 1; }

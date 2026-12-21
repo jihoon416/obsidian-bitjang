@@ -10,8 +10,8 @@ const { minAppVersion } = manifest;
 manifest.version = targetVersion;
 writeFileSync("manifest.json", JSON.stringify(manifest, null, "\t"));
 
-// update versions.json with target version and minAppVersion from manifest.json
-// but only if the target version is not already in versions.json
+// add the target version to versions.json, but only if no entry there
+// already has this minAppVersion
 const versions = JSON.parse(readFileSync("versions.json", "utf8"));
 if (!Object.values(versions).includes(minAppVersion)) {
 	versions[targetVersion] = minAppVersion;

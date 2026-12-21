@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.Signature;
 
 /**
- * Protocol v1 (the other side is plugin/src/helper-companion.ts).
+ * Protocol v1 (the other side is src/helper-companion.ts).
  *
  * <pre>
  * in:  bitjang-helper://pair  (only shows MainActivity)

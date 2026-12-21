@@ -86,11 +86,11 @@ export function parseFprintdOutput(stdout: string, exitCode: number): NativeResu
 }
 
 /**
- * What the program gets: a fixed language (so that the output can be read) and nothing
- * else, whatever the app's own environment holds (zero inherited variables). Not not `DBUS_SYSTEM_BUS_ADDRESS` (a socket of the attacker's choosing could
- * answer "match"), not `HOME`, `PATH`, `LD_*`, `XDG_*`, nor `USER`/`LOGNAME` (which
- * user is checked must not be steerable either). It talks to the system bus at its
- * fixed place and finds the current user itself.
+ * What the program gets: a fixed language (so that the output can be read) and no
+ * inherited variable. Not `DBUS_SYSTEM_BUS_ADDRESS` (a socket of the attacker's
+ * choosing could answer "match"), not `HOME`, `PATH`, `LD_*`, `XDG_*`, nor
+ * `USER`/`LOGNAME` (which user is checked must not be steerable either). It finds
+ * the system bus and the current user by itself.
  */
 export function fprintdEnv(): Record<string, string> {
 	return { LC_ALL: 'C', LANG: 'C' };

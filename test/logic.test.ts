@@ -54,8 +54,8 @@ test('parseData: no password at all means no lock (absent, null, not an object)'
 	assert.deepEqual(parseData({}), DEFAULTS);
 });
 
-// A password that is there but cannot be read keeps the lock on. The old
-// build read all of these as "no password" and opened the vault.
+// A password that is there but cannot be read keeps the lock on: reading any of
+// these as "no password" would open the vault.
 test('parseData: a password that cannot be read is reported, and the lock stays on', () => {
 	const bad = [
 		{ password: 1 },
@@ -152,7 +152,7 @@ test('relock grace: choices, default, and files that predate the key', () => {
 	assert.equal(DEFAULT_RELOCK_GRACE_SECONDS, 60);
 	assert.equal(DEFAULT_RELOCK_GRACE_SECONDS * 1000, RELOCK_AFTER_MS);
 	for (const seconds of RELOCK_GRACE_CHOICES) assert.equal(parseData({ relockGraceSeconds: seconds }).relockGraceSeconds, seconds);
-	// Absent (every file written so far), or anything that is not offered: the old 60 s.
+	// Absent, or anything that is not offered: the default 60 s.
 	for (const bad of [undefined, null, 1, 59, 61, -1, '30', Number.NaN, Infinity, 3600]) {
 		assert.equal(parseData({ relockGraceSeconds: bad }).relockGraceSeconds, 60, String(bad));
 	}
@@ -295,7 +295,7 @@ test('parseData: a newer file without a readable password keeps the lock on', as
 	// A newer file whose password this version reads is checked as before.
 	const password = await hashPassword('secret-1');
 	assert.deepEqual(parseData({ v: 2, password }), { ...DEFAULTS, password });
-	// The normal cases are as they were: no v, v 1, nothing, an unreadable password.
+	// The normal cases: no v, v 1, nothing, an unreadable password.
 	for (const raw of [undefined, null, {}, { v: 1 }, { v: 1, password: null }, { password: null }, [], 7]) {
 		assert.equal(parseData(raw).passwordUnreadable, false, JSON.stringify(raw));
 		assert.equal(isLockOn(parseData(raw)), false, JSON.stringify(raw));

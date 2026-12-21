@@ -1,4 +1,4 @@
-// E2E scenarios, ported from an earlier harness. Runs only inside the
+// E2E scenarios. Runs only inside the
 // test container (see lib.mjs). ONLY=A2,UI006 runs a subset; CRASH_SWAP see crash.mjs.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,11 +9,10 @@ import { Obsidian, ROOT, SCREENS, SENTINEL, VAULTS, assertVersions, dataFile, ha
 
 const PW = 'test-pw-1234';
 const KO = '잠금암호1'.normalize('NFC');
-// The texts below are the Korean ones: the whole run pins the app language to Korean
-// (AG_LANG=ko, the default), because the expectations quote them and Korean is the
-// only language whose wording predates the i18n work, so a changed text shows up as a
-// failure. The I18N section switches to English and back on its own. AG_LANG=en runs
-// everything in English and fails on the quoted texts by design: use ONLY=I18N,DATA.
+// The expectations quote the Korean texts, so the run pins the app language to Korean
+// (AG_LANG=ko, the default); a changed text shows up as a failure. The I18N section
+// switches to English and back on its own. With AG_LANG=en the quoted texts fail by
+// design: use ONLY=I18N,DATA.
 const LANG = process.env.AG_LANG ?? 'ko';
 const results = [];
 const check = (id, name, ok, detail) => {
@@ -217,9 +216,8 @@ async function main() {
 		await sleep(3000); // let workspace.json be written
 	});
 
-	// Regression: a vault that already has a password, opened for the first time
-	// after a restart, must say "On". The status line used to be worked out before
-	// data.json was read and stayed "Off" until the next save.
+	// Regression: with a password already set, the status line must say "On" after a
+	// restart, although the tab first works it out before data.json is read.
 	await section('SETD1', async () => {
 		const statusAfter = async (how) => {
 			await p.eval(`app.setting.open(); app.setting.openTabById('bitjang'); true`);
@@ -1425,8 +1423,8 @@ async function main() {
 	});
 
 	// Experimental Linux fingerprint. A fake program stands in for fprintd-verify:
-	// nothing here says anything about real hardware. provision.sh links the fixed path
-	// root-owned /usr/bin/fprintd-verify and -list that run /tmp/ag-fprintd-*, written (or removed) per case.
+	// nothing here says anything about real hardware. provision.sh installs root-owned
+	// /usr/bin/fprintd-verify and -list, which run /tmp/ag-fprintd-*, written (or removed) per case.
 	await section('LINUX', async () => {
 		const plugin = `app.plugins.plugins['bitjang']`;
 		const fp = '/tmp/ag-fprintd-verify';

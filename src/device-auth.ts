@@ -48,7 +48,7 @@ export class DeviceAuth {
 		if (!this.host[PENDING]) this.mark.set(false);
 	}
 
-	/** At the start of a lock. `run` must end up in `authenticate`. */
+	/** At start-up, under the lock. `run` must end up in `authenticate`. */
 	start(focused: Window | undefined, main: Window, autoPrompt: boolean, run: (win: Window) => void): void {
 		// Takes over the result of the open dialog; this opens nothing.
 		if (this.host[PENDING]) return run(focused ?? main);

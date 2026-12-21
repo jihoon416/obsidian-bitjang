@@ -73,7 +73,7 @@ export interface NativeOptions {
 }
 
 /**
- * Desktop only (Android: android-helper.ts). Null on mobile, on Linux unless
+ * Desktop only (phones: phone-helper.ts). Null on mobile, on Linux unless
  * asked for, or when the needed API is missing.
  */
 export function getNativeAuth({ linuxFingerprint }: NativeOptions = { linuxFingerprint: false }): NativeAuth | null {

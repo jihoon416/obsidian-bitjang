@@ -1,4 +1,4 @@
-// 한국어. 키는 en.ts와 같아야 한다(컴파일러가 확인한다). 문구는 이전 버전을 따른다.
+// 한국어. 키는 en.ts와 같아야 한다(컴파일러가 확인한다).
 import type { Messages } from './en.ts';
 
 export const ko: Messages = {
