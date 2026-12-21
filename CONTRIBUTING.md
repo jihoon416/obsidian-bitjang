@@ -31,11 +31,32 @@ Both workflows are started from the Actions page, on the web or in GitHub Mobile
 
 1. **Prepare release** with the new version. It pushes a `release/<version>` branch; open the pull request from the link in the run summary and replace the TODO lines in `docs/release-notes/<version>.md` there. If the Android helper changed (other than comments) since the latest release, also raise `VERSION_CODE` and `VERSION_NAME` in `android/build.sh` and `android/build-aab.sh`.
 2. Merge when CI passes and wait for CI on `main`.
-3. **Release**. It creates a draft with the plugin files and the helper APK; check it and publish it on the Releases page, or set `publish`. Publishing creates the tag.
+3. **Release**. It creates a draft with the plugin files and the helper APK; check it and publish it on the Releases page, or set `publish`. Publishing creates the tag. A newly signed helper also goes to Google Play (see below).
 
-The APK is signed again only when `VERSION_CODE` is higher than that of the latest release's APK; otherwise that release's APK is checked and attached again. A run stops if `android/src`, `android/res`, `android/AndroidManifest.xml` or `android/build.sh` changed in more than comments without a new `VERSION_CODE` (`android/helper-plan.mjs`), because a published release cannot be changed. `helper=reuse` attaches the released APK anyway, with a warning. A signing run waits until the maintainer approves the `release-signing` environment. `dry_run` builds and signs without creating a release.
+The APK is signed again only when `VERSION_CODE` is higher than that of the latest release's APK; otherwise that release's APK is checked and attached again. A run stops if `android/src`, `android/res`, `android/AndroidManifest.xml` or `android/build.sh` changed in more than comments without a new `VERSION_CODE` (`android/helper-plan.mjs`), because a published release cannot be changed. `helper=reuse` attaches the released APK anyway, with a warning. A signing run waits until the maintainer approves the `release-signing` environment. `dry_run` builds and signs the APK without creating a release or touching Play.
 
-The signing key is in that environment's secrets, put there once with `android/set-signing-secrets.sh` (run it again if the key changes). The app stores are not updated by the workflow.
+The signing key is in that environment's secrets, put there once with `android/set-signing-secrets.sh` (run it again if the key changes). The iOS app and other app stores are not updated by the workflow.
+
+### Google Play
+
+With `play=upload` (the default), a run that signs a new helper APK also sends the app bundle to the closed testing track (`alpha`), never to production. After the draft is created, the run waits until the maintainer approves the `play-upload` environment; with `publish`, the release is published only after the upload succeeded. The upload stops if changes are already in review on Play. If it fails, the draft stays: fix the cause and use "Re-run failed jobs". `play=off` leaves Play alone.
+
+`play=check` creates no release and commits nothing on Play: it builds and signs the bundle, signs in, and looks up the track. If Play does not have the versionCode yet, it also uploads and validates the bundle in an edit that is then dropped.
+
+Set up once, all in the `play-upload` environment (required reviewer: the maintainer; `main` only; no admin bypass):
+
+| Kind | Name | Value |
+|---|---|---|
+| variable | `PLAY_WIF_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>` |
+| variable | `PLAY_SERVICE_ACCOUNT` | the service account's email |
+| variable | `PLAY_PACKAGE_NAME` | `io.github.jihoon416.bitjang` |
+| secret | `UPLOAD_KEYSTORE_B64`, `UPLOAD_KEYSTORE_PASSWORD` | put there with `android/set-upload-secrets.sh` |
+
+In Google Cloud: enable the Google Play Android Developer, IAM Service Account Credentials and Security Token Service APIs; make a service account without project roles; make a workload identity pool with an OIDC provider for `https://token.actions.githubusercontent.com`, mapping `google.subject=assertion.sub` and `attribute.repository_id=assertion.repository_id`, with the condition below; give the principal set of this repository's ID in that pool `roles/iam.workloadIdentityUser` on the service account. In Play Console, invite the service account for this app only, with the permission to release to testing tracks and no production permission.
+
+```
+assertion.repository_id == '1500939954' && assertion.environment == 'play-upload' && assertion.ref == 'refs/heads/main'
+```
 
 ## License
 
