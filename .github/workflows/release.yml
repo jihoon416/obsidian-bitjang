@@ -10,6 +10,14 @@
 # a job of its own in the `release-signing` environment, which waits for approval
 # and allows only main. It builds nothing: it gets the unsigned APK and runs
 # apksigner (android/ci-sign.sh).
+#
+# A newly signed helper also goes to the closed testing track on Google Play: after
+# the draft exists, a job in the `play-upload` environment (its own approval, main
+# only) signs the app bundle with the upload key and sends it through the Play
+# Developer API (android/upload-play.sh), signing in to Google without a stored
+# key (Workload Identity Federation). With `publish`, the release is published
+# only after that upload succeeded. `play: check` tries the Play side alone and
+# commits nothing.
 name: Release
 
 on:
@@ -20,6 +28,11 @@ on:
         type: choice
         options: [auto, reuse]
         default: auto
+      play:
+        description: "Google Play: upload (a newly signed helper), check (only test the Play side, commit nothing, no release), or off"
+        type: choice
+        options: [upload, check, "off"]
+        default: upload
       publish:
         description: "Publish right away (otherwise a draft is left to check)"
         type: boolean
@@ -36,6 +49,10 @@ permissions:
 defaults:
   run:
     shell: bash
+
+# Neither of the two test runs creates a release, so they need no new version.
+env:
+  TEST_ONLY: ${{ inputs.dry_run || inputs.play == 'check' }}
 
 concurrency:
   group: release
@@ -61,14 +78,13 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           version=$(node -p "require('./manifest.json').version")
           # The whole value, not one of its lines: it is written to the step outputs.
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$version" = "$(node -p "require('./package.json').version")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ "$DRY_RUN" = true ]; then
+          if [ "$TEST_ONLY" = true ]; then
             exit 0
           fi
           if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
@@ -160,6 +176,7 @@ jobs:
       sign: ${{ steps.plan.outputs.sign }}
       unsigned_sha256: ${{ steps.build.outputs.sha256 }}
       reused_sha256: ${{ steps.previous.outputs.sha256 }}
+      version_code: ${{ steps.build.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -196,11 +213,10 @@ jobs:
         env:
           PREVIOUS: ${{ steps.previous.outputs.release }}
           CODE: ${{ steps.previous.outputs.code }}
-          DRY_RUN: ${{ inputs.dry_run }}
           MODE: ${{ inputs.helper }}
         run: |
-          # A dry run tries the build and the signing, whatever the versions are.
-          if [ "$DRY_RUN" = true ]; then
+          # A test run tries the build and the signing, whatever the versions are.
+          if [ "$TEST_ONLY" = true ]; then
             plan=sign=true
           else
             plan=$(node android/helper-plan.mjs "$CODE" "$MODE")
@@ -217,14 +233,14 @@ jobs:
         id: build
         env:
           CODE: ${{ steps.previous.outputs.code }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           sh android/build.sh unsigned
           apk=android/build/unsigned-aligned.apk
           new=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")
           echo "versionCode: released $CODE, this build $new"
           [[ $new =~ ^[0-9]+$ ]]
-          [ "$DRY_RUN" = true ] || [ "$new" -gt "$CODE" ]
+          [ "$TEST_ONLY" = true ] || [ "$new" -gt "$CODE" ]
+          echo "code=$new" >> "$GITHUB_OUTPUT"
           echo "sha256=$(sha256sum "$apk" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.plan.outputs.sign == 'true'
@@ -239,11 +255,56 @@ jobs:
           path: ${{ runner.temp }}/previous/bitjang-helper.apk
           if-no-files-found: error
 
+  # The app bundle for Play, unsigned: no secret here.
+  bundle:
+    needs: helper
+    if: >-
+      inputs.play == 'check' ||
+      (inputs.play == 'upload' && !inputs.dry_run && needs.helper.outputs.sign == 'true')
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Get bundletool
+        env:
+          VERSION: 1.18.3
+          SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" \
+            "https://github.com/google/bundletool/releases/download/$VERSION/bundletool-all-$VERSION.jar"
+          echo "$SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum --check
+      - name: Build the unsigned bundle
+        id: build
+        env:
+          CODE: ${{ needs.helper.outputs.version_code }}
+        run: |
+          BUNDLETOOL_JAR=$RUNNER_TEMP/bundletool.jar sh android/build-aab.sh
+          aab=android/build/bitjang-helper-unsigned.aab
+          # build-aab.sh has its own version defaults: they must be build.sh's.
+          code=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$aab" --xpath=/manifest/@android:versionCode)
+          if [ "$code" != "$CODE" ]; then
+            echo "The bundle has versionCode $code, the APK $CODE: make build-aab.sh match build.sh." >&2
+            exit 1
+          fi
+          echo "sha256=$(sha256sum "$aab" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-aab
+          path: android/build/bitjang-helper-unsigned.aab
+          if-no-files-found: error
+
   # No third-party actions or packages here, and nothing is built: this is the one
-  # job that sees the signing key.
+  # job that sees the APK signing key.
   sign:
     needs: [preflight, helper]
-    if: needs.helper.outputs.sign == 'true'
+    if: needs.helper.outputs.sign == 'true' && inputs.play != 'check'
     runs-on: ubuntu-latest
     environment: release-signing
     permissions:
@@ -284,7 +345,7 @@ jobs:
     needs: [preflight, plugin, helper, sign]
     # `sign` is skipped when the latest release's APK is used again.
     if: >-
-      !cancelled() && !inputs.dry_run &&
+      !cancelled() && !inputs.dry_run && inputs.play != 'check' &&
       needs.plugin.result == 'success' && needs.helper.result == 'success' &&
       (needs.sign.result == 'success' || (needs.sign.result == 'skipped' && needs.helper.outputs.sign == 'false'))
     runs-on: ubuntu-latest
@@ -332,7 +393,7 @@ jobs:
           subject-path: dist/bitjang-helper.apk
       - name: Create the draft release
         env:
-          PUBLISH: ${{ inputs.publish }}
+          PLAY: ${{ inputs.play }}
         run: |
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "A release $VERSION exists already. If it is a draft left by an earlier run, delete it and run again." >&2
@@ -360,12 +421,108 @@ jobs:
           } > "$notes"
           gh release create "$VERSION" --draft --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$notes" \
             dist/main.js dist/manifest.json dist/styles.css dist/bitjang-helper.apk
-          if [ "$PUBLISH" = true ]; then
-            gh release edit "$VERSION" --draft=false --latest
-            echo "Published $VERSION." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Draft $VERSION is ready: check it on the Releases page and publish it there." >> "$GITHUB_STEP_SUMMARY"
+          echo "Draft $VERSION is ready: https://github.com/$GITHUB_REPOSITORY/releases" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SIGNED" = true ] && [ "$PLAY" = off ]; then
+            echo "The helper APK is new and Google Play is off: the same version also has to go to the app stores." >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ "$SIGNED" = true ]; then
-            echo "The helper APK is new: the same version also has to go to the app stores (not done here)." >> "$GITHUB_STEP_SUMMARY"
+
+  # The one job that sees the Play upload key. It builds nothing: it gets the
+  # unsigned bundle, runs jarsigner, and then signs in to Google. The signed
+  # bundle is never stored as an artifact. The only third-party action is Google's
+  # own, for the sign-in, after the key is gone again.
+  play:
+    needs: [preflight, helper, bundle, draft]
+    if: >-
+      !cancelled() && needs.bundle.result == 'success' &&
+      (inputs.play == 'check' || needs.draft.result == 'success')
+    runs-on: ubuntu-latest
+    environment: play-upload
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: android
+      - name: Is the upload set up?
+        env:
+          PLAY_WIF_PROVIDER: ${{ vars.PLAY_WIF_PROVIDER }}
+          PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          PLAY_PACKAGE_NAME: ${{ vars.PLAY_PACKAGE_NAME }}
+        run: |
+          for name in PLAY_WIF_PROVIDER PLAY_SERVICE_ACCOUNT PLAY_PACKAGE_NAME; do
+            test -n "${!name}" || { echo "The variable $name is missing in the play-upload environment (or run with play=off)." >&2; exit 1; }
+          done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-aab
+          path: ${{ runner.temp }}/unsigned
+      - name: Sign with the upload key
+        env:
+          UNSIGNED_SHA256: ${{ needs.bundle.outputs.sha256 }}
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          aab=$RUNNER_TEMP/unsigned/bitjang-helper-unsigned.aab
+          test "$(sha256sum "$aab" | cut -d ' ' -f 1)" = "$UNSIGNED_SHA256"
+          sh android/ci-sign-aab.sh "$aab" "$RUNNER_TEMP/bitjang-helper.aab"
+      - name: Sign in to Google
+        id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Send to Google Play
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PLAY_PACKAGE_NAME: ${{ vars.PLAY_PACKAGE_NAME }}
+          MODE: ${{ inputs.play }}
+          CODE: ${{ needs.helper.outputs.version_code }}
+        run: |
+          sh android/upload-play.sh "$MODE" "$RUNNER_TEMP/bitjang-helper.aab" "$CODE" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Only with `publish`: last, so that nothing is public on GitHub while the upload
+  # to Play has failed or is waiting.
+  publish:
+    needs: [preflight, helper, draft, play]
+    # `play` is skipped when there is nothing to send, or with play=off.
+    if: >-
+      !cancelled() && inputs.publish && needs.draft.result == 'success' &&
+      (needs.play.result == 'success' ||
+      (needs.play.result == 'skipped' && (needs.helper.outputs.sign == 'false' || inputs.play == 'off')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # Checked again: the approval of `play` can take days, and a re-run of an old
+      # run must not publish a draft that another run made for the same version.
+      - name: Publish the draft
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq ".[] | select(.ref == \"refs/tags/$VERSION\") | .ref")
+          if [ -n "$tag" ]; then
+            echo "The tag $VERSION exists already." >&2
+            exit 1
           fi
+          draft=$(gh release view "$VERSION" --json isDraft,targetCommitish --jq '"\(.isDraft) \(.targetCommitish)"')
+          if [ "$draft" != "true $GITHUB_SHA" ]; then
+            echo "The release $VERSION is not this run's draft (draft and commit: $draft)." >&2
+            exit 1
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          newest=$(printf '%s\n%s\n' "$latest" "$VERSION" | sort -V | tail -n 1)
+          if [ "$newest" != "$VERSION" ] || [ "$latest" = "$VERSION" ]; then
+            echo "$VERSION is not newer than the latest release, $latest." >&2
+            exit 1
+          fi
+          gh release edit "$VERSION" --draft=false --latest
+          echo "Published $VERSION." >> "$GITHUB_STEP_SUMMARY"

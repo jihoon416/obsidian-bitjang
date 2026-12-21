@@ -23,6 +23,8 @@ io.github.jihoon416.bitjang
 
 `apksigner verify --print-certs bitjang-helper.apk`(Android SDK build tools)는 콜론 없는 소문자로 보여 줍니다. 인증서 이름 "Auth gate helper"는 프로젝트의 옛 작업명입니다.
 
+새 도우미 버전은 같은 릴리스 워크플로에서 유지보수자의 승인을 거쳐 Play 비공개 테스트에도 올릴 수 있습니다([방법, 영어](../CONTRIBUTING.md#google-play)). Google Play는 배포하는 앱을 자체 키로 서명하므로, Play에서 설치한 앱의 인증서는 위의 것과 다릅니다.
+
 ## 해제와 잠금
 
 - 생체 인증 창은 플러그인이 로드될 때(Obsidian 창에 포커스가 생기는 즉시) 한 번, 휴대폰에서는 다시 잠길 때마다 한 번 뜹니다. 취소·실패 뒤에는 다시 뜨지 않고, 자동 잠금과 지금 잠그기 뒤에는 뜨지 않습니다.

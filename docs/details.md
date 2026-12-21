@@ -23,6 +23,8 @@ io.github.jihoon416.bitjang
 
 `apksigner verify --print-certs bitjang-helper.apk` (Android SDK build tools) prints the digest in lowercase without colons. The certificate name reads "Auth gate helper", the project's earlier working name.
 
+A new helper version can also go from the same release workflow to the Play closed test, after the maintainer's approval ([how](../CONTRIBUTING.md#google-play)). Google Play signs what it distributes with its own key, so the certificate of an app installed from Play differs from the one above.
+
 ## Unlocking and locking
 
 - A biometric dialog opens once when the plugin loads, as soon as an Obsidian window has focus, and on a phone once more on each re-lock. It does not reopen by itself after a cancel or failure, and not at all after auto-lock or Lock now.
