@@ -89,6 +89,8 @@ fi
 
 if [ "$MODE" = upload ] && [ "$released" = true ]; then
 	echo "versionCode $CODE is on the track '$TRACK' already: nothing to upload."
+	# Play's bundle may come from other sources than this run's: say so loudly.
+	echo "::warning title=Google Play::versionCode $CODE is on the track '$TRACK' already, so this run's bundle was not sent. Fine after an earlier upload of the same sources; otherwise raise VERSION_CODE." >&2
 	exit 0
 fi
 

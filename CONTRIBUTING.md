@@ -39,7 +39,11 @@ The signing key is in that environment's secrets, put there once with `android/s
 
 ### Google Play
 
-With `play=upload` (the default), a run that signs a new helper APK also sends the app bundle to the closed testing track (`alpha`), never to production. After the draft is created, the run waits until the maintainer approves the `play-upload` environment; with `publish`, the release is published only after the upload succeeded. The upload stops if changes are already in review on Play. If it fails, the draft stays: fix the cause and use "Re-run failed jobs". `play=off` leaves Play alone.
+With `play=upload` (the default), a run that signs a new helper APK also sends the app bundle to the closed testing track (`alpha`), never to production. After the draft is created, the run waits until the maintainer approves the `play-upload` environment; with `publish`, the release is published only after the upload succeeded. The upload stops if changes are already in review on Play. If it fails, the draft stays: fix the cause and use "Re-run failed jobs", which builds from the same commit (if the fix needs a new commit, delete the draft and run **Release** again). `play=off` leaves Play alone.
+
+If Play says that the changes cannot be sent for review automatically (for example after a rejection), the workflow cannot upload until that is resolved in Play Console. The signed bundle is not stored, so build and sign it locally (`android/build-aab.sh`, `android/sign-aab.sh`), send it in Play Console and publish the draft by hand.
+
+If the versionCode is on the track already, nothing is sent and the run passes with a warning: Play keeps the bundle it has.
 
 `play=check` creates no release and commits nothing on Play: it builds and signs the bundle, signs in, and looks up the track. If Play does not have the versionCode yet, it also uploads and validates the bundle in an edit that is then dropped.
 

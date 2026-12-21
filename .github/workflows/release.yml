@@ -504,12 +504,18 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      # Checked again: the approval of `play` can take days.
+      # Checked again: the approval of `play` can take days, and a re-run of an old
+      # run must not publish a draft that another run made for the same version.
       - name: Publish the draft
         run: |
           tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq ".[] | select(.ref == \"refs/tags/$VERSION\") | .ref")
           if [ -n "$tag" ]; then
             echo "The tag $VERSION exists already." >&2
+            exit 1
+          fi
+          draft=$(gh release view "$VERSION" --json isDraft,targetCommitish --jq '"\(.isDraft) \(.targetCommitish)"')
+          if [ "$draft" != "true $GITHUB_SHA" ]; then
+            echo "The release $VERSION is not this run's draft (draft and commit: $draft)." >&2
             exit 1
           fi
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
