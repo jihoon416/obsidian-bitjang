@@ -285,9 +285,9 @@ export interface DataChange {
 }
 
 /**
- * What to write: everything already in the file (unknown keys too), then `v` and
- * the three known keys, each from the change or else from the file, never from
- * memory, which may be older. So only a change that brings a password rewrites it;
+ * What to write: everything already in the file (unknown keys too), then `v`. The
+ * three known keys come from the change or else from the file, never from memory,
+ * which may be older. So only a change that brings a password rewrites it;
  * otherwise even an unreadable one stays, and a missing key becomes `null`.
  */
 export function mergeData(raw: unknown, change: DataChange): Record<string, unknown> {
@@ -305,8 +305,9 @@ export function mergeData(raw: unknown, change: DataChange): Record<string, unkn
 
 /**
  * Anything malformed becomes the default. An absent or null `password` means none
- * is set. One that is there but cannot be read (damaged, or a newer format) is not
- * "none": it is reported as `passwordUnreadable`, and the lock must stay on.
+ * is set, except in a file of a newer layout version (`v`). One that is there but
+ * cannot be read (damaged, or a newer format) is not "none" either: both are
+ * reported as `passwordUnreadable`, and the lock must stay on.
  */
 export function parseData(raw: unknown): PluginData {
 	const data = typeof raw === 'object' && raw !== null ? (raw as Partial<PluginData>) : {};
