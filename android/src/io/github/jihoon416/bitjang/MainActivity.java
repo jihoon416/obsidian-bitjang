@@ -31,6 +31,15 @@ import java.security.InvalidKeyException;
  */
 public class MainActivity extends Activity {
     private static final String MANUAL_OPEN = "manualOpen";
+    private static final String NONCE = "nonce";
+    private static final String NONCE_AT = "nonceAt";
+    private static final String JUST_CREATED = "justCreated";
+    private static final String CREATE_FAILED = "createFailed";
+
+    private ScrollView scroll;
+    /** What the last "create key" tap led to, shown at the top until the app is left. */
+    private boolean justCreated;
+    private boolean createFailed;
 
     private LinearLayout page;
     /** Where {@link #text} and {@link #button} add: the page, or the folded section. */
@@ -44,12 +53,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        manualOpen = state != null && state.getBoolean(MANUAL_OPEN);
+        if (state != null) {
+            manualOpen = state.getBoolean(MANUAL_OPEN);
+            // A rotation must not change the code the user has just noted.
+            nonce = state.getString(NONCE);
+            nonceAt = state.getLong(NONCE_AT);
+            justCreated = state.getBoolean(JUST_CREATED);
+            createFailed = state.getBoolean(CREATE_FAILED);
+        }
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         int gap = Math.round(24 * getResources().getDisplayMetrics().density);
         page.setPadding(gap, gap, gap, gap);
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         // Android 15+ draws behind the system bars otherwise.
         scroll.setFitsSystemWindows(true);
         scroll.addView(page);
@@ -60,6 +76,19 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putBoolean(MANUAL_OPEN, manualOpen);
+        state.putString(NONCE, nonce);
+        state.putLong(NONCE_AT, nonceAt);
+        state.putBoolean(JUST_CREATED, justCreated);
+        state.putBoolean(CREATE_FAILED, createFailed);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) {
+            justCreated = false;
+            createFailed = false;
+        }
     }
 
     /** Again on every return: a finger may have been enrolled meanwhile. */
@@ -78,6 +107,7 @@ public class MainActivity extends Activity {
         page.removeAllViews();
         target = page;
         text(getString(R.string.app_name), 22);
+        if (createFailed) text(getString(R.string.key_error), 16).setTypeface(Typeface.DEFAULT_BOLD);
         boolean hasKey = showKey();
         // At the bottom and quiet: rarely needed, but never something to search for.
         if (hasKey) quietButton(getString(R.string.create_new_key), view -> confirmReplace())
@@ -119,7 +149,7 @@ public class MainActivity extends Activity {
         try {
             byte[] publicKey = Keys.publicKey();
             String encoded = Keys.encode(publicKey);
-            text(getString(R.string.key_ready), 16).setTypeface(Typeface.DEFAULT_BOLD);
+            text(getString(justCreated ? R.string.key_created : R.string.key_ready), 16).setTypeface(Typeface.DEFAULT_BOLD);
             text(getString(R.string.confirmation_code), 16);
             String code = Keys.offerCode(encoded, nonce);
             // TalkBack reads the digits one by one, not as a number in the hundred thousands.
@@ -193,10 +223,16 @@ public class MainActivity extends Activity {
     private void createKey() {
         try {
             Keys.create();
-            show();
+            justCreated = true;
+            createFailed = false;
         } catch (Exception e) {
-            failed(e);
+            Log.w("Bitjang", "key problem", e);
+            justCreated = false;
+            createFailed = true;
         }
+        // The tap was at the bottom; what came of it is said at the top.
+        show();
+        scroll.scrollTo(0, 0);
     }
 
     /**

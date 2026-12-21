@@ -21,9 +21,10 @@
     <string name="key_unusable">The key cannot be used right now. Unlock the phone and open this app again.</string>
     <string name="replace_key">Discard the old key and create a new one</string>
     <string name="key_ready">A key is ready on this phone. You do not need to create it again.</string>
+    <string name="key_created">A new key was made on this phone. For a vault connected before, turn fingerprint unlock off in Obsidian and connect again.</string>
     <string name="confirmation_code">Connection check code, not a password. Pick the same code in Obsidian. It may change when you open this app again.</string>
     <string name="pairing_prerequisites">Before you start: install and enable the Bitjang plugin in Obsidian, and save a backup password in its settings.</string>
-    <string name="pairing_steps">1. In Obsidian, open Bitjang settings. At \"Unlock with fingerprint (this phone)\", enter the backup password and tap Connect.\n2. Come back here, note the code above and tap \"Connect with this code\".\n3. In Obsidian, tap the same code.</string>
+    <string name="pairing_steps">1. In Obsidian, open Bitjang settings. At \"Unlock with fingerprint (this phone)\", enter the backup password and tap Connect. If it shows \"Turn off\" instead, tap that first.\n2. Come back here, note the code above and tap \"Connect with this code\".\n3. In Obsidian, tap the same code.</string>
     <string name="paste_code">Code for pasting by hand: %1$s</string>
     <string name="connect_obsidian">Connect with this code</string>
     <string name="create_key">Create key</string>
@@ -36,7 +37,7 @@
     <string name="copied">Copied.</string>
     <string name="public_key_note">Public key (not a secret)</string>
     <string name="discard_title">Discard the old key?</string>
-    <string name="discard_message">This cannot be undone. Every vault connected on this phone stops opening with fingerprint until you connect it again. The backup password still works.</string>
+    <string name="discard_message">This cannot be undone. Every vault connected on this phone stops opening with fingerprint until you turn that off and connect again in Obsidian. The backup password still works.</string>
     <string name="discard_confirm">Discard and create new</string>
     <string name="key_error">Could not create or read the key.</string>
     <string name="privacy_policy">Privacy policy</string>

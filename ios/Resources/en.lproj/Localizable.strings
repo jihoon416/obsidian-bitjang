@@ -10,9 +10,10 @@
 "key_unusable" = "The key cannot be read right now. Unlock the device and open this app again.";
 "replace_key" = "Discard the key and create a new one";
 "key_ready" = "A key is ready on this device. You do not need to create it again.";
+"key_created" = "A new key was made on this device. For a vault connected before, turn Face ID or Touch ID unlock off in Obsidian and connect again.";
 "confirmation_code" = "Connection check code, not a password. Pick the same code in Obsidian. It may change when you open this app again.";
 "pairing_prerequisites" = "Before you start: install and enable the Bitjang plugin in Obsidian, and save a backup password in its settings.";
-"pairing_steps" = "1. In Obsidian, open Bitjang settings. At \"Unlock with Face ID or Touch ID (this device)\", enter the backup password and tap Connect.\n2. Come back here, note the code above and tap \"Connect with this code\".\n3. In Obsidian, tap the same code.";
+"pairing_steps" = "1. In Obsidian, open Bitjang settings. At \"Unlock with Face ID or Touch ID (this device)\", enter the backup password and tap Connect. If it shows \"Turn off\" instead, tap that first.\n2. Come back here, note the code above and tap \"Connect with this code\".\n3. In Obsidian, tap the same code.";
 "paste_code" = "Code for pasting by hand: %@";
 "connect_obsidian" = "Connect with this code";
 "create_key" = "Create key";
@@ -23,7 +24,7 @@
 "copied" = "Copied.";
 "public_key_note" = "Public key (not a secret)";
 "discard_title" = "Discard the old key?";
-"discard_message" = "This cannot be undone. Every vault connected on this device stops opening with Face ID or Touch ID until you connect it again. The backup password still works.";
+"discard_message" = "This cannot be undone. Every vault connected on this device stops opening with Face ID or Touch ID until you turn that off and connect again in Obsidian. The backup password still works.";
 "discard_confirm" = "Discard and create new";
 "cancel" = "Cancel";
 "key_error" = "Could not create the key. Check that Face ID or Touch ID is set up.";

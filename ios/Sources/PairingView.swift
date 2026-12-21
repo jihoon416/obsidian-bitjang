@@ -26,14 +26,43 @@ struct PairingView: View {
     @State private var confirming = false
     @State private var openFailed = false
     @State private var manualOpen = false
+    /// A key was made since the app was last left; said where the status is.
+    @State private var justCreated = false
+    /// Goes up after each "create key" tap, to scroll to what came of it.
+    @State private var creations = 0
     /// Part of the code on screen and of the offer; see HelperProtocol.offerCode.
     @State private var nonce = HelperProtocol.newNonce()
     @State private var nonceAt = Date.now
 
     var body: some View {
+        ScrollViewReader { scroll in
+            page
+                // The button is at the bottom; what came of it is said at the top.
+                .onChange(of: creations) { scroll.scrollTo("top", anchor: .top) }
+        }
+        // Keeps scrolled text from running under the clock.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(.background)
+        }
+        .onAppear(perform: refresh)
+        // Again on every return: Face ID may have been set up meanwhile.
+        .onChange(of: scenePhase) { _, now in
+            if now == .active { refresh() }
+            if now == .background { justCreated = false }
+        }
+        // An alert, not a confirmation dialog: iOS 26 shows that one without "Cancel".
+        .alert("discard_title", isPresented: $confirming) {
+            Button("discard_confirm", role: .destructive, action: createKey)
+            Button("cancel", role: .cancel) {}
+        } message: {
+            Text("discard_message")
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("app_title").font(.title2.bold())
+                Text("app_title").font(.title2.bold()).id("top")
                 if let note { Text(LocalizedStringKey(note)).foregroundStyle(.red) }
                 if failed { Text("key_error").foregroundStyle(.red) }
                 if openFailed { Text("obsidian_not_found").foregroundStyle(.red) }
@@ -45,17 +74,6 @@ struct PairingView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-        }
-        .onAppear(perform: refresh)
-        // Again on every return: Face ID may have been set up meanwhile.
-        .onChange(of: scenePhase) { _, now in
-            if now == .active { refresh() }
-        }
-        .confirmationDialog("discard_title", isPresented: $confirming, titleVisibility: .visible) {
-            Button("discard_confirm", role: .destructive, action: createKey)
-            Button("cancel", role: .cancel) {}
-        } message: {
-            Text("discard_message")
         }
     }
 
@@ -79,7 +97,7 @@ struct PairingView: View {
                 Text("reopen_to_connect")
             } else {
                 if !changed {
-                    Text("key_ready").bold()
+                    Text(LocalizedStringKey(justCreated ? "key_created" : "key_ready")).bold()
                 }
                 Text("confirmation_code")
                 let code = HelperProtocol.offerCode(publicKey: key.publicKey, nonce: nonce)
@@ -161,11 +179,14 @@ struct PairingView: View {
         do {
             try DeviceKey.create()
             failed = false
+            justCreated = true
         } catch {
             Logger(subsystem: "bitjang", category: "pairing").warning("cannot create the key: \(String(describing: error), privacy: .public)")
             failed = true
+            justCreated = false
         }
         copied = false
         refresh()
+        creations += 1
     }
 }
