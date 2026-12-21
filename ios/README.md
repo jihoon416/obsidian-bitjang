@@ -39,7 +39,7 @@ Without a listed account, a build can still be signed if Xcode already has an un
 3. Open **Bitjang for Obsidian** (Korean: **Obsidian용 빗장**; the home screen may cut the name short) with "Open Bitjang for Obsidian" in that window or from the home screen ("Create key" the first time), note the 6-digit code and tap "Connect with this code".
 4. Back in Obsidian, tap the same code among the three, then confirm with Face ID once. If iOS asks whether to open the other app, tap Open. The first use also asks whether Bitjang may use Face ID.
 
-A key that arrives by link is only taken while the connect window is open and after its code has been picked (one pick: a wrong one, or "None of these", ends the attempt); two different keys connect nothing until the window is closed and opened again. For up to 2 minutes from when the window opens, the vault does not lock, also while you are in the helper app. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" and the app's "Code for pasting by hand".
+A key that arrives by link is only taken while the connect window is open and after its code has been picked (one pick: a wrong one, or "None of these", ends the attempt); two different keys connect nothing until the window is closed and opened again. For up to 2 minutes from when the window opens, the vault does not lock, also while you are in the helper app. If nothing arrives, use "Paste the public key instead" in the same window with "Copy public key" (under "When the connect button doesn't work" in the app) and the app's "Code for pasting by hand".
 
 ## After 7 days, and when you have to pair again
 

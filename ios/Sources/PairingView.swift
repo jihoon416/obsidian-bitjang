@@ -1,6 +1,6 @@
 // Opened by the user, from the home screen or the plugin's button, for pairing. "Connect with this code" sends
 // the public key to Obsidian, where the user picks the code shown here; it can also
-// be copied and pasted by hand.
+// be copied and pasted by hand, from a section that is folded away until asked for.
 import LocalAuthentication
 import os
 import SwiftUI
@@ -25,32 +25,55 @@ struct PairingView: View {
     @State private var copied = false
     @State private var confirming = false
     @State private var openFailed = false
+    @State private var manualOpen = false
+    /// A key was made since the app was last left; said where the status is.
+    @State private var justCreated = false
+    /// Goes up after each "create key" tap, to scroll to what came of it.
+    @State private var creations = 0
     /// Part of the code on screen and of the offer; see HelperProtocol.offerCode.
     @State private var nonce = HelperProtocol.newNonce()
     @State private var nonceAt = Date.now
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("app_title").font(.title2.bold())
-                if let note { Text(LocalizedStringKey(note)).foregroundStyle(.red) }
-                if failed { Text("key_error").foregroundStyle(.red) }
-                if openFailed { Text("obsidian_not_found").foregroundStyle(.red) }
-                content
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+        ScrollViewReader { scroll in
+            page
+                // The button is at the bottom; what came of it is said at the top.
+                .onChange(of: creations) { scroll.scrollTo("top", anchor: .top) }
+        }
+        // Keeps scrolled text from running under the clock.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(.background)
         }
         .onAppear(perform: refresh)
         // Again on every return: Face ID may have been set up meanwhile.
         .onChange(of: scenePhase) { _, now in
             if now == .active { refresh() }
+            if now == .background { justCreated = false }
         }
-        .confirmationDialog("discard_title", isPresented: $confirming, titleVisibility: .visible) {
+        // An alert, not a confirmation dialog: iOS 26 shows that one without "Cancel".
+        .alert("discard_title", isPresented: $confirming) {
             Button("discard_confirm", role: .destructive, action: createKey)
             Button("cancel", role: .cancel) {}
         } message: {
             Text("discard_message")
+        }
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("app_title").font(.title2.bold()).id("top")
+                if let note { Text(LocalizedStringKey(note)).foregroundStyle(.red) }
+                if failed { Text("key_error").foregroundStyle(.red) }
+                if openFailed { Text("obsidian_not_found").foregroundStyle(.red) }
+                content
+                // The browser loads it: this app has no network code.
+                if let url = URL(string: NSLocalizedString("privacy_url", comment: "")) {
+                    Link("privacy_policy", destination: url).font(.footnote)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
         }
     }
 
@@ -73,33 +96,52 @@ struct PairingView: View {
             if calledByLink {
                 Text("reopen_to_connect")
             } else {
+                if !changed {
+                    Text(LocalizedStringKey(justCreated ? "key_created" : "key_ready")).bold()
+                }
                 Text("confirmation_code")
-                Text(HelperProtocol.offerCode(publicKey: key.publicKey, nonce: nonce))
+                let code = HelperProtocol.offerCode(publicKey: key.publicKey, nonce: nonce)
+                Text(code)
                     .font(.system(size: 40, weight: .semibold).monospacedDigit())
+                    // VoiceOver reads the digits one by one.
+                    .accessibilityLabel(code.map(String.init).joined(separator: " "))
+                Text("pairing_prerequisites")
                 Text("pairing_steps")
                 Button("connect_obsidian") { connect(key) }
                     .buttonStyle(.borderedProminent)
-                Text("copy_instead").font(.footnote).foregroundStyle(.secondary)
-                Button("copy_public_key") {
-                    // Not handed to the user's other devices: it is pasted on this one.
-                    UIPasteboard.general.setItems(
-                        [[UTType.plainText.identifier: HelperProtocol.base64URL(key.publicKey)]],
-                        options: [.localOnly: true]
-                    )
-                    copied = true
+                DisclosureGroup("manual_toggle", isExpanded: $manualOpen) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        manualPath(key)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
                 }
-                .buttonStyle(.bordered)
-                if copied { Text("copied").foregroundStyle(.secondary) }
-                Text(String(format: NSLocalizedString("paste_code", comment: ""), HelperProtocol.confirmationCode(publicKey: key.publicKey)))
-                    .font(.footnote).foregroundStyle(.secondary)
-                Text("public_key_note").font(.footnote).foregroundStyle(.secondary)
-                Text(HelperProtocol.base64URL(key.publicKey))
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
             }
-            Button("replace_key") { confirming = true }.font(.footnote)
+            Button("create_new_key") { confirming = true }
+                .font(.footnote)
         }
+    }
+
+    /// Copy and paste, for when the connect button gets no reaction.
+    @ViewBuilder private func manualPath(_ key: DeviceKey) -> some View {
+        Text("copy_instead").font(.footnote).foregroundStyle(.secondary)
+        Button("copy_public_key") {
+            // Not handed to the user's other devices: it is pasted on this one.
+            UIPasteboard.general.setItems(
+                [[UTType.plainText.identifier: HelperProtocol.base64URL(key.publicKey)]],
+                options: [.localOnly: true]
+            )
+            copied = true
+        }
+        .buttonStyle(.bordered)
+        if copied { Text("copied").foregroundStyle(.secondary) }
+        Text(String(format: NSLocalizedString("paste_code", comment: ""), HelperProtocol.confirmationCode(publicKey: key.publicKey)))
+            .font(.footnote).foregroundStyle(.secondary)
+        Text("public_key_note").font(.footnote).foregroundStyle(.secondary)
+        Text(HelperProtocol.base64URL(key.publicKey))
+            .font(.caption.monospaced())
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
     }
 
     private func connect(_ key: DeviceKey) {
@@ -137,11 +179,14 @@ struct PairingView: View {
         do {
             try DeviceKey.create()
             failed = false
+            justCreated = true
         } catch {
             Logger(subsystem: "bitjang", category: "pairing").warning("cannot create the key: \(String(describing: error), privacy: .public)")
             failed = true
+            justCreated = false
         }
         copied = false
         refresh()
+        creations += 1
     }
 }
