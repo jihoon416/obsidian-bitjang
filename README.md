@@ -17,7 +17,7 @@ Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
 
 ## Platform status
 
-The maintainer checks released versions on real Windows, macOS, iOS and Android devices. **Linux is not checked on a real device.** The new helper app screens of 0.1.8 have been tried only on an emulator and a simulator so far.
+The maintainer checks released versions on real Windows, macOS, iOS and Android devices. **Linux is not checked on a real device.** Of the new helper app screens of 0.1.8, the maintainer has seen the Android key-ready screen, the paste fallback and the discard-key confirmation on a real phone; a completed connection and unlock from them has not been confirmed. The iOS ones have been tried only on a simulator so far.
 
 | Platform | Unlock methods | Real-device checks |
 |---|---|---|
