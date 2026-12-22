@@ -20,6 +20,8 @@ struct PairingView: View {
     }
 
     @Environment(\.scenePhase) private var scenePhase
+    /// Follows the text size setting, so the code stays larger than the text around it.
+    @ScaledMetric(relativeTo: .largeTitle) private var codeSize: CGFloat = 40
     @State private var phase = Phase.noKey
     @State private var failed = false
     @State private var copied = false
@@ -93,16 +95,20 @@ struct PairingView: View {
             if changed {
                 Text("key_invalidated").foregroundStyle(.red)
             }
+            // A key can be made after an unlock link too: say so although no code is shown.
+            if !changed && (justCreated || !calledByLink) {
+                Text(LocalizedStringKey(justCreated ? "key_created" : "key_ready")).bold()
+            }
             if calledByLink {
                 Text("reopen_to_connect")
             } else {
-                if !changed {
-                    Text(LocalizedStringKey(justCreated ? "key_created" : "key_ready")).bold()
-                }
                 Text("confirmation_code")
                 let code = HelperProtocol.offerCode(publicKey: key.publicKey, nonce: nonce)
                 Text(code)
-                    .font(.system(size: 40, weight: .semibold).monospacedDigit())
+                    .font(.system(size: codeSize, weight: .semibold).monospacedDigit())
+                    // Shrinks rather than breaking where the screen is too narrow.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     // VoiceOver reads the digits one by one.
                     .accessibilityLabel(code.map(String.init).joined(separator: " "))
                 Text("pairing_prerequisites")
