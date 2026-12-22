@@ -12,7 +12,7 @@ Touch ID, Windows Hello, 지문으로 여는 Obsidian. 화면 잠금이며 암�
 
 [English](README.md) · [자세한 동작](docs/details.ko.md) · [위협 모델](docs/threat-model.md#한국어) · [개인정보](PRIVACY.md#한국어) · [보안](SECURITY.md)
 
-> 상태: 초기(0.x) 공개판. 한 사람의 보관함용으로 만들었으며 아직 Obsidian 커뮤니티 플러그인 목록에 없습니다.
+> 상태: 초기(0.x) 공개판. 한 사람의 보관함용으로 만들었으며 [Obsidian 커뮤니티 디렉터리](https://community.obsidian.md/plugins/bitjang)에 올라 있습니다.
 > 소스와 릴리스: <https://github.com/jihoon416/obsidian-bitjang>
 
 ## 플랫폼별 상태
@@ -54,14 +54,19 @@ Obsidian 1.13.0 이상이 필요하며, Android 도우미 앱은 Android 11 이�
 
 보관함과 기기마다 따로 설정합니다. 먼저 Sync를 쓰지 않는 시험용 보관함에서 써 보세요.
 
+1. Obsidian의 설정 → 커뮤니티 플러그인에서 제한 모드를 끕니다.
+2. **탐색**을 눌러 **Bitjang**을 검색해 설치하고 켭니다. 새로 올라온 플러그인은 앱에 보이기까지 24시간까지 걸릴 수 있습니다. 아직 안 보이면 아래처럼 직접 설치하세요.
+3. Bitjang 설정에서 출력 가능한 ASCII 8자 이상의 비밀번호를 정합니다. 정하기 전에는 잠기지 않습니다. (이전의 4~7자 비밀번호는 계속 쓸 수 있습니다.)
+
+**직접 설치하려면:**
+
 1. [최신 릴리스](https://github.com/jihoon416/obsidian-bitjang/releases/latest)에서 `main.js`, `manifest.json`, `styles.css`를 받습니다([검증 방법](docs/details.ko.md#다운로드-검증)).
 2. `<보관함>/<설정 폴더>/plugins/bitjang/`에 복사합니다(설정 폴더는 보통 `.obsidian`).
-3. Obsidian의 설정, 커뮤니티 플러그인에서 제한 모드를 끄고 **Bitjang**을 켭니다.
-4. Bitjang 설정에서 출력 가능한 ASCII 8자 이상의 비밀번호를 정합니다. 정하기 전에는 잠기지 않습니다. (이전의 4~7자 비밀번호는 계속 쓸 수 있습니다.)
+3. Obsidian의 설정 → 커뮤니티 플러그인에서 제한 모드를 끄고 **Bitjang**을 켭니다. 그다음 위 3번처럼 비밀번호를 정합니다.
 
-**휴대폰·태블릿:** 설정 폴더가 숨김 폴더라 접근이 어려울 수 있습니다. 컴퓨터에 설치하고 [Obsidian Sync](#obsidian-sync와-다른-기기)로 옮기세요. 휴대폰에서 직접 복사하는 방법은 시험하지 않았습니다.
+휴대폰·태블릿에서는 설정 폴더가 숨김 폴더라 접근이 어려울 수 있습니다. 컴퓨터에서 파일을 복사하고 [Obsidian Sync](#obsidian-sync와-다른-기기)로 옮기세요. 휴대폰에서 직접 복사하는 방법은 시험하지 않았습니다.
 
-**업데이트:** 수동 설치는 스스로 업데이트되지 않습니다(GitHub의 Watch, Custom, Releases로 알림). 세 파일을 바꾸고 `data.json`은 둔 채 Obsidian을 완전히 닫았다 열어 잠금 화면을 확인합니다. 도우미 앱은 설치한 곳에서 업데이트하세요.
+**업데이트:** Obsidian의 설정 → 커뮤니티 플러그인에서 **업데이트 확인**을 눌러 Bitjang을 업데이트합니다. 직접 업데이트하려면 세 파일을 바꾸고 `data.json`은 둡니다. 어느 쪽이든 그다음 Obsidian을 완전히 닫았다 열어 잠금 화면을 확인하세요. 도우미 앱은 설치한 곳에서 업데이트하세요.
 
 ## 사용
 
@@ -155,7 +160,7 @@ Obsidian 개발자 정책에 따른 항목입니다.
 - **네트워크:** 플러그인과 도우미 앱 모두 사용하지 않습니다. 원격 측정·광고·계정·결제가 없습니다. 휴대폰 연결 창의 github.com 링크는 누를 때만 브라우저에서 열립니다.
 - **보관함 밖의 파일:** 플러그인은 내용을 읽지도 쓰지도 않습니다. Linux에서는 `fprintd-list`와 `fprintd-verify`를 실행하기 전에 종류·소유자·권한을 확인합니다. Windows에서는 PowerShell이 Windows Hello 코드를 컴파일하며 임시 파일을 만들 수 있습니다.
 - **설정 폴더의 파일:** 자체 `data.json`, Android에서는 추가로 `snippets/bitjang-mobile-startup.css`(덮어쓰지 않음). 켠 기록은 Obsidian이 `appearance.json`에 남깁니다.
-- **실행하는 프로그램:** Windows에서는 Windows Hello를 위해 고정 스크립트(`src/platform/hello-script.ts`)로 `powershell.exe`를 실행하며, Obsidian 환경 변수의 사본, 창 핸들, 대화상자 문구를 넘깁니다. 사용자 입력은 명령줄에 넣지 않습니다. Linux에서는 지문 스위치를 끄지 않으면 `fprintd-list <사용자 이름>`과 `fprintd-verify -f any`를 고정 시스템 경로에서 셸 없이 실행합니다([자세히](docs/threat-model.md#한국어)).
+- **실행하는 프로그램:** Windows에서는 Windows Hello를 위해 고정 스크립트(`src/platform/hello-script.ts`)로 `powershell.exe`를 실행하며, Obsidian 환경 변수의 사본, 창 핸들, 대화상자 문구를 넘깁니다. 사용자 입력은 명령줄에 넣지 않습니다. Linux에서는 지문 스위치를 끄지 않으면 `fprintd-list`(인자는 사용자 이름)와 `fprintd-verify -f any`를 고정 시스템 경로에서 셸 없이 실행합니다([자세히](docs/threat-model.md#한국어)).
 - **데스크톱 전용 코드:** 휴대폰 도우미 때문에 `isDesktopOnly`는 `false`입니다. Node·Electron 호출(`child_process`, `fs`, `os`, `window.electron.remote`를 통한 Touch ID)은 데스크톱 확인 뒤에만 실행됩니다.
 - **Obsidian 비공개 동작:** 창 핸들, 설정 닫기, 새 창 찾기, 시작 화면, 창 제목, 스니펫 스위치에 씁니다([목록](docs/details.ko.md#obsidian-비공개-동작)).
 - **저장하는 데이터:** `data.json`의 소금 친 PBKDF2 비밀번호 해시와 설정, 로컬 저장소의 기기 전용 값, 도우미 앱의 개인키([PRIVACY.md](PRIVACY.md#한국어)).

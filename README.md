@@ -12,7 +12,7 @@ Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
 
 [Korean / 한국어](README.ko.md) · [Details](docs/details.md) · [Threat model](docs/threat-model.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
-> Status: an early (0.x) public release, written for one person's vaults. It is not in the Obsidian community plugin list yet.
+> Status: an early (0.x) public release, written for one person's vaults. It is listed in the [Obsidian community directory](https://community.obsidian.md/plugins/bitjang).
 > Source and releases: <https://github.com/jihoon416/obsidian-bitjang>.
 
 ## Platform status
@@ -54,14 +54,19 @@ More cases, including malicious apps on a phone, are in the [threat model](docs/
 
 Each vault and each device is set up separately. Try it first in a test vault without Sync.
 
+1. In Obsidian, open Settings → Community plugins and turn off Restricted mode.
+2. Select **Browse**, search for **Bitjang**, then install and enable it. A newly listed plugin can take up to 24 hours to show up in the app; until it does, install by hand (below).
+3. Open the Bitjang settings and set a password of at least 8 printable ASCII characters. The vault is not locked until you do. (Older passwords of 4 to 7 characters still work.)
+
+**By hand instead:**
+
 1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/jihoon416/obsidian-bitjang/releases/latest) ([how to verify them](docs/details.md#verify-a-download)).
 2. Copy them to `<vault>/<config folder>/plugins/bitjang/` (the config folder is usually `.obsidian`).
-3. In Obsidian, open Settings, Community plugins, turn off Restricted mode, and turn on **Bitjang**.
-4. Open the Bitjang settings and set a password of at least 8 printable ASCII characters. The vault is not locked until you do. (Older passwords of 4 to 7 characters still work.)
+3. In Obsidian, open Settings → Community plugins, turn off Restricted mode, and turn on **Bitjang**. Then set the password as in step 3 above.
 
-**Phone or tablet:** the config folder is hidden and may be hard to reach. Install on a computer and let [Obsidian Sync](#obsidian-sync-and-other-devices) carry the plugin over. Copying the files on a phone has not been tried.
+On a phone or tablet the config folder is hidden and may be hard to reach: copy the files on a computer and let [Obsidian Sync](#obsidian-sync-and-other-devices) carry the plugin over. Copying them on a phone has not been tried.
 
-**Update:** a manual install does not update itself (on GitHub: Watch, Custom, Releases). Replace the three files, keep `data.json`, close Obsidian completely, reopen it and check that the lock screen appears. Update the helper app from the source you installed it from.
+**Update:** in Obsidian, open Settings → Community plugins, select **Check for updates** and update Bitjang. To update by hand, replace the three files and keep `data.json`. Either way, then close Obsidian completely, reopen it and check that the lock screen appears. Update the helper app from the source you installed it from.
 
 ## Using it
 
@@ -155,7 +160,7 @@ As required by the Obsidian developer policies.
 - **Network:** none, in the plugin and the helper apps. No telemetry, ads, account or payment. The connect window on a phone has a link to github.com that opens in your browser only if you select it.
 - **Files outside the vault:** the plugin reads the contents of none and writes none. On Linux it checks the type, owner and permissions of `fprintd-list` and `fprintd-verify` before running them. On Windows, PowerShell may create temporary files while compiling the Windows Hello code.
 - **Files in the config folder:** its `data.json`; on Android also `snippets/bitjang-mobile-startup.css` (never overwritten), whose turning on Obsidian records in `appearance.json`.
-- **Programs it runs:** on Windows, `powershell.exe` with a fixed script (`src/platform/hello-script.ts`) for Windows Hello, passing a copy of Obsidian's environment variables, the window handle and the dialog text; no user input goes on the command line. On Linux, unless the fingerprint switch is off, `fprintd-list <your user name>` and `fprintd-verify -f any`, from fixed system paths, without a shell ([details](docs/threat-model.md)).
+- **Programs it runs:** on Windows, `powershell.exe` with a fixed script (`src/platform/hello-script.ts`) for Windows Hello, passing a copy of Obsidian's environment variables, the window handle and the dialog text; no user input goes on the command line. On Linux, unless the fingerprint switch is off, `fprintd-list` (with your user name as its argument) and `fprintd-verify -f any`, from fixed system paths, without a shell ([details](docs/threat-model.md)).
 - **Desktop-only code:** `isDesktopOnly` is `false` because the phone helpers need mobile. Node and Electron calls (`child_process`, `fs`, `os`, and Touch ID through `window.electron.remote`) run only after a desktop platform check.
 - **Undocumented Obsidian behavior:** used for the window handle, closing settings, finding new windows, the start-up screen, the window title and the snippet switch ([list](docs/details.md#undocumented-obsidian-behavior)).
 - **Stored data:** a salted PBKDF2 hash of the password and settings in `data.json`, device-only values in local storage, and a private key in the helper app ([PRIVACY.md](PRIVACY.md)).
