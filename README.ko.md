@@ -17,7 +17,7 @@ Touch ID, Windows Hello, 지문으로 여는 Obsidian. 화면 잠금이며 암�
 
 ## 플랫폼별 상태
 
-메인테이너는 릴리스한 버전을 Windows, macOS, iOS, Android 실제 기기에서 확인합니다. **Linux는 실제 기기에서 확인하지 않습니다.**
+메인테이너는 릴리스한 버전을 Windows, macOS, iOS, Android 실제 기기에서 확인합니다. **Linux는 실제 기기에서 확인하지 않습니다.** 0.1.8의 도우미 앱 새 화면은 아직 에뮬레이터와 시뮬레이터에서만 확인했습니다.
 
 | 플랫폼 | 해제 방법 | 실제 기기 확인 |
 |---|---|---|
@@ -25,7 +25,7 @@ Touch ID, Windows Hello, 지문으로 여는 Obsidian. 화면 잠금이며 암�
 | Windows 11 | Windows Hello(창은 Windows PIN도 받음), 비밀번호 | 릴리스마다 확인. |
 | Android | [도우미 앱](#android-지문)을 통한 지문(선택), 비밀번호 | 릴리스마다 확인. |
 | Linux | 비밀번호, fprintd 지문(실험적, 지문이 등록되어 있으면 기본 켜짐) | **없음.** 컨테이너 자동 시험만 했고 **지문 기능은 실제 기기에서 돌려 본 적이 없습니다.** |
-| iOS | [직접 빌드하는 도우미 앱](#ios-face-id-실험적)을 통한 Face ID·Touch ID(실험적), 비밀번호 | 릴리스마다 iPhone에서 확인. iPad와 Touch ID는 시험하지 않음. |
+| iOS | [직접 빌드하는 도우미 앱](#ios-face-id)을 통한 Face ID·Touch ID, 비밀번호 | iPhone에서 확인. iPad와 Touch ID는 시험하지 않음. |
 
 Obsidian 1.13.0 이상이 필요하며, Android 도우미 앱은 Android 11 이상이 필요합니다.
 
@@ -102,7 +102,7 @@ Obsidian의 비공개 동작에 의존하므로 업데이트로 깨질 수 있�
 
 ### 1. 앱 받기
 
-Google Play와 F-Droid에는 아직 없습니다. [GitHub 릴리스](https://github.com/jihoon416/obsidian-bitjang/releases)에서 APK를 받고 [서명 인증서를 확인](docs/details.ko.md#다운로드-검증)하세요. 다른 곳에서 받은 앱은 서명이 다를 수 있습니다. 지우고 다시 연결하세요.
+Google Play에는 비공개 테스트만 있어 아직 공개되지 않았고, F-Droid에는 없습니다. [GitHub 릴리스](https://github.com/jihoon416/obsidian-bitjang/releases)에서 APK를 받고 [서명 인증서를 확인](docs/details.ko.md#다운로드-검증)하세요. 다른 곳에서 받은 앱은 서명이 다를 수 있습니다. 지우고 다시 연결하세요.
 
 ### 2. APK 설치
 
@@ -121,7 +121,7 @@ Google Play와 F-Droid에는 아직 없습니다. [GitHub 릴리스](https://git
 
 **연결한 뒤:** 지문을 여러 번 틀리면 휴대폰 자체가 잠길 수 있습니다. 새 지문 등록, 도우미 앱의 데이터 삭제·재설치는 키를 무효로 만듭니다([복구](#복구)). 잃어버린 휴대폰의 키는 플러그인이 폐기할 수 없으니 원격 초기화를 하고 비밀번호를 바꾸세요.
 
-## iOS Face ID (실험적)
+## iOS Face ID
 
 도우미 앱은 App Store에도 릴리스 첨부에도 없습니다. Mac의 Xcode와 본인 Apple ID로 [직접 빌드](ios/README.md#build-and-install)합니다. 무료 Apple ID는 7일 뒤 앱이 열리지 않아 다시 설치해야 하며, 비밀번호는 계속 쓸 수 있습니다. 플러그인 0.1.5 이상(코드로 연결은 0.1.6 이상)이 필요합니다.
 
@@ -157,7 +157,7 @@ Sync가 무엇을 옮길지는 기기마다 정하므로 **각 기기의** 설�
 
 Obsidian 개발자 정책에 따른 항목입니다.
 
-- **네트워크:** 플러그인과 도우미 앱 모두 사용하지 않습니다. 원격 측정·광고·계정·결제가 없습니다. 휴대폰 연결 창의 github.com 링크는 누를 때만 브라우저에서 열립니다.
+- **네트워크:** 플러그인과 도우미 앱 모두 사용하지 않습니다. 원격 측정·광고·계정·결제가 없습니다. 휴대폰 연결 창과 도우미 앱의 github.com 링크는 누를 때만 브라우저에서 열립니다.
 - **보관함 밖의 파일:** 플러그인은 내용을 읽지도 쓰지도 않습니다. Linux에서는 `fprintd-list`와 `fprintd-verify`를 실행하기 전에 종류·소유자·권한을 확인합니다. Windows에서는 PowerShell이 Windows Hello 코드를 컴파일하며 임시 파일을 만들 수 있습니다.
 - **설정 폴더의 파일:** 자체 `data.json`, Android에서는 추가로 `snippets/bitjang-mobile-startup.css`(덮어쓰지 않음). 켠 기록은 Obsidian이 `appearance.json`에 남깁니다.
 - **실행하는 프로그램:** Windows에서는 Windows Hello를 위해 고정 스크립트(`src/platform/hello-script.ts`)로 `powershell.exe`를 실행하며, Obsidian 환경 변수의 사본, 창 핸들, 대화상자 문구를 넘깁니다. 사용자 입력은 명령줄에 넣지 않습니다. Linux에서는 지문 스위치를 끄지 않으면 `fprintd-list`(인자는 사용자 이름)와 `fprintd-verify -f any`를 고정 시스템 경로에서 셸 없이 실행합니다([자세히](docs/threat-model.md#한국어)).

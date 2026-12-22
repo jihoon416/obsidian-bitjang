@@ -173,7 +173,7 @@ export const ko: Messages = {
 	'settings.relock.desc.ios': '휴대폰·태블릿에서 Obsidian을 벗어난 시간이 이만큼 되면 돌아올 때 다시 잠급니다. 컴퓨터에서는 아무 일도 하지 않습니다. 이 기기에서만 다른 값을 쓰지 않으면(위 스위치) 모든 기기에 동기화됩니다. 도우미 앱을 연결할 때는, 연결 창을 연 뒤 최대 2분 동안 이 재잠금과 자동 잠금이 멈춥니다.',
 	'settings.password.desc.ios': 'Face ID, Touch ID, Windows Hello, 지문을 쓸 수 없을 때 씁니다. 정해야 잠금이 켜집니다. Sync를 쓰면 플러그인 데이터를 받고 Bitjang을 켠 기기에도 적용됩니다. 파일은 암호화되지 않습니다.',
 	'settings.fingerprint.name.ios': 'Face ID·Touch ID로 열기 (이 기기)',
-	'settings.fingerprint.desc.ios': '직접 빌드한 도우미 앱이 얼굴이나 지문을 확인합니다. 실험 기능입니다. 기기마다 따로 설정하며 동기화되지 않습니다.',
+	'settings.fingerprint.desc.ios': '직접 빌드한 도우미 앱이 얼굴이나 지문을 확인합니다. 기기마다 따로 설정하며 동기화되지 않습니다.',
 	'helper.button.ios': 'Face ID로 열기',
 	'helper.waiting.ios': 'Face ID를 기다리는 중…',
 	'helper.unfinished.ios': 'Face ID 확인이 끝나지 않았습니다. 버튼을 다시 누르거나 비밀번호를 입력하세요.',

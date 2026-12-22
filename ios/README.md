@@ -1,8 +1,8 @@
-# Bitjang helper for iOS (experimental)
+# Bitjang helper for iOS
 
 A small app that lets the Bitjang plugin use **Face ID or Touch ID** on an iPhone or iPad. It is the iOS counterpart of the Android helper in [`../android`](../android) and speaks the same protocol.
 
-> **Experimental.** The maintainer checks released versions on a real iPhone; iPads and Touch ID have not been tried. The simulator supports neither the Secure Enclave nor the key-use prompt (`evaluateAccessControl`), so it cannot run the success path.
+> **What has been tried:** connecting and Face ID unlock on a real iPhone. The screen changes of 0.1.8 and later have not been tried on a real device; iPads and Touch ID have not been tried. The simulator supports neither the Secure Enclave nor the key-use prompt (`evaluateAccessControl`), so it cannot run the success path.
 
 It is not on the App Store. You build it yourself. It is a screen lock helper, not encryption.
 

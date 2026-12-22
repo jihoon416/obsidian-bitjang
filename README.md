@@ -17,7 +17,7 @@ Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
 
 ## Platform status
 
-The maintainer checks released versions on real Windows, macOS, iOS and Android devices. **Linux is not checked on a real device.**
+The maintainer checks released versions on real Windows, macOS, iOS and Android devices. **Linux is not checked on a real device.** The new helper app screens of 0.1.8 have been tried only on an emulator and a simulator so far.
 
 | Platform | Unlock methods | Real-device checks |
 |---|---|---|
@@ -25,7 +25,7 @@ The maintainer checks released versions on real Windows, macOS, iOS and Android 
 | Windows 11 | Windows Hello (the dialog also accepts the Windows PIN), password | Each release. |
 | Android | Fingerprint through a [helper app](#android-fingerprint) (optional), password | Each release. |
 | Linux | Password; fingerprint through fprintd (experimental, on by default when a finger is enrolled) | **None.** Automated container tests only; **the fingerprint option has never run on real hardware.** |
-| iOS | Face ID or Touch ID through a [helper app you build yourself](#ios-face-id-experimental) (experimental), password | Each release, on an iPhone. Not iPads or Touch ID. |
+| iOS | Face ID or Touch ID through a [helper app you build yourself](#ios-face-id), password | On an iPhone. Not iPads or Touch ID. |
 
 Requires Obsidian 1.13.0 or later; the Android helper app requires Android 11 or later.
 
@@ -102,7 +102,7 @@ A plugin cannot call Android biometrics, so a small helper app, **Bitjang for Ob
 
 ### 1. Get the app
 
-Not yet on Google Play or F-Droid. Take the APK from the [GitHub releases](https://github.com/jihoon416/obsidian-bitjang/releases) and [check its signing certificate](docs/details.md#verify-a-download). An app from another source may be signed differently: uninstall, then pair again.
+Not yet publicly on Google Play (only as a closed test) or on F-Droid. Take the APK from the [GitHub releases](https://github.com/jihoon416/obsidian-bitjang/releases) and [check its signing certificate](docs/details.md#verify-a-download). An app from another source may be signed differently: uninstall, then pair again.
 
 ### 2. Install the APK
 
@@ -121,7 +121,7 @@ Finish within 2 minutes of opening the connect window, or unlock and start again
 
 **Afterwards:** several wrong fingerprints can lock the phone itself. A newly enrolled fingerprint, or clearing or reinstalling the helper, ends the key: see [Recovery](#recovery). The plugin cannot revoke the key of a lost phone; use the phone's remote wipe and change the password.
 
-## iOS Face ID (experimental)
+## iOS Face ID
 
 The helper app is not on the App Store or attached to releases: you [build it](ios/README.md#build-and-install) on a Mac with Xcode and your Apple ID. With a free Apple ID it stops opening after 7 days and must be installed again; your password keeps working. Needs plugin 0.1.5 or later (0.1.6 to connect by code).
 
@@ -157,7 +157,7 @@ Then restart Obsidian. A new device is not locked until it has synced and you ha
 
 As required by the Obsidian developer policies.
 
-- **Network:** none, in the plugin and the helper apps. No telemetry, ads, account or payment. The connect window on a phone has a link to github.com that opens in your browser only if you select it.
+- **Network:** none, in the plugin and the helper apps. No telemetry, ads, account or payment. The connect window on a phone and the helper apps have links to github.com that open in your browser only if you select them.
 - **Files outside the vault:** the plugin reads the contents of none and writes none. On Linux it checks the type, owner and permissions of `fprintd-list` and `fprintd-verify` before running them. On Windows, PowerShell may create temporary files while compiling the Windows Hello code.
 - **Files in the config folder:** its `data.json`; on Android also `snippets/bitjang-mobile-startup.css` (never overwritten), whose turning on Obsidian records in `appearance.json`.
 - **Programs it runs:** on Windows, `powershell.exe` with a fixed script (`src/platform/hello-script.ts`) for Windows Hello, passing a copy of Obsidian's environment variables, the window handle and the dialog text; no user input goes on the command line. On Linux, unless the fingerprint switch is off, `fprintd-list` (with your user name as its argument) and `fprintd-verify -f any`, from fixed system paths, without a shell ([details](docs/threat-model.md)).
