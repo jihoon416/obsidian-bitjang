@@ -180,7 +180,7 @@ export const en = {
 	'settings.relock.desc.ios': 'On a phone or tablet, the vault locks again if you come back after being away from Obsidian for this long. Does nothing on a computer. Synced to all devices, unless this device uses its own values (switch above). While you connect the helper app, this and auto-lock are paused for up to 2 minutes after the connect window opens.',
 	'settings.password.desc.ios': 'Used when Face ID, Touch ID, Windows Hello, or fingerprint is not available. The lock turns on only after you set one. With Sync, it also applies to devices that receive the plugin data and have Bitjang turned on. Files are not encrypted.',
 	'settings.fingerprint.name.ios': 'Unlock with Face ID or Touch ID (this device)',
-	'settings.fingerprint.desc.ios': 'A helper app that you build yourself checks your face or fingerprint. Experimental. Set up each device separately; this is not synced.',
+	'settings.fingerprint.desc.ios': 'A helper app that you build yourself checks your face or fingerprint. Set up each device separately; this is not synced.',
 	'helper.button.ios': 'Unlock with Face ID',
 	'helper.waiting.ios': 'Waiting for Face ID…',
 	'helper.unfinished.ios': 'Face ID check did not finish. Press the button again or enter your password.',

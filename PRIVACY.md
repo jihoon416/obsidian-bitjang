@@ -33,7 +33,7 @@ The software is not directed at children and collects no data.
 ### Changes
 Changes to this policy will be published at the same address with a new effective date.
 
-### iOS helper app (experimental, added 2026-12-19)
+### iOS helper app (added 2026-12-19)
 The iOS helper in `ios/`, which you build yourself, follows the same rule: no data is collected or sent, and it has no network code. It keeps one record in the device Keychain (the wrapped Secure Enclave key, its public key, and a value from iOS about the enrolled face or fingers, used to notice that they changed). iOS does the Face ID or Touch ID check; the app never receives biometric data. The public key goes to Obsidian when you tap "Connect with this code", or to the clipboard when you tap "Copy public key". Whether deleting the app removes the Keychain record has not been checked.
 
 ---
@@ -71,5 +71,5 @@ Android 앱의 권한은 `USE_BIOMETRIC`(지문 확인 창 표시) 하나이며 
 ### 변경
 정책이 바뀌면 같은 주소에 새 시행일로 게시합니다.
 
-### iOS 도우미 앱 (실험적, 2026-12-19 추가)
+### iOS 도우미 앱 (2026-12-19 추가)
 직접 빌드하는 `ios/`의 도우미 앱도 같습니다. 어떤 데이터도 수집하거나 보내지 않고 네트워크 코드가 없습니다. 기기 Keychain에 기록 하나(감싼 Secure Enclave 키, 공개키, 바뀌었는지 알아보기 위한, 등록된 얼굴·지문에 관한 iOS의 값)를 둡니다. Face ID·Touch ID 확인은 iOS가 하며 앱은 생체 정보를 받지 않습니다. 공개키는 "이 코드로 연결하기"를 누르면 Obsidian으로 가고, "공개키 복사"를 누르면 클립보드로 갑니다. 앱을 지울 때 Keychain 기록도 지워지는지는 확인하지 않았습니다.
