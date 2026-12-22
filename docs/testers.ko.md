@@ -20,12 +20,10 @@
 6. `bitjang-test`라는 새 보관함을 만듭니다. 저장 위치를 물으면 **기기 저장소(device storage)** 를 고릅니다(파일 접근 권한을 요청합니다). 쓰던 보관함이 있으면 그대로 두고 따로 만드세요.
 
 ## C. 빗장 플러그인 설치
-아직 Obsidian 커뮤니티 플러그인 목록에 없어서 둘 중 하나로 설치합니다.
-
-**방법 1 — BRAT 플러그인 사용(단계가 적음)**
-7. 설정 → 커뮤니티 플러그인 → 커뮤니티 플러그인 켜기 → 탐색 → **BRAT** 설치 후 켜기.
-8. 커맨드 팔레트에서 "BRAT: Add a beta plugin for testing" 실행 → `jihoon416/obsidian-bitjang` 입력 → 확인.
-9. 설정 → 커뮤니티 플러그인 → **Bitjang** 켜기.
+**방법 1 — 앱 안에서 설치**
+7. 설정 → 커뮤니티 플러그인 → 커뮤니티 플러그인 켜기.
+8. 탐색 → **Bitjang** 검색 → 설치. (새로 올라온 플러그인은 앱에 보이기까지 24시간까지 걸릴 수 있습니다. 안 보이면 방법 2를 쓰세요.)
+9. **Bitjang** 켜기.
 
 **방법 2 — 파일 직접 복사** (휴대폰에서 직접 복사하는 방법은 저희가 시험하지 않았습니다)
 7. https://github.com/jihoon416/obsidian-bitjang/releases/latest 에서 `main.js`, `manifest.json`, `styles.css`를 받습니다.
