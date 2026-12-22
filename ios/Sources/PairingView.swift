@@ -50,7 +50,10 @@ struct PairingView: View {
         // Again on every return: Face ID may have been set up meanwhile.
         .onChange(of: scenePhase) { _, now in
             if now == .active { refresh() }
-            if now == .background { justCreated = false }
+            if now == .background {
+                justCreated = false
+                openFailed = false
+            }
         }
         // An alert, not a confirmation dialog: iOS 26 shows that one without "Cancel".
         .alert("discard_title", isPresented: $confirming) {
