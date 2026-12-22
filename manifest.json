@@ -3,7 +3,7 @@
 	"name": "Bitjang",
 	"version": "0.1.8",
 	"minAppVersion": "1.13.0",
-	"description": "Open your vault with Touch ID, Windows Hello, or your Android fingerprint. A screen lock, not encryption.",
+	"description": "Add a password or biometric app lock screen to your vault: Touch ID, Windows Hello, Android fingerprint, or Face ID (self-built helper). A screen lock for privacy, not encryption.",
 	"author": "Jihoon Seo",
 	"isDesktopOnly": false
 }
