@@ -45,6 +45,7 @@ final class Gate: ObservableObject {
     func leave() {
         abandon()
         calledByLink = false
+        note = nil
     }
 
     /// Face ID cannot be shown before the app is active.
