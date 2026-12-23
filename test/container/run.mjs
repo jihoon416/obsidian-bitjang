@@ -759,6 +759,69 @@ async function main() {
 		await sleep(1000);
 	});
 
+	// The eye button of every password field: on the main lock screen, on the lock screen of a
+	// popout opened while locked, and in the settings.
+	await section('REVEAL', async () => {
+		const popDoc = `app.workspace.floatingSplit.children[0].win.document`;
+		const eyes = async (page, where, inputs, expected) => {
+			const read = () => page.eval(`(${inputs}).map(i=>{const w=i.parentElement, b=w?.querySelector('button.bitjang-eye');
+ return {type:i.type, wrap:!!w?.classList.contains('bitjang-reveal'), button:b?.type??null, own:[w,b,i].every(e=>e?.ownerDocument===document), style:w&&b?[getComputedStyle(w).display, getComputedStyle(w).position, getComputedStyle(b).position].join(' '):null, icon:!!b?.querySelector('svg'), label:b?.getAttribute('aria-label')??null}})`);
+			const before = await read();
+			check('REVEAL', `${where}: every password field is masked and has a styled eye button of that window's document`, before.length === expected && before.every((f) => f.type === 'password' && f.wrap && f.button === 'button' && f.own && f.style === 'flex relative absolute' && f.icon && !!f.label), before);
+			if (before.length !== expected || !before.every((f) => f.button)) return;
+			for (let i = 0; i < expected; i++) {
+				const eye = `(${inputs})[${i}].parentElement.querySelector('button.bitjang-eye')`;
+				await page.click(eye);
+				await sleep(200);
+				const shown = (await read())[i];
+				await page.click(eye);
+				await sleep(200);
+				const masked = (await read())[i];
+				check('REVEAL', `${where}: eye button ${i + 1} switches password to text and back`, shown.type === 'text' && shown.icon && shown.label !== before[i].label && masked.type === 'password' && masked.label === before[i].label, { shown, masked });
+			}
+		};
+		const errors = (lines) => lines.filter((l) => /^(console\.error|exception)/.test(l));
+		const LOCK_INPUTS = `[...document.querySelectorAll('.bitjang input[name=password]')]`;
+		await unlock();
+		await writeData(PW);
+		await p.eval(`localStorage.setItem('ag-fake-mode','reject')`);
+		await relockByReload();
+		const from = p.logs.length;
+		await reveal(p);
+		await eyes(p, 'main lock screen', LOCK_INPUTS, 1);
+
+		await p.eval(`(async()=>{const l=app.workspace.openPopoutLeaf(); await l.openFile(app.vault.getAbstractFileByPath('sentinel.md'))})()`);
+		await sleep(2500);
+		const [pp] = await o.extras();
+		await p.eval(`app.workspace.floatingSplit.children[0].win.electronWindow.focus()`);
+		await pp.send('Page.bringToFront');
+		await sleep(600);
+		const popState = await p.eval(STATE(popDoc));
+		const own = await p.eval(`(()=>{const d=${popDoc}; const all=[...d.querySelectorAll('.bitjang, .bitjang *')]; return {elements:all.length, foreign:all.filter(e=>e.ownerDocument!==d).map(e=>e.tagName), mainCovers:document.querySelectorAll('body>.bitjang').length}})()`);
+		check('REVEAL', 'popout opened while locked: covered, every lock screen element belongs to its document', locked(popState) && own.elements > 10 && own.foreign.length === 0 && own.mainCovers === 1, { popState, own });
+		// Which window's helpers made the elements. Differs between builds, so it is not judged.
+		check('REVEAL', 'info: popout lock screen elements made by the popout realm / all', null, await pp.eval(`(()=>{const all=[...document.querySelectorAll('.bitjang, .bitjang *')].filter(e=>!e.closest('svg')); const other=all.filter(e=>!(e instanceof HTMLElement)); return {popoutRealm:(all.length-other.length)+'/'+all.length, otherRealm:other.map(e=>e.tagName.toLowerCase()+(e.className?'.'+e.className.split(' ')[0]:''))}})()`));
+		await reveal(pp);
+		await eyes(pp, 'popout lock screen', LOCK_INPUTS, 1);
+		// The plugin runs in the main window, so its errors show up there.
+		const popErrors = errors([...p.logs.slice(from), ...pp.logs]);
+		check('REVEAL', 'lock screens: no console error or exception', popErrors.length === 0, popErrors);
+		await p.eval(`app.workspace.floatingSplit.children[0].win.close(); electron.remote.getCurrentWindow().focus(); true`);
+		await sleep(1000);
+		await unlock();
+
+		const fromSettings = p.logs.length;
+		await p.eval(`app.setting.open(); app.setting.openTabById('bitjang'); true`);
+		await sleep(1500);
+		const [win] = await o.extras();
+		const sp = win ?? p;
+		await eyes(sp, 'settings', `[...document.querySelectorAll('input[autocomplete$="-password"]')]`, 3);
+		const setErrors = errors([...p.logs.slice(fromSettings), ...(win ? win.logs : [])]);
+		check('REVEAL', 'settings: no console error or exception', setErrors.length === 0, setErrors);
+		await p.eval(`app.setting.close(); true`);
+		await sleep(1000);
+	});
+
 	await section('A13/A14', async () => {
 		await relockByReload();
 		const hooked = `window.open.toString().includes('Reflect.apply')`;

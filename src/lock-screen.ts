@@ -61,15 +61,15 @@ interface Cover {
 	disposers: (() => void)[];
 }
 
-// `doc.createElement` instead of Obsidian's helpers: a window that has just been
-// opened does not have them yet.
+// The main window's helpers, not the target window's: a window that has just been
+// opened may not have its own yet. Appending moves the element into its document.
 function add<K extends keyof HTMLElementTagNameMap>(
 	parent: HTMLElement,
 	tag: K,
 	attributes: Record<string, string> = {},
 	text = '',
 ): HTMLElementTagNameMap[K] {
-	const element = parent.ownerDocument.createElement(tag);
+	const element = createEl(tag);
 	for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
 	element.textContent = text;
 	parent.appendChild(element);
@@ -77,7 +77,7 @@ function add<K extends keyof HTMLElementTagNameMap>(
 }
 
 function createOverlay(doc: Document, cls: string): HTMLElement {
-	const element = doc.createElement('div');
+	const element = createDiv();
 	element.className = cls;
 	const solid = doc.body.classList.contains('theme-light') ? '#ffffff' : '#1e1e1e';
 	element.style.setProperty('background-color', solid, 'important');
