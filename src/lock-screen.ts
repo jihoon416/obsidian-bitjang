@@ -76,10 +76,12 @@ function add<K extends keyof HTMLElementTagNameMap>(
 	return element;
 }
 
-function createOverlay(doc: Document, cls: string): HTMLElement {
+// The theme is read from the main window: a popout that was just opened does not
+// have its theme class yet.
+function createOverlay(main: Document, cls: string): HTMLElement {
 	const element = createDiv();
 	element.className = cls;
-	const solid = doc.body.classList.contains('theme-light') ? '#ffffff' : '#1e1e1e';
+	const solid = main.body.classList.contains('theme-light') ? '#ffffff' : '#1e1e1e';
 	element.style.setProperty('background-color', solid, 'important');
 	for (const [name, value] of Object.entries(ESSENTIAL_STYLES)) element.style.setProperty(name, value, 'important');
 	return element;
@@ -173,7 +175,7 @@ export class LockScreen {
 		maskPasswords(doc);
 		const win = doc.defaultView;
 		const body = doc.body;
-		const root = createOverlay(doc, 'bitjang');
+		const root = createOverlay(this.mainDocument, 'bitjang');
 		// A fullscreen element is drawn above any z-index.
 		if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => undefined);
 
@@ -373,7 +375,7 @@ export class LockScreen {
 	shade(): void {
 		if (this.isLocked || this.shades.length > 0) return;
 		for (const doc of new Set([this.mainDocument, ...this.deps.documents()])) {
-			const shade = createOverlay(doc, 'bitjang');
+			const shade = createOverlay(this.mainDocument, 'bitjang');
 			doc.body.appendChild(shade);
 			this.shades.push(shade);
 		}
