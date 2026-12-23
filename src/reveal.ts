@@ -3,11 +3,11 @@ import { t } from './i18n.ts';
 
 /** Puts an eye button after a password field that is already in the DOM. It starts masked. */
 export function addRevealButton(input: HTMLInputElement): void {
-	const doc = input.ownerDocument;
-	// `doc.createElement`: a window that has just been opened has no Obsidian helpers yet.
-	const wrap = doc.createElement('div');
+	// The main window's helpers: a window that has just been opened may not have
+	// its own yet. Inserting moves the elements into the field's document.
+	const wrap = createDiv();
 	wrap.className = 'bitjang-reveal';
-	const button = doc.createElement('button');
+	const button = createEl('button');
 	button.type = 'button';
 	button.className = 'bitjang-eye';
 	input.before(wrap);
