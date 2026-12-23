@@ -126,7 +126,7 @@
 	height: 1px;
 	min-height: 0;
 	overflow: hidden;
-	clip-path: inset(50%);
+	opacity: 0;
 }
 
 /* Settings: the Android warning about a vault in the app's own storage. */

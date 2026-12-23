@@ -50,6 +50,6 @@ function fill(template: string, params?: Record<string, string | number>): strin
  * module level: the language is chosen in `onload`.
  */
 export function t<K extends MessageKey>(key: K, ...args: Args<K>): string {
-	const params = args[0] as Record<string, string | number> | undefined;
+	const params: Record<string, string | number> | undefined = args[0];
 	return fill(active[key] || en[key] || key, params);
 }
