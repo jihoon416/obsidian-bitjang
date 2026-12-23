@@ -698,13 +698,12 @@ async function main() {
 			await p.eval(`(async()=>{const l=app.workspace.openPopoutLeaf(); await l.openFile(app.vault.getAbstractFileByPath('sentinel.md'))})()`);
 			await sleep(2500);
 			const [pop] = await o.extras();
-			// A popout covered before Obsidian has set its theme class gets the dark solid colour.
 			const popStyle = await styles(pop);
 			const popRgb = popStyle.color.match(/\d+/g).slice(0, 3).map(Number);
 			const popShare = await solidShare(pop, popRgb);
 			check('BG', `--background-primary ${name}: popout cover opaque (pixels)`, popShare === 1 && /^rgb\(/.test(popStyle.color), { popShare, st: popStyle });
 			if (theme === 'moonstone') {
-				check('BG', 'info: solid colour of a popout opened while locked in the light theme', null, popStyle.color);
+				check('BG', 'solid colour of a popout opened while locked in the light theme is the light one', popStyle.color === 'rgb(255, 255, 255)', popStyle.color);
 				await pop.screenshot('lock-popout-light-transparent.png');
 			}
 			await p.eval(`app.workspace.floatingSplit.children[0].win.close(); true`);
