@@ -1,7 +1,7 @@
 {
 	"id": "bitjang",
 	"name": "Bitjang",
-	"version": "0.1.10",
+	"version": "0.1.11",
 	"minAppVersion": "1.13.0",
 	"description": "Add a password or biometric app lock screen to your vault: Touch ID, Windows Hello, Android fingerprint, or Face ID (self-built helper). A screen lock for privacy, not encryption.",
 	"author": "Jihoon Seo",
