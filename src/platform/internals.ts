@@ -154,3 +154,116 @@ export function snippetSwitch(app: App): SnippetSwitch | null {
 		},
 	};
 }
+
+/**
+ * Obsidian 1.16+ on phones draws its bars and buttons outside the web view, above
+ * any z-index. It hides them, and closes an open sidebar, while an element with
+ * this attribute is a child of the main window's body. Ignored everywhere else.
+ */
+export function markCoversNativeChrome(element: HTMLElement): void {
+	element.setAttribute('data-covers-native-chrome', 'true');
+}
+
+interface NativeChrome {
+	menus?: {
+		/** Menus shown by the system, not in the page. */
+		menus?: Map<number, { menu?: { hide?(): void } }>;
+		/** Confirmation dialogs shown by the system. */
+		alerts?: Map<number, unknown>;
+		handler?: { postMessage?(message: unknown): void };
+	} | null;
+	/** Notices shown by the system, above the page. */
+	notices?: {
+		present?: (...args: unknown[]) => unknown;
+		/** Moves the ones on screen back into the page. */
+		restore?(): void;
+	} | null;
+	/** iPhone: the search field and result rows of switchers and palettes. */
+	searchField?: {
+		searches?: unknown[];
+		/** Moves them back into the page. */
+		restore?(): void;
+	} | null;
+}
+
+function nativeChrome(app: App): NativeChrome | null | undefined {
+	return (app as unknown as { nativeChrome?: NativeChrome | null }).nativeChrome;
+}
+
+/**
+ * Keeps new notices in the page, where a cover hides them: a system notice can be
+ * read and tapped above the lock screen. Returns how to let them go again. Does
+ * nothing without the native interface. Those already shown are moved back by
+ * `dismissNativeSurfaces`.
+ */
+export function holdNativeNotices(app: App): () => void {
+	const nothing = () => undefined;
+	try {
+		const notices = nativeChrome(app)?.notices;
+		const original = notices?.present;
+		if (!notices || typeof original !== 'function') return nothing;
+		const own = Object.prototype.hasOwnProperty.call(notices, 'present');
+		let active = true;
+		// Null is Obsidian's own answer for "show it in the page".
+		const held = (...args: unknown[]): unknown => (active ? null : Reflect.apply(original, notices, args));
+		notices.present = held;
+		return () => {
+			active = false;
+			if (notices.present !== held) return;
+			if (own) notices.present = original;
+			else delete notices.present;
+		};
+	} catch (error) {
+		console.error('Bitjang: could not keep notices in the page', error);
+		return nothing;
+	}
+}
+
+/**
+ * Closes what Obsidian 1.16+ shows outside the page and a cover therefore cannot
+ * hide: notices, the iPhone search field, menus, confirmation dialogs and sheets
+ * (settings, the plugin browser, ...). `documents` are searched for the page side of a dialog. Does nothing without
+ * the native interface's object (desktop, Obsidian before 1.16). Never throws.
+ */
+export function dismissNativeSurfaces(app: App, documents: Iterable<Document>): void {
+	const chrome = nativeChrome(app);
+	if (!chrome) return;
+	const attempt = (step: () => void) => {
+		try {
+			step();
+		} catch (error) {
+			console.error('Bitjang: could not close a part of the native interface', error);
+		}
+	};
+	attempt(() => chrome.notices?.restore?.());
+	// Only with a search open: restoring also tells the system to remove the field.
+	attempt(() => {
+		if (chrome.searchField?.searches?.length) chrome.searchField.restore?.();
+	});
+	attempt(() => {
+		for (const { menu } of Array.from(chrome.menus?.menus?.values() ?? [])) attempt(() => menu?.hide?.());
+	});
+	// Cancel in the page first, so that Obsidian ends the dialog as the user would.
+	attempt(() => {
+		for (const doc of documents) {
+			for (const dialog of Array.from(doc.querySelectorAll('.modal-container.mod-native-alert'))) {
+				const cancel = dialog.querySelector<HTMLElement>('.mod-cancel') ?? dialog.querySelector<HTMLElement>('.modal-close-button');
+				attempt(() => cancel?.click());
+			}
+		}
+	});
+	// A dialog without such a button: take it off the screen.
+	attempt(() => {
+		const { alerts, handler } = chrome.menus ?? {};
+		for (const id of Array.from(alerts?.keys() ?? [])) {
+			handler?.postMessage?.({ dismissAlert: id });
+			alerts?.delete(id);
+		}
+	});
+	// The event the native side sends when the user swipes a sheet away. Index 0 is
+	// the lowest sheet: closing it closes the ones above. No listener without one.
+	attempt(() => {
+		window.dispatchEvent(new CustomEvent('native-sheet-dismissed', { detail: { index: 0 } }));
+	});
+	closeSettings(app);
+}

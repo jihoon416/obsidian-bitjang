@@ -4,10 +4,12 @@ import { waitSecondsLeft } from './logic.ts';
 import { addRevealButton, maskPasswords } from './reveal.ts';
 import type { NativeAuth } from './native-auth.ts';
 import { platformText } from './platform-text.ts';
-import { watchPopupInput, wrapWindowOpen } from './platform/internals.ts';
+import { markCoversNativeChrome, watchPopupInput, wrapWindowOpen } from './platform/internals.ts';
 import { guardTitle } from './title-guard.ts';
 
 const LOCKED_TITLE = 'Obsidian';
+// Phones: how often what the system draws above the cover is closed while locked.
+const DISMISS_NATIVE_MS = 250;
 
 // Set from JS because styles.css is loaded only after `onload` has finished.
 const ESSENTIAL_STYLES: Record<string, string> = {
@@ -41,9 +43,14 @@ export interface LockScreenDeps {
 	pluginFolder(): string;
 	/** The saved password cannot be read: no password can open the screen. */
 	passwordUnreadable(): boolean;
+	/** Phones, while locked: close what is drawn above the page. */
+	dismissNative(documents: Iterable<Document>): void;
+	/** Phones: keep notices under the cover. Returns how to undo that. */
+	holdNativeNotices(): () => void;
 }
 
 interface Cover {
+	root: HTMLElement;
 	panel: HTMLElement;
 	form: HTMLFormElement;
 	password: HTMLInputElement;
@@ -149,7 +156,16 @@ export class LockScreen {
 		this.cover(this.mainDocument);
 		for (const doc of this.deps.documents()) this.tryCover(doc);
 		this.stopWatching = [
-			wrapWindowOpen((win) => this.tryCover(win.document)),
+			wrapWindowOpen((win) => {
+				this.tryCover(win.document);
+				// Obsidian on phones writes the new page only after `open` returned,
+				// which throws away a cover put there just now.
+				window.queueMicrotask(() => {
+					this.tryCover(win.document);
+					// A new window may be a sheet: not left for the timer.
+					if (Platform.isMobile) this.deps.dismissNative(this.covers.keys());
+				});
+			}),
 			watchPopupInput((doc, event) => {
 				if (doc === this.mainDocument || this.covers.has(doc)) return;
 				this.tryCover(doc);
@@ -157,6 +173,14 @@ export class LockScreen {
 				event.stopPropagation();
 			}),
 		];
+		if (!Platform.isMobile) return;
+		this.stopWatching.push(this.deps.holdNativeNotices());
+		// Menus, dialogs and sheets of the native interface change nothing in the
+		// covered pages, so they are looked for on a timer.
+		const dismiss = () => this.deps.dismissNative(this.covers.keys());
+		const timer = window.setInterval(dismiss, DISMISS_NATIVE_MS);
+		this.stopWatching.push(() => window.clearInterval(timer));
+		dismiss();
 	}
 
 	/** Like `cover`, for secondary windows: a failure there must not open the main one. */
@@ -170,12 +194,18 @@ export class LockScreen {
 
 	/** No-op when unlocked or already covered. */
 	cover(doc: Document): void {
-		if (!this.isLocked || this.covers.has(doc)) return;
+		if (!this.isLocked) return;
+		const existing = this.covers.get(doc);
+		if (existing?.root.isConnected) return;
+		// The page was written anew and the cover went with it: start over.
+		if (existing) this.uncover(doc);
 		// A password shown in the settings underneath is masked for after the unlock.
 		maskPasswords(doc);
 		const win = doc.defaultView;
 		const body = doc.body;
 		const root = createOverlay(this.mainDocument, 'bitjang');
+		// Not the shade: that would close an open sidebar each time the app is left.
+		markCoversNativeChrome(root);
 		// A fullscreen element is drawn above any z-index.
 		if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => undefined);
 
@@ -228,6 +258,7 @@ export class LockScreen {
 		if (Platform.isAndroidApp) add(recovery, 'p', {}, t('lock.unreadable.android'));
 
 		const cover: Cover = {
+			root,
 			panel,
 			form,
 			password,
