@@ -39,12 +39,12 @@ It protects against a person at your computer or holding your phone while the va
 |---|---|---|
 | Reading the files with another program, or copying the vault or disk | No | Use FileVault, BitLocker, or an encryption plugin. |
 | Someone who can turn off or remove the plugin | No | Restricted mode, deleting the plugin folder, developer tools, editing `data.json`. |
-| Other plugins, `obsidian://` links, the CLI, widgets, Local REST API | No | They keep working while locked. |
+| Other plugins, `obsidian://` links, the CLI, widgets, Quick Settings tiles, Local REST API | No | They keep working while locked: a link or a tile can still create a note. The setup screen of Obsidian's Quick capture tile (Android) also lists folder and note names. |
 | Obsidian's start-up, before the plugin loads | Partly | See [Hide notes while Obsidian starts](#hide-notes-while-obsidian-starts). |
 | Android recent apps, iOS app switcher, while unlocked | No | The note is visible in the preview. |
 | Someone with your Sync account or `data.json` | No | The password hash can be attacked offline; short or common passwords are weak. |
 | Password guessing at the lock screen | Slowed | A wait after 4 wrong tries, up to 5 minutes. No permanent lockout. |
-| The native buttons, menus, sheets and other controls of Obsidian 1.16 on iOS and Android 12+ (early access only as of 2026-12-21) | Not checked | On by default in 1.16. To avoid them, turn them off in Obsidian's Settings → Interface. |
+| The native buttons, menus, sheets and other controls of Obsidian 1.16 on iOS and Android 12+ (on by default) | Partly | On Android, while locked, the native bars are hidden, notices are kept under the lock screen, and menus, confirmation dialogs and sheets are closed; the bars can still appear for a moment while Obsidian starts. Checked on an Android 16 emulator only, not on a real phone. **Not checked on iOS**, where some of these controls may stay above the lock screen. An Obsidian update can break it, since this behaviour is undocumented. **Bitjang 0.1.10 and earlier can be bypassed through these controls** (confirmed on an Android emulator): update, or turn off Native interface in Obsidian's Settings → Interface. |
 
 More cases, including malicious apps on a phone, are in the [threat model](docs/threat-model.md); smaller gaps are in [Known limitations](docs/details.md#known-limitations).
 

@@ -34,7 +34,7 @@ import {
 import { getNativeAuth, probeLinuxFingerprint, type NativeAuth } from './native-auth.ts';
 import { PhoneHelper } from './phone-helper.ts';
 import { linuxFingerprintFrom, linuxFingerprintToStore, type FprintdState } from './platform/fprintd.ts';
-import { closeSettings, snippetSwitch, wrapWindowOpen } from './platform/internals.ts';
+import { closeSettings, dismissNativeSurfaces, holdNativeNotices, snippetSwitch, wrapWindowOpen } from './platform/internals.ts';
 import { BitjangSettingTab } from './settings.ts';
 import { createStartupSnippet, StartupSnippet } from './startup-snippet.ts';
 
@@ -80,7 +80,7 @@ export default class BitjangPlugin extends Plugin {
 	private lastInput = Date.now();
 	/** True once the password can be checked on this device. */
 	private armed = false;
-	private readonly watched = new WeakSet<Document>();
+	private readonly watched = new WeakMap<Document, (event: Event) => void>();
 	private screen!: LockScreen;
 	private native: NativeAuth | null = null;
 	private deviceAuth!: DeviceAuth;
@@ -145,13 +145,22 @@ export default class BitjangPlugin extends Plugin {
 			windowFocused: (win) => this.deviceAuth.focused(win, (target) => void this.screen.runNative(target)),
 			pluginFolder: () => this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`,
 			passwordUnreadable: () => this.data.passwordUnreadable,
+			dismissNative: (documents) => this.closeNative(documents),
+			holdNativeNotices: () => holdNativeNotices(this.app),
 		});
 		this.disposed = false;
 		this.native = null;
 		this.unlockedOnce = false;
 		// Settings and the plugin browser emit no window-open event. Wrapped before
 		// the lock screen wraps the same function, so that each can undo its own.
-		this.register(wrapWindowOpen((win) => this.watchInput(win.document)));
+		this.register(
+			wrapWindowOpen((win) => {
+				this.watchInput(win.document);
+				// Obsidian on phones writes the new page only after `open` returned,
+				// which removes the listeners just added.
+				window.queueMicrotask(() => this.watchInput(win.document));
+			}),
+		);
 		// On until `boot` finds that there is no password.
 		this.app.workspace.containerEl.doc.body.classList.add(PRIVATE_CLASS);
 		this.register(() => this.app.workspace.containerEl.doc.body.classList.remove(PRIVATE_CLASS));
@@ -237,9 +246,23 @@ export default class BitjangPlugin extends Plugin {
 		}
 	}
 
+	/**
+	 * Phones, while locked. Not before the password is known to be set: without one,
+	 * the user needs the settings (and may be turning the plugin on in them right now).
+	 */
+	private closeNative(documents: Iterable<Document>): void {
+		if (this.armed && this.lockOn) dismissNativeSurfaces(this.app, documents);
+	}
+
 	private watchInput(doc: Document): void {
-		if (this.watched.has(doc)) return;
-		this.watched.add(doc);
+		const watching = this.watched.get(doc);
+		if (watching) {
+			// A page written anew has lost its listeners. Adding one that is still
+			// there does nothing.
+			for (const type of INPUT_EVENTS) doc.addEventListener(type, watching, { capture: true });
+			doc.defaultView?.addEventListener('keydown', watching, { capture: true });
+			return;
+		}
 		const onInput = (event: Event) => {
 			// Checked before the clock is reset: the first input after a sleep must not
 			// keep the screen open, and must not reach the note either.
@@ -250,6 +273,7 @@ export default class BitjangPlugin extends Plugin {
 			}
 			this.lastInput = Date.now();
 		};
+		this.watched.set(doc, onInput);
 		for (const type of INPUT_EVENTS) this.registerDomEvent(doc, type, onInput, { capture: true });
 		// Obsidian's hotkeys stop at the window, before the document listener above.
 		if (doc.defaultView) this.registerDomEvent(doc.defaultView, 'keydown', onInput, { capture: true });
