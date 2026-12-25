@@ -44,7 +44,7 @@ It protects against a person at your computer or holding your phone while the va
 | Android recent apps, iOS app switcher, while unlocked | No | The note is visible in the preview. |
 | Someone with your Sync account or `data.json` | No | The password hash can be attacked offline; short or common passwords are weak. |
 | Password guessing at the lock screen | Slowed | A wait after 4 wrong tries, up to 5 minutes. No permanent lockout. |
-| The native bars, menus, dialogs and notices of Obsidian 1.16 on phones (on by default) | Partly | They are hidden, closed or kept under the lock screen; checked on an iPhone and an Android emulator, not a real Android phone. On Android the bars can still appear for a moment while Obsidian starts. This relies on undocumented behaviour, so an Obsidian update can break it. **Update if you have Bitjang 0.1.10 or earlier: it can be bypassed here.** |
+| The native bars, menus, dialogs and notices of Obsidian 1.16 on phones (on by default) | Partly | They are hidden, closed or kept under the lock screen; checked on an iPhone, an Android phone and an Android emulator. On Android the bars can still appear for a moment while Obsidian starts. This relies on undocumented behaviour, so an Obsidian update can break it. **Update if you have Bitjang 0.1.10 or earlier: it can be bypassed here.** |
 
 More cases, including malicious apps on a phone, are in the [threat model](docs/threat-model.md); smaller gaps are in [Known limitations](docs/details.md#known-limitations).
 
