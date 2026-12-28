@@ -22,6 +22,7 @@ import {
 	DEFAULT_AUTO_LOCK_MINUTES,
 	DEFAULT_RELOCK_GRACE_SECONDS,
 	RELOCK_GRACE_CHOICES,
+	RELOCK_OFF,
 	effectiveTimes,
 	isLockOn,
 	parseDeviceTimes,
@@ -148,12 +149,12 @@ test('checkNewPassword', () => {
 });
 
 test('relock grace: choices, default, and files that predate the key', () => {
-	assert.deepEqual([...RELOCK_GRACE_CHOICES], [0, 15, 30, 60, 300]);
+	assert.deepEqual([...RELOCK_GRACE_CHOICES], [0, 15, 30, 60, 300, -1]);
 	assert.equal(DEFAULT_RELOCK_GRACE_SECONDS, 60);
 	assert.equal(DEFAULT_RELOCK_GRACE_SECONDS * 1000, RELOCK_AFTER_MS);
 	for (const seconds of RELOCK_GRACE_CHOICES) assert.equal(parseData({ relockGraceSeconds: seconds }).relockGraceSeconds, seconds);
 	// Absent, or anything that is not offered: the default 60 s.
-	for (const bad of [undefined, null, 1, 59, 61, -1, '30', Number.NaN, Infinity, 3600]) {
+	for (const bad of [undefined, null, 1, 59, 61, -2, '30', Number.NaN, Infinity, 3600]) {
 		assert.equal(parseData({ relockGraceSeconds: bad }).relockGraceSeconds, 60, String(bad));
 	}
 	assert.equal(parseData({ password: null }).relockGraceSeconds, 60);
@@ -184,6 +185,14 @@ test('device times: off and defaults unless valid, and they replace the synced v
 	assert.deepEqual(effectiveTimes(synced, parseDeviceTimes({ enabled: false, autoLockMinutes: 5, relockGraceSeconds: 300 })), synced);
 	assert.deepEqual(effectiveTimes(synced, parseDeviceTimes({ enabled: true, autoLockMinutes: 5, relockGraceSeconds: 300 })), { autoLockMinutes: 5, relockGraceSeconds: 300 });
 	assert.deepEqual(effectiveTimes(synced, parseDeviceTimes(null)), synced);
+});
+
+test('re-lock off: never on return, also after a clock step back; saved and read per device', () => {
+	assert.equal(shouldRelock(1000, 1000, RELOCK_OFF), false);
+	assert.equal(shouldRelock(1000, 10 ** 12, RELOCK_OFF), false);
+	assert.equal(shouldRelock(1000, 999, RELOCK_OFF), false);
+	assert.equal(mergeData({}, { relockGraceSeconds: RELOCK_OFF })['relockGraceSeconds'], -1);
+	assert.equal(parseDeviceTimes({ enabled: true, relockGraceSeconds: RELOCK_OFF }).relockGraceSeconds, -1);
 });
 
 test('shouldRelock', () => {

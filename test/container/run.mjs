@@ -1420,6 +1420,11 @@ async function main() {
 		await away(301_000);
 		check('GRACE', '5 min: away 5 min relocks', locked(await state()), await state());
 		await unlock();
+		await p.eval(`${plugin}.setRelockGraceSeconds(-1)`);
+		await p.eval(`${plugin}.setAutoLockMinutes(0)`);
+		await away(60 * 60_000);
+		check('GRACE', 'off, with auto lock off: an hour away does not relock', open(await state()), await state());
+		await p.eval(`${plugin}.setAutoLockMinutes(10)`);
 		await p.eval(`${plugin}.setRelockGraceSeconds(60)`);
 
 		// Per-device values.

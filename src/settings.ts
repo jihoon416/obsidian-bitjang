@@ -7,6 +7,7 @@ import {
 	MIN_PASSWORD_LENGTH,
 	parseData,
 	RELOCK_GRACE_CHOICES,
+	RELOCK_OFF,
 	type SaveResult,
 } from './logic.ts';
 import type BitjangPlugin from './main.ts';
@@ -310,6 +311,7 @@ function proofFailed(owner: Exclude<Ownership, { proof: unknown }>): void {
 }
 
 function relockLabel(seconds: number): string {
+	if (seconds === RELOCK_OFF) return t('settings.relock.off');
 	if (seconds === 0) return t('settings.relock.now');
 	return seconds < 60 ? t('settings.relock.seconds', { n: seconds }) : t('settings.autoLock.minutes', { n: seconds / 60 });
 }

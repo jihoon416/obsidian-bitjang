@@ -72,7 +72,7 @@ On a phone or tablet the config folder is hidden and may be hard to reach: copy 
 
 - **Unlock.** On macOS and Windows the biometric dialog opens when Obsidian starts; if it does not finish, use the button on the lock screen. The password is under "Use password".
 - **Auto-lock** after no input for 10 minutes (changeable, or off). **Lock now** is the lock icon in the left ribbon, or the **Lock now** command.
-- **Phones and tablets** also lock again after 1 minute in the background (changeable, from immediately to 5 minutes). While you connect a helper app, locking pauses for [up to 2 minutes](docs/details.md#while-connecting-a-helper-app).
+- **Phones and tablets** also lock again after 1 minute in the background (changeable, from immediately to 5 minutes, or off). While you connect a helper app, locking pauses for [up to 2 minutes](docs/details.md#while-connecting-a-helper-app).
 - **Changing the password** needs the current password or a new biometric check.
 - **Wrong passwords** cause a wait from the 5th on. Biometric unlock is not delayed.
 
