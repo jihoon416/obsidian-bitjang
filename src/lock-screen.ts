@@ -63,6 +63,8 @@ interface Cover {
 	countdown: HTMLElement;
 	/** The usual help for a forgotten password. */
 	help: HTMLElement;
+	/** The line of the help that says to open with the device's own authentication. */
+	deviceHelp: HTMLElement;
 	/** Shown instead of the password form while the saved password cannot be read. */
 	recovery: HTMLElement;
 	disposers: (() => void)[];
@@ -248,7 +250,7 @@ export class LockScreen {
 		const submit = add(form, 'button', { type: 'submit', class: 'mod-cta' }, t('lock.unlock'));
 		const help = add(panel, 'details');
 		add(help, 'summary', {}, t('lock.forgotSummary'));
-		add(help, 'p', {}, platformText('lock.forgot.device'));
+		const deviceHelp = add(help, 'p', {}, platformText('lock.forgot.device'));
 		add(help, 'p', {}, t('lock.forgot.otherDevice'));
 		add(help, 'p', {}, t('lock.forgot.folder', { path: this.deps.pluginFolder() }));
 		add(help, 'p', {}, t('lock.forgot.warning'));
@@ -274,6 +276,7 @@ export class LockScreen {
 			status,
 			countdown,
 			help,
+			deviceHelp,
 			recovery,
 			disposers: [],
 		};
@@ -538,6 +541,8 @@ export class LockScreen {
 			const blocked = this.deps.passwordUnreadable();
 			cover.recovery.hidden = !blocked;
 			cover.help.hidden = blocked;
+			// Nothing to open with where there is no button for it.
+			cover.deviceHelp.hidden = cover.nativeButton === null;
 			cover.form.hidden = blocked || (cover.nativeButton !== null && !this.passwordOpen);
 			if (!cover.passwordToggle) continue;
 			cover.passwordToggle.hidden = blocked;
