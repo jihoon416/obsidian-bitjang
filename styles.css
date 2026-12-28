@@ -134,6 +134,11 @@
 	color: var(--text-warning);
 }
 
+/* Settings: side by side, the password fields are wider than the row. */
+.bitjang-password .setting-item-control {
+	flex-wrap: wrap;
+}
+
 /* Phones: side by side, the password fields are too narrow for their placeholders. */
 .is-phone .bitjang-password .setting-item-control {
 	flex-direction: column;
