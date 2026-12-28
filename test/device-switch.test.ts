@@ -135,3 +135,68 @@ test('switched off, the dialog is offered only while the saved password cannot b
 	plugin.apply(parseData({ password: encoded }));
 	assert.equal(plugin.native, null);
 });
+
+/** Starts a change with the right password and lets `during` happen while the password is checked. */
+async function whileChecked(during: (plugin: Internals) => void) {
+	const { plugin, stored } = setup({ password: encoded });
+	const change = plugin.setDeviceAuthSwitch(false, PASSWORD);
+	// Past the start of the check, long before PBKDF2 is done.
+	await new Promise((resolve) => setTimeout(resolve, 5));
+	during(plugin);
+	return { outcome: await change, plugin, stored };
+}
+
+test('a lock during the check drops the change, also when it was unlocked again', async () => {
+	for (const during of [
+		(plugin: Internals) => void (plugin.screen.locked = true),
+		(plugin: Internals) => void plugin.screen.lockCount++,
+	]) {
+		const { outcome, plugin, stored } = await whileChecked(during);
+		assert.deepEqual(outcome, { error: 'relocked' });
+		assert.equal(stored.get('bitjang-device-auth'), undefined);
+		assert.notEqual(plugin.native, null);
+	}
+});
+
+test('a password that Sync changes during the check drops the change', async () => {
+	const other = await hashPassword('another password');
+	for (const password of [other, 'damaged']) {
+		const { outcome, stored } = await whileChecked((plugin) => void (plugin.data = parseData({ password })));
+		assert.deepEqual(outcome, { error: 'failed' });
+		assert.equal(stored.get('bitjang-device-auth'), undefined);
+	}
+});
+
+test('turning it off, or Sync making the password readable again, ends an open dialog', async () => {
+	let cancelled = 0;
+	const { plugin } = setup({ password: encoded });
+	plugin.deviceAuth = { wrap: <T>(native: T) => ({ ...native, cancel: () => void cancelled++ }) };
+	plugin.applyDesktopNative();
+	await plugin.setDeviceAuthSwitch(false, PASSWORD);
+	assert.equal(cancelled, 1);
+	plugin.apply(parseData({ password: 'damaged' }));
+	cancelled = 0;
+	plugin.apply(parseData({ password: encoded }));
+	assert.equal(cancelled, 1);
+	assert.equal(plugin.native, null);
+});
+
+test('the switch is offered only on a Mac or Windows computer that has a dialog', async () => {
+	const { Platform } = (await import('obsidian' as string)) as { Platform: Record<string, boolean> };
+	const { plugin } = setup({ password: encoded });
+	const shown = () => (plugin as unknown as { hasDeviceSwitch: boolean }).hasDeviceSwitch;
+	assert.equal(shown(), true);
+	Object.assign(Platform, { isMacOS: false, isWin: true });
+	assert.equal(shown(), true, 'Windows');
+	Object.assign(Platform, { isMacOS: true, isWin: false });
+	for (const platform of [{ isLinux: true }, { isDesktopApp: false }]) {
+		const before = { ...Platform };
+		Object.assign(Platform, platform);
+		assert.equal(shown(), false, JSON.stringify(platform));
+		Object.assign(Platform, { isLinux: false }, before);
+	}
+	const { electron } = window as unknown as { electron: unknown };
+	Object.assign(window, { electron: undefined });
+	assert.equal(shown(), false, 'no dialog');
+	Object.assign(window, { electron });
+});
