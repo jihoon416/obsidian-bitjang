@@ -1159,10 +1159,13 @@ async function main() {
 		// Touch ID turned off on this computer: no button, and no help that points to it.
 		const plugin = `app.plugins.plugins['bitjang']`;
 		const advice = `(()=>{const r=document.querySelector('.bitjang'); const q=r?.querySelector('details p'); return {hidden:q?.hidden ?? null, buttons:[...(r?.querySelectorAll('button')??[])].filter(b=>!b.hidden&&b.textContent).map(b=>b.textContent)}})()`;
-		const off = await p.eval(`${plugin}.setDeviceAuthSwitch(false, ${JSON.stringify(PW)}).then(r => 'proof' in r)`);
+		// Read the file written above first: a password that changes during the check refuses the switch.
+		await relockByReload();
+		await unlock();
+		const off = await p.eval(`${plugin}.setDeviceAuthSwitch(false, ${JSON.stringify(PW)}).then(r => 'proof' in r || r.error)`);
 		await relockByReload();
 		const a = await p.eval(advice);
-		check('I18N', 'device switch off, after a reload: no Touch ID button and its forgot-help line is hidden', off && a.hidden === true && !a.buttons.some((b) => b.includes('Touch ID')), { off, a });
+		check('I18N', 'device switch off, after a reload: no Touch ID button and its forgot-help line is hidden', off === true && a.hidden === true && !a.buttons.some((b) => b.includes('Touch ID')), { off, a });
 		await unlock();
 		await p.eval(`${plugin}.setDeviceAuthSwitch(true, ${JSON.stringify(PW)}).then(() => true)`);
 		await relockByReload();
