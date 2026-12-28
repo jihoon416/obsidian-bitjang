@@ -88,6 +88,12 @@ export const ko: Messages = {
 		'이 컴퓨터에서는 쓰지 않음: 내 계정의 지문이 등록된 지문 센서를 찾지 못했습니다. 등록한 뒤 Obsidian을 다시 시작하세요.',
 	'settings.linuxFp.desc':
 		'fprintd가 설치되어 있고 지문이 등록되어 있으면 잠금 화면에서 지문을 씁니다. 내 사용자 계정에 등록된 지문은 무엇이든 보관함을 열 수 있고, 지문은 비밀번호보다 약한 수단입니다. Obsidian이 기다리는 동안(최대 30초)에는 sudo와 화면 잠금이 센서를 쓸 수 없으며, 창을 벗어나면 대기를 멈춥니다. 실제 기기에서 시험되지 않았고 Flatpak 안에서는 쓸 수 없습니다. 기본은 켜짐이며, 문제가 있으면 끄세요. 비밀번호는 항상 쓸 수 있습니다. 이 스위치는 이 기기에서만 적용되며 동기화되지 않습니다.',
+	'settings.touchId.name': 'Touch ID로 열기 (이 컴퓨터)',
+	'settings.touchId.desc':
+		'Touch ID 창은 Mac 로그인 암호도 받으므로, 그 암호를 아는 사람은 보관함을 열 수 있습니다. 끄면 예비 비밀번호로만 엽니다. 그때는 이 컴퓨터에서 잊은 비밀번호를 Touch ID로 새로 정할 수 없습니다. 바꾸려면 예비 비밀번호를 정하고, 그 비밀번호를 먼저 입력하세요. 이 기기에만 저장되고 동기화되지 않습니다.',
+	'settings.hello.name': 'Windows Hello로 열기 (이 컴퓨터)',
+	'settings.hello.desc':
+		'Windows Hello는 Windows PIN도 받으므로, PIN을 아는 사람은 보관함을 열 수 있습니다. 끄면 예비 비밀번호로만 엽니다. 그때는 이 컴퓨터에서 잊은 비밀번호를 Windows Hello로 새로 정할 수 없습니다. 바꾸려면 예비 비밀번호를 정하고, 그 비밀번호를 먼저 입력하세요. 이 기기에만 저장되고 동기화되지 않습니다.',
 	'settings.password.name': '예비 비밀번호',
 	'settings.password.desc':
 		'Touch ID, Windows Hello, 지문(Android)을 쓸 수 없을 때 씁니다. 정해야 잠금이 켜집니다. Sync를 쓰면 플러그인 데이터를 받고 Bitjang을 켠 기기에도 적용됩니다. 파일은 암호화되지 않습니다.',

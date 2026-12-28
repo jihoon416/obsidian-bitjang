@@ -215,6 +215,44 @@ export function needsSettingsWording(result: NativeResult, helper: { failure: st
 	return result === 'denied' && helper !== null && (helper.failure === null || helper.failure === 'cancel');
 }
 
+/** macOS and Windows, this device only: what is stored while the system's dialog is turned off. */
+const DEVICE_AUTH_OFF = 'off';
+
+export function deviceAuthSwitchToStore(on: boolean): string | null {
+	return on ? null : DEVICE_AUTH_OFF;
+}
+
+/** On unless it was turned off. */
+export function deviceAuthSwitchFrom(stored: unknown): boolean {
+	return stored !== DEVICE_AUTH_OFF;
+}
+
+/**
+ * Whether Touch ID or Windows Hello is offered. A saved password that cannot be
+ * read overrides the switch: without the dialog nothing could open the screen.
+ */
+export function deviceAuthAllowed(switchOn: boolean, passwordUnreadable: boolean): boolean {
+	return switchOn || passwordUnreadable;
+}
+
+/**
+ * What it takes to change that switch, in either direction: the typed password,
+ * never the device's own dialog. On: an unlocked vault must not let whoever knows
+ * the computer's password or PIN add their way in. Off: shows that the owner knows
+ * the password that is then the only way in. `blocked`: there is a password that
+ * cannot be read, or off is asked for while there is none: a password that Sync
+ * brings later may be one the person at this computer does not know.
+ */
+export function deviceSwitchProof(
+	data: ProvenPassword,
+	on: boolean,
+	typed: string,
+): 'none' | 'password' | 'type-password' | 'blocked' {
+	if (data.passwordUnreadable) return 'blocked';
+	if (data.password === null) return on ? 'none' : 'blocked';
+	return typed === '' ? 'type-password' : 'password';
+}
+
 /** The stored password at the moment the user showed that they may replace it. */
 export type ProvenPassword = Pick<PluginData, 'password' | 'passwordUnreadable'>;
 

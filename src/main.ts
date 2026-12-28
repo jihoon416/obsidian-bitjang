@@ -10,6 +10,10 @@ import {
 	DEFAULT_AUTO_LOCK_MINUTES,
 	DEFAULT_RELOCK_GRACE_SECONDS,
 	delayLeftMs,
+	deviceAuthAllowed,
+	deviceAuthSwitchFrom,
+	deviceAuthSwitchToStore,
+	deviceSwitchProof,
 	effectiveTimes,
 	hashPassword,
 	isIdleExpired,
@@ -44,6 +48,7 @@ const DEVICE_TIMES_KEY = 'bitjang-device-times';
 const LINUX_FINGERPRINT_KEY = 'bitjang-linux-fingerprint';
 const STARTUP_DECIDED_KEY = 'bitjang-startup-css-done';
 const ATTEMPTS_KEY = 'bitjang-attempts';
+const DEVICE_AUTH_KEY = 'bitjang-device-auth';
 // styles.css blanks Obsidian's start-up snapshot while this class is on the body.
 const PRIVATE_CLASS = 'bitjang-private';
 const IDLE_CHECK_MS = 5_000;
@@ -68,6 +73,8 @@ export default class BitjangPlugin extends Plugin {
 	};
 	/** Values of this device only; used when `enabled`. */
 	deviceTimes: DeviceTimes = parseDeviceTimes(null);
+	/** macOS and Windows, this device only: Touch ID or Windows Hello. On unless turned off here. */
+	deviceAuthSwitch = true;
 	/** Experimental, Linux only, this device only. On unless turned off here. */
 	linuxFingerprint = true;
 	/** Linux: what the last look found; null before it, and while the switch is off. */
@@ -126,6 +133,7 @@ export default class BitjangPlugin extends Plugin {
 		try {
 			this.deviceTimes = parseDeviceTimes(this.app.loadLocalStorage(DEVICE_TIMES_KEY));
 			this.linuxFingerprint = linuxFingerprintFrom(this.app.loadLocalStorage(LINUX_FINGERPRINT_KEY));
+			this.deviceAuthSwitch = deviceAuthSwitchFrom(this.app.loadLocalStorage(DEVICE_AUTH_KEY));
 		} catch (error) {
 			console.error('Bitjang: could not read the settings of this device', error);
 		}
@@ -320,8 +328,42 @@ export default class BitjangPlugin extends Plugin {
 
 	private applyDesktopNative(): void {
 		const native = getNativeAuth({ linuxFingerprint: this.linuxFingerprint && this.fingerprintState === 'ready' });
-		this.native = native ? this.deviceAuth.wrap(native) : null;
+		// Linux has its own switch, which `getNativeAuth` already heard of.
+		const allowed = Platform.isLinux || deviceAuthAllowed(this.deviceAuthSwitch, this.data.passwordUnreadable);
+		this.native = native && allowed ? this.deviceAuth.wrap(native) : null;
 		this.screen.setNative(this.native);
+	}
+
+	/** macOS and Windows with a dialog to offer: where the switch is shown. */
+	get hasDeviceSwitch(): boolean {
+		return Platform.isDesktopApp && !Platform.isLinux && getNativeAuth() !== null;
+	}
+
+	/** Settings: Touch ID or Windows Hello on this device. `typed` is the current password. */
+	async setDeviceAuthSwitch(on: boolean, typed: string): Promise<Ownership> {
+		await this.ready;
+		// Without the data read, "no password" would only be a guess.
+		if (!this.armed) return { error: 'failed' };
+		const { password, passwordUnreadable } = this.data;
+		const proof = { password, passwordUnreadable };
+		const needed = deviceSwitchProof(proof, on, typed);
+		if (needed === 'blocked') return { error: 'failed' };
+		if (needed === 'type-password') return { error: 'type-password' };
+		const lockCount = this.screen.lockCount;
+		const relocked = () => this.disposed || this.screen.locked || this.screen.lockCount !== lockCount;
+		if (needed === 'password') {
+			const { ok, waitMs } = await this.tryPassword(typed);
+			if (relocked()) return { error: 'relocked' };
+			if (!ok) return waitMs > 0 ? { error: 'wait', waitMs } : { error: 'wrong' };
+		}
+		// Sync may have brought another password during the check.
+		if (relocked()) return { error: 'relocked' };
+		if (this.data.password !== password || this.data.passwordUnreadable) return { error: 'failed' };
+		this.app.saveLocalStorage(DEVICE_AUTH_KEY, deviceAuthSwitchToStore(on));
+		this.deviceAuthSwitch = on;
+		this.native?.cancel();
+		this.applyDesktopNative();
+		return { proof };
 	}
 
 	/** Linux: the button appears only once a reader with an enrolled finger is found. */
@@ -486,6 +528,14 @@ export default class BitjangPlugin extends Plugin {
 	private apply(data: PluginData): void {
 		this.data = data;
 		this.app.workspace.containerEl.doc.body.classList.toggle(PRIVATE_CLASS, isLockOn(data));
+		// With the switch off, the dialog comes and goes with a password that cannot be read.
+		if (!this.deviceAuthSwitch && Platform.isDesktopApp && !Platform.isLinux) {
+			if ((this.native !== null) !== data.passwordUnreadable) {
+				// Ends a Windows Hello dialog that is still open.
+				this.native?.cancel();
+				this.applyDesktopNative();
+			}
+		}
 		// The lock screen shows the password form, or what to do without one.
 		this.screen.refresh();
 		// Every way a password shows up comes through here: load, settings, sync.
