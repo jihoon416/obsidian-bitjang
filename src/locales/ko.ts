@@ -75,8 +75,9 @@ export const ko: Messages = {
 	'settings.autoLock.minutes': '{n}분',
 	'settings.relock.name': '앱을 떠났다 돌아오면 다시 잠금 (휴대폰·태블릿)',
 	'settings.relock.desc':
-		'휴대폰이나 태블릿에서 Obsidian을 이 시간 넘게 떠났다 돌아오면 다시 잠급니다. 컴퓨터에서는 아무 영향이 없습니다. 이 기기만 다른 값을 쓰도록 위 스위치를 켜지 않으면 모든 기기에서 같이 씁니다(동기화). 지문 도우미 앱을 연결할 때는, 연결 창을 연 뒤 최대 2분 동안 이 재잠금과 자동 잠금이 멈춥니다.',
+		'휴대폰이나 태블릿에서 Obsidian을 이 시간 넘게 떠났다 돌아오면 다시 잠급니다. "끔"이면 돌아왔다는 이유로는 잠그지 않지만, 자동 잠금은 떠나 있던 시간도 셉니다. 둘 다 끄면 Obsidian을 새로 시작할 때와 "지금 잠그기"로만 잠깁니다. 컴퓨터에서는 아무 영향이 없습니다. 이 기기만 다른 값을 쓰도록 위 스위치를 켜지 않으면 모든 기기에서 같이 씁니다(동기화). 지문 도우미 앱을 연결할 때는, 연결 창을 연 뒤 최대 2분 동안 이 재잠금과 자동 잠금이 멈춥니다.',
 	'settings.relock.now': '즉시',
+	'settings.relock.off': '끔',
 	'settings.relock.seconds': '{n}초',
 	'settings.device.name': '이 기기에서만 다른 값 사용',
 	'settings.device.desc':
@@ -170,7 +171,7 @@ export const ko: Messages = {
 	'lock.unreadable.device.ios': '이 기기에 Face ID나 Touch ID가 연결돼 있으면 그것으로 열고, 플러그인 설정에서 새 예비 비밀번호를 정하세요.',
 	'notice.fingerprintOff.ios': 'Bitjang: Face ID 해제를 껐습니다. 도우미 앱은 직접 삭제할 수 있습니다.',
 	'notice.fingerprintOn.ios': 'Bitjang: 이 기기에서 Face ID 해제를 켰습니다.',
-	'settings.relock.desc.ios': '휴대폰·태블릿에서 Obsidian을 벗어난 시간이 이만큼 되면 돌아올 때 다시 잠급니다. 컴퓨터에서는 아무 일도 하지 않습니다. 이 기기에서만 다른 값을 쓰지 않으면(위 스위치) 모든 기기에 동기화됩니다. 도우미 앱을 연결할 때는, 연결 창을 연 뒤 최대 2분 동안 이 재잠금과 자동 잠금이 멈춥니다.',
+	'settings.relock.desc.ios': '휴대폰·태블릿에서 Obsidian을 벗어난 시간이 이만큼 되면 돌아올 때 다시 잠급니다. "끔"이면 돌아왔다는 이유로는 잠그지 않지만, 자동 잠금은 떠나 있던 시간도 셉니다. 둘 다 끄면 Obsidian을 새로 시작할 때와 "지금 잠그기"로만 잠깁니다. 컴퓨터에서는 아무 일도 하지 않습니다. 이 기기에서만 다른 값을 쓰지 않으면(위 스위치) 모든 기기에 동기화됩니다. 도우미 앱을 연결할 때는, 연결 창을 연 뒤 최대 2분 동안 이 재잠금과 자동 잠금이 멈춥니다.',
 	'settings.password.desc.ios': 'Face ID, Touch ID, Windows Hello, 지문을 쓸 수 없을 때 씁니다. 정해야 잠금이 켜집니다. Sync를 쓰면 플러그인 데이터를 받고 Bitjang을 켠 기기에도 적용됩니다. 파일은 암호화되지 않습니다.',
 	'settings.fingerprint.name.ios': 'Face ID·Touch ID로 열기 (이 기기)',
 	'settings.fingerprint.desc.ios': '직접 빌드한 도우미 앱이 얼굴이나 지문을 확인합니다. 기기마다 따로 설정하며 동기화되지 않습니다.',

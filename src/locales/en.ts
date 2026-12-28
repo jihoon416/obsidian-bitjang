@@ -79,8 +79,9 @@ export const en = {
 	'settings.autoLock.minutes': '{n} min',
 	'settings.relock.name': 'Lock again after leaving the app (phone and tablet)',
 	'settings.relock.desc':
-		'On a phone or tablet, the vault locks again if you come back after being away from Obsidian for this long. Does nothing on a computer. Synced to all devices, unless this device uses its own values (switch above). While you connect the fingerprint helper app, this and auto-lock are paused for up to 2 minutes after the connect window opens.',
+		'On a phone or tablet, the vault locks again if you come back after being away from Obsidian for this long. With Off, coming back does not lock it, but auto lock still counts the time away. With both off, it locks only when Obsidian starts again or with Lock now. Does nothing on a computer. Synced to all devices, unless this device uses its own values (switch above). While you connect the fingerprint helper app, this and auto-lock are paused for up to 2 minutes after the connect window opens.',
 	'settings.relock.now': 'Immediately',
+	'settings.relock.off': 'Off',
 	'settings.relock.seconds': '{n} sec',
 	'settings.device.name': 'Use different values on this device',
 	'settings.device.desc':
@@ -177,7 +178,7 @@ export const en = {
 	'lock.unreadable.device.ios': 'Unlock with Face ID or Touch ID if it is set up on this device, then set a new backup password in the plugin settings.',
 	'notice.fingerprintOff.ios': 'Bitjang: Face ID unlock is off. You can delete the helper app yourself.',
 	'notice.fingerprintOn.ios': 'Bitjang: Face ID unlock is on for this device.',
-	'settings.relock.desc.ios': 'On a phone or tablet, the vault locks again if you come back after being away from Obsidian for this long. Does nothing on a computer. Synced to all devices, unless this device uses its own values (switch above). While you connect the helper app, this and auto-lock are paused for up to 2 minutes after the connect window opens.',
+	'settings.relock.desc.ios': 'On a phone or tablet, the vault locks again if you come back after being away from Obsidian for this long. With Off, coming back does not lock it, but auto lock still counts the time away. With both off, it locks only when Obsidian starts again or with Lock now. Does nothing on a computer. Synced to all devices, unless this device uses its own values (switch above). While you connect the helper app, this and auto-lock are paused for up to 2 minutes after the connect window opens.',
 	'settings.password.desc.ios': 'Used when Face ID, Touch ID, Windows Hello, or fingerprint is not available. The lock turns on only after you set one. With Sync, it also applies to devices that receive the plugin data and have Bitjang turned on. Files are not encrypted.',
 	'settings.fingerprint.name.ios': 'Unlock with Face ID or Touch ID (this device)',
 	'settings.fingerprint.desc.ios': 'A helper app that you build yourself checks your face or fingerprint. Set up each device separately; this is not synced.',

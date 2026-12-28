@@ -30,7 +30,7 @@ A new helper version can also go from the same release workflow to the Play clos
 - A biometric dialog opens once when the plugin loads, as soon as an Obsidian window has focus, and on a phone once more on each re-lock. It does not reopen by itself after a cancel or failure, and not at all after auto-lock or Lock now.
 - If Windows Hello is not available, the password field opens.
 - Auto-lock counts keyboard, mouse, scroll and touch input in Obsidian: off, 1, 5, 10 (default), 15, 30 or 60 minutes. Input inside an embedded frame such as a web viewer may not be counted, so the vault can lock while you read there.
-- Re-lock on phones: immediately, 15 s, 30 s, 1 min (default) or 5 min. There is no "off". The app is covered while in the background; if you come back sooner, the cover is removed without asking.
+- Re-lock on phones: immediately, 15 s, 30 s, 1 min (default), 5 min or off. The app is covered while in the background; if you come back sooner, or re-lock is off, the cover is removed without asking. Auto-lock is separate and counts the time away too. **With both off, a phone stays unlocked until Obsidian starts again or you use Lock now.** A version up to 0.1.11 does not know "off": it reads it as 1 minute, and writes 1 minute back if it saves the settings or the password.
 - Auto-lock and re-lock times are saved in `data.json`, so Sync shares them. **Use different values on this device** keeps separate, unsynced values. The password is always shared.
 
 ### While connecting a helper app

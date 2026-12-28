@@ -11,7 +11,7 @@ export interface PluginData {
 	passwordUnreadable: boolean;
 	/** Lock after this many minutes without input in Obsidian; 0 is off. */
 	autoLockMinutes: number;
-	/** Mobile: lock again if the app was away for this many seconds; 0 is at once. */
+	/** Mobile: lock again if the app was away for this many seconds; 0 is at once, `RELOCK_OFF` never. */
 	relockGraceSeconds: number;
 }
 
@@ -34,8 +34,13 @@ export const MAX_DELAY_MS = 300_000;
 export const DATA_VERSION = 1;
 export const AUTO_LOCK_CHOICES: readonly number[] = [0, 1, 5, 10, 15, 30, 60];
 export const DEFAULT_AUTO_LOCK_MINUTES = 10;
-/** Immediately, 15 s, 30 s, 1 min, 5 min. There is no "off": a locked phone would never relock. */
-export const RELOCK_GRACE_CHOICES: readonly number[] = [0, 15, 30, 60, 300];
+/**
+ * No relock on return. Negative, so that versions without it read the default and
+ * relock. 0 is taken: it means at once.
+ */
+export const RELOCK_OFF = -1;
+/** Immediately, 15 s, 30 s, 1 min, 5 min, off. */
+export const RELOCK_GRACE_CHOICES: readonly number[] = [0, 15, 30, 60, 300, RELOCK_OFF];
 export const DEFAULT_RELOCK_GRACE_SECONDS = 60;
 export const RELOCK_AFTER_MS = DEFAULT_RELOCK_GRACE_SECONDS * 1000;
 
@@ -51,7 +56,7 @@ export function shouldRelock(
 	graceSeconds: number = DEFAULT_RELOCK_GRACE_SECONDS,
 	suspended = false,
 ): boolean {
-	if (suspended || hiddenAt === null) return false;
+	if (suspended || hiddenAt === null || graceSeconds === RELOCK_OFF) return false;
 	return now - hiddenAt >= graceSeconds * 1000 || now < hiddenAt;
 }
 
