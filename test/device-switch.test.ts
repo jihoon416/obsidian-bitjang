@@ -186,6 +186,9 @@ test('the switch is offered only on a Mac or Windows computer that has a dialog'
 	const { plugin } = setup({ password: encoded });
 	const shown = () => (plugin as unknown as { hasDeviceSwitch: boolean }).hasDeviceSwitch;
 	assert.equal(shown(), true);
+	Object.assign(Platform, { isMacOS: false, isWin: true });
+	assert.equal(shown(), true, 'Windows');
+	Object.assign(Platform, { isMacOS: true, isWin: false });
 	for (const platform of [{ isLinux: true }, { isDesktopApp: false }]) {
 		const before = { ...Platform };
 		Object.assign(Platform, platform);
