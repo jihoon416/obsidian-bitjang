@@ -8,9 +8,24 @@
 #   AG_SCRATCH=<scratch dir> host.sh up                 -> prints AG_STAGE
 #   AG_STAGE=<dir> host.sh test [KEY=VAL...] [-- run.mjs|crash.mjs args...]
 #   AG_STAGE=<dir> host.sh down
+#
+# macOS uses Docker Desktop and an arm64 container. On Linux the local daemon is used and
+# the container has the machine's own architecture (arm64 or amd64).
+# AG_CA_BUNDLE=<file>, for `up` behind a TLS-intercepting proxy, is trusted by the
+# downloads inside the container.
 set -euo pipefail
 unset DOCKER_HOST
-export DOCKER_CONTEXT=desktop-linux
+if [ "$(uname -s)" = Darwin ]; then
+	export DOCKER_CONTEXT=desktop-linux
+	PLATFORM=linux/arm64
+else
+	export DOCKER_CONTEXT=default
+	case $(uname -m) in
+	x86_64) PLATFORM=linux/amd64 ;;
+	aarch64 | arm64) PLATFORM=linux/arm64 ;;
+	*) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+	esac
+fi
 NAME=obsidian-bitjang-e2e
 NET=obsidian-bitjang-net
 IMAGE=debian:bookworm-slim
@@ -67,12 +82,12 @@ up)
 		echo 'preexisting' >"$AG_STAGE/image.state"
 	else
 		echo 'pulled' >"$AG_STAGE/image.state"
-		docker pull --platform linux/arm64 "$IMAGE"
+		docker pull --platform "$PLATFORM" "$IMAGE"
 		docker image inspect --format '{{.Id}}' "$IMAGE" >"$AG_STAGE/image.pulled"
 	fi
 	docker image inspect --format '{{.Id}} {{.RepoDigests}}' "$IMAGE" | tee "$AG_STAGE/image.digest"
 	docker network create --label "$LABEL" "$NET" >"$AG_STAGE/network.id"
-	docker run -d --pull never --platform linux/arm64 --name "$NAME" --label "$LABEL" \
+	docker run -d --pull never --platform "$PLATFORM" --name "$NAME" --label "$LABEL" \
 		--network "$NET" --init --restart no \
 		--memory 2g --memory-swap 2g --oom-score-adj 1000 --cpus 4 --pids-limit 1024 --shm-size 512m \
 		--security-opt no-new-privileges --cap-drop NET_RAW --cap-drop MKNOD \
@@ -84,7 +99,12 @@ up)
 	grep -qx "mounts=\[\] privileged=false net=$NET ports={} binds=null" "$AG_STAGE/isolation.txt" || { echo 'isolation check failed' >&2; exit 1; }
 	docker exec "$cid" mkdir -p /work/in
 	docker cp "$AG_STAGE/in/." "$cid:/work/in"
-	docker exec "$cid" bash /work/in/harness/provision.sh
+	ca=()
+	if [ -n "${AG_CA_BUNDLE:-}" ]; then
+		docker cp -L "$AG_CA_BUNDLE" "$cid:/work/ca.crt"
+		ca=(-e CURL_CA_BUNDLE=/work/ca.crt)
+	fi
+	docker exec ${ca[@]+"${ca[@]}"} "$cid" bash /work/in/harness/provision.sh
 	docker network disconnect "$NET" "$cid"
 	docker inspect --format '{{json .NetworkSettings.Networks}}' "$cid" | tee "$AG_STAGE/networks-after-disconnect.txt"
 	trap - EXIT
