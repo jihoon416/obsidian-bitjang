@@ -822,6 +822,94 @@ async function main() {
 		await sleep(1000);
 	});
 
+	// Touch ID turned off on this computer: the settings row as a user works it, and a
+	// lock screen whose button comes and goes with a password that cannot be read.
+	await section('SWITCH', async () => {
+		const plugin = `app.plugins.plugins['bitjang']`;
+		const stored = () => p.eval(`app.loadLocalStorage('bitjang-device-auth')`);
+		await unlock();
+		await writeData(null);
+		await reload();
+		let sp = p;
+		const openTab = async () => {
+			await p.eval(`app.setting.open(); app.setting.openTabById('bitjang'); true`);
+			await sleep(1500);
+			const [win] = await o.extras();
+			sp = win ?? p;
+		};
+		const closeTab = async () => {
+			await p.eval(`app.setting.close(); true`);
+			await sleep(1000);
+		};
+		const ROW = `[...document.querySelectorAll('.setting-item')].find(e=>e.querySelector('.setting-item-name')?.textContent.startsWith('Touch ID'))`;
+		const row = () => sp.eval(`(()=>{const r=${ROW}; const t=r?.querySelector('.checkbox-container'); return r ? {on:t.classList.contains('is-enabled'), disabled:t.classList.contains('is-disabled'), field:!!r.querySelector('input[autocomplete="current-password"]')} : null})()`);
+		await openTab();
+		let r = await row();
+		check('SWITCH', 'no password: the switch is on, cannot be changed, and asks for none', !!r && r.on && r.disabled && !r.field, r);
+		await closeTab();
+		await writeData(PW);
+		await reload();
+		await unlock();
+		await openTab();
+		const flip = async (typed) => {
+			await sp.eval(`(${ROW}).querySelector('input').value=${JSON.stringify(typed)}; true`);
+			await sp.click(`(${ROW}).querySelector('.checkbox-container')`);
+			await sleep(2000);
+		};
+		for (const [typed, what] of [['', 'nothing typed'], ['wrong-password', 'a wrong password']]) {
+			await flip(typed);
+			r = await row();
+			check('SWITCH', `${what}: nothing changes and the switch goes back`, r.on && !r.disabled && r.field && (await stored()) === null, { r, stored: await stored() });
+		}
+		await flip(PW);
+		r = await row();
+		check('SWITCH', 'the right password turns it off, and only on this device', !r.on && (await stored()) === 'off' && !readData().includes('device-auth'), { r, stored: await stored() });
+
+		// Every password row stays inside its card (the rows wrap).
+		const overflow = () => sp.eval(`[...document.querySelectorAll('.setting-item.bitjang-password')].map(e=>{const c=e.querySelector('.setting-item-control'); const i=e.querySelector('.setting-item-info'); return {over:Math.max(c.getBoundingClientRect().right-e.getBoundingClientRect().right, e.scrollWidth-e.clientWidth), info:i.getBoundingClientRect().width}})`);
+		const rows = await overflow();
+		check('SWITCH', 'the password rows do not overflow and keep their name and description', rows.length === 2 && rows.every((x) => x.over <= 1 && x.info > 50), rows);
+
+		const RELOCK = `[...document.querySelectorAll('.setting-item')].find(e=>e.querySelector('.setting-item-name')?.textContent.startsWith('${LANG === 'ko' ? '앱을 떠났다 돌아오면' : 'Lock again after leaving'}'))?.querySelector('select')`;
+		await sp.eval(`(()=>{const s=${RELOCK}; s.value='-1'; s.dispatchEvent(new Event('change',{bubbles:true})); return true})()`);
+		await sleep(1200);
+		check('SWITCH', 'choosing Off for the relock saves Off, not "immediately"', JSON.parse(readData()).relockGraceSeconds === -1, JSON.parse(readData()).relockGraceSeconds);
+		await closeTab();
+		const prompts = (await calls()).length;
+		await p.eval(`(()=>{const pl=${plugin}; pl.lastInput=Date.now()-3_600_000; pl.hiddenAt=Date.now()-3_600_000; pl.onForeground(); return true})()`);
+		await sleep(500);
+		check('SWITCH', 'relock off with auto lock on: an hour away locks, without a prompt', locked(await state()) && (await calls()).length === prompts, await state());
+
+		// The password cannot be read: the dialog comes back; readable again: it goes,
+		// also while it is waiting, and its late yes opens nothing.
+		const good = readData();
+		const cover = () => p.eval(`(()=>{const r=document.querySelector('.bitjang'); return r && {native:!!r.querySelector('button.mod-cta[type=button]'), form:!r.querySelector('form').hidden, status:r.querySelector('.bitjang-status').textContent}})()`);
+		check('SWITCH', 'off: the locked screen has only the password', (await cover()).native === false, await cover());
+		await p.eval(`localStorage.setItem('ag-fake-mode','pending'); window.__agPending=[]; true`);
+		fs.writeFileSync(dataFile('A'), JSON.stringify({ password: 'damaged' }));
+		await p.eval(`${plugin}.onExternalSettingsChange()`);
+		let c = await cover();
+		check('SWITCH', 'unreadable password: the Touch ID button is offered although it is off', c.native, c);
+		await p.click(NATIVE);
+		await sleep(500);
+		c = await cover();
+		const waiting = c.status;
+		check('SWITCH', 'its dialog is waiting', waiting !== '' && (await p.eval(`window.__agPending.length`)) === 1, c);
+		fs.writeFileSync(dataFile('A'), good);
+		await p.eval(`${plugin}.onExternalSettingsChange()`);
+		c = await cover();
+		check('SWITCH', 'readable again: the button goes, the password form shows, no waiting message stays', !c.native && c.form && c.status === '', c);
+		await p.eval(`window.__agPending.forEach(x=>x.resolve()); true`);
+		await sleep(800);
+		check('SWITCH', 'a late yes from the dialog that was taken away opens nothing', locked(await state()), await state());
+		await p.eval(`localStorage.setItem('ag-fake-mode','reject')`);
+		await submit(p, PW);
+		await p.eval(`app.saveLocalStorage('bitjang-device-auth', null); true`);
+		await writeData(PW);
+		await reload();
+		await unlock();
+	});
+
 	await section('A13/A14', async () => {
 		await relockByReload();
 		const hooked = `window.open.toString().includes('Reflect.apply')`;
