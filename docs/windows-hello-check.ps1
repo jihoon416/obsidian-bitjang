@@ -3,6 +3,10 @@
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows-hello-check.ps1
 # (-ExecutionPolicy Bypass applies to that one process only.)
 # The output contains no user or computer name.
+#
+# Parts of the interop below are adapted from "Fingerprint Lock"
+# (https://github.com/alexpazzy/obsidian-fingerprint), Copyright (c) 2026 Alex Paz,
+# MIT License. See THIRD_PARTY_NOTICES.md in this repository.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 function Step($name, $block) {
