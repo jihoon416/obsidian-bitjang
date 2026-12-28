@@ -814,7 +814,8 @@ async function main() {
 		await sleep(1500);
 		const [win] = await o.extras();
 		const sp = win ?? p;
-		await eyes(sp, 'settings', `[...document.querySelectorAll('input[autocomplete$="-password"]')]`, 3);
+		// Three for the password, one by the Touch ID switch.
+		await eyes(sp, 'settings', `[...document.querySelectorAll('input[autocomplete$="-password"]')]`, 4);
 		const setErrors = errors([...p.logs.slice(fromSettings), ...(win ? win.logs : [])]);
 		check('REVEAL', 'settings: no console error or exception', setErrors.length === 0, setErrors);
 		await p.eval(`app.setting.close(); true`);
@@ -1154,6 +1155,23 @@ async function main() {
 		check('I18N', `back to ${LANG}`, (await cover()).title === (LANG === 'ko' ? '잠겨 있습니다' : 'Locked'), await cover());
 		await unlock();
 		await writeData(PW);
+
+		// Touch ID turned off on this computer: no button, and no help that points to it.
+		const plugin = `app.plugins.plugins['bitjang']`;
+		const advice = `(()=>{const r=document.querySelector('.bitjang'); const q=r?.querySelector('details p'); return {hidden:q?.hidden ?? null, buttons:[...(r?.querySelectorAll('button')??[])].filter(b=>!b.hidden&&b.textContent).map(b=>b.textContent)}})()`;
+		// Read the file written above first: a password that changes during the check refuses the switch.
+		await relockByReload();
+		await unlock();
+		const off = await p.eval(`${plugin}.setDeviceAuthSwitch(false, ${JSON.stringify(PW)}).then(r => 'proof' in r || r.error)`);
+		await relockByReload();
+		const a = await p.eval(advice);
+		check('I18N', 'device switch off, after a reload: no Touch ID button and its forgot-help line is hidden', off === true && a.hidden === true && !a.buttons.some((b) => b.includes('Touch ID')), { off, a });
+		await unlock();
+		await p.eval(`${plugin}.setDeviceAuthSwitch(true, ${JSON.stringify(PW)}).then(() => true)`);
+		await relockByReload();
+		const b = await p.eval(advice);
+		check('I18N', 'device switch on again: the button and the line are back', b.hidden === false && b.buttons.some((x) => x.includes('Touch ID')), b);
+		await unlock();
 	});
 
 	await section('DATA', async () => {

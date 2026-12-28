@@ -70,7 +70,7 @@ On a phone or tablet the config folder is hidden and may be hard to reach: copy 
 
 ## Using it
 
-- **Unlock.** On macOS and Windows the biometric dialog opens when Obsidian starts; if it does not finish, use the button on the lock screen. The password is under "Use password".
+- **Unlock.** On macOS and Windows the biometric dialog opens when Obsidian starts; if it does not finish, use the button on the lock screen. The password is under "Use password". On a computer where you turned Touch ID or Windows Hello off, only the password is asked.
 - **Auto-lock** after no input for 10 minutes (changeable, or off). **Lock now** is the lock icon in the left ribbon, or the **Lock now** command.
 - **Phones and tablets** also lock again after 1 minute in the background (changeable, from immediately to 5 minutes, or off). While you connect a helper app, locking pauses for [up to 2 minutes](docs/details.md#while-connecting-a-helper-app).
 - **Changing the password** needs the current password or a new biometric check.
@@ -143,7 +143,7 @@ Then restart Obsidian. A new device is not locked until it has synced and you ha
 | Situation | What to do |
 |---|---|
 | Forgot the password, and biometric unlock works on this device (including Linux) | Unlock with it, then set a new password, leaving the current one empty. |
-| Forgot the password, computer without it | Delete `<config folder>/plugins/bitjang/data.json` (warning below). |
+| Forgot the password, computer without it (or with it turned off in the settings) | Delete `<config folder>/plugins/bitjang/data.json` (warning below). |
 | Forgot the password, phone without it | Set a new one on a device with biometric unlock (or on a computer after deleting `data.json`); Sync carries it to the lock screen. |
 | "The saved password cannot be read" | `data.json` is damaged or from a newer version, and **the vault stays locked on purpose**. Unlock with biometrics and set a new password, update the plugin, or quit Obsidian and restore or delete `data.json`. |
 | The iOS helper stopped opening (7 days) | Unlock with your password and [install it again over the old app](ios/README.md#after-7-days-and-when-you-have-to-pair-again). |
