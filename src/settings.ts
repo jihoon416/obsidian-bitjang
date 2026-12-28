@@ -58,9 +58,11 @@ export class BitjangSettingTab extends PluginSettingTab {
 						},
 					]
 				: [];
+		const deviceSwitch: SettingDefinitionItem[] = this.plugin.hasDeviceSwitch ? [this.deviceSwitchSetting()] : [];
 		return [
 			{ name: t('settings.status.name'), desc: this.statusText() },
 			...helper,
+			...deviceSwitch,
 			...linuxFingerprint,
 			{
 				name: t('settings.device.name'),
@@ -237,6 +239,35 @@ export class BitjangSettingTab extends PluginSettingTab {
 							});
 						}
 					}),
+				);
+			},
+		};
+	}
+
+	/** macOS and Windows: Touch ID or Windows Hello, changed only with the typed password. */
+	private deviceSwitchSetting(): SettingDefinitionItem {
+		return {
+			name: t(Platform.isMacOS ? 'settings.touchId.name' : 'settings.hello.name'),
+			desc: t(Platform.isMacOS ? 'settings.touchId.desc' : 'settings.hello.desc'),
+			render: (setting) => {
+				const { password, passwordUnreadable } = this.plugin.data;
+				let current: HTMLInputElement | null = null;
+				if (password !== null) {
+					setting.settingEl.addClass('bitjang-password');
+					passwordInput(setting, t('settings.password.current'), 'current-password', (el) => (current = el));
+				}
+				setting.addToggle((toggle) =>
+					toggle
+						// While the password cannot be read the dialog is offered whatever was chosen.
+						.setValue(this.plugin.deviceAuthSwitch || passwordUnreadable)
+						// Off needs a password to be set first.
+						.setDisabled(passwordUnreadable || (password === null && this.plugin.deviceAuthSwitch))
+						.onChange(async (on) => {
+							const owner = await this.plugin.setDeviceAuthSwitch(on, current?.value ?? '');
+							if ('error' in owner) proofFailed(owner);
+							// Puts the switch back where nothing was changed.
+							this.update();
+						}),
 				);
 			},
 		};

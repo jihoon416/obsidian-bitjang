@@ -136,12 +136,18 @@ export class LockScreen {
 		// It may arrive late (Linux): a password being typed stays in view and focused.
 		const typing = Array.from(this.covers.values()).some((cover) => cover.password.value !== '');
 		if (typing) this.passwordOpen = true;
+		if (!native && this.nativeBusy) {
+			// Its answer is dropped, so "Checking…" must not stay.
+			this.nativeBusy = false;
+			this.setMessage('');
+		}
 		for (const [doc, cover] of this.covers) {
-			this.addNativeButton(doc, cover);
+			if (native) this.addNativeButton(doc, cover);
+			else this.removeNativeButton(cover);
 		}
 		this.render();
 		if (typing) return;
-		for (const cover of this.covers.values()) cover.nativeButton?.focus();
+		for (const cover of this.covers.values()) (cover.nativeButton ?? cover.password).focus();
 	}
 
 	/** Synchronous and idempotent. Throws if the main window cannot be covered. */
@@ -376,6 +382,15 @@ export class LockScreen {
 		cover.passwordToggle = toggle;
 	}
 
+	private removeNativeButton(cover: Cover): void {
+		if (!cover.nativeButton) return;
+		cover.nativeButton.remove();
+		cover.passwordToggle?.remove();
+		cover.nativeButton = null;
+		cover.passwordToggle = null;
+		cover.submit.classList.add('mod-cta');
+	}
+
 	uncover(doc: Document): void {
 		const cover = this.covers.get(doc);
 		if (!cover) return;
@@ -433,7 +448,8 @@ export class LockScreen {
 		this.setMessage(native.messages?.waiting ?? t('lock.checking'));
 		this.render();
 		const result = await native.authenticate(win);
-		if (!this.isLocked || epoch !== this.epoch) return;
+		// Also not from a dialog that has been taken away meanwhile.
+		if (!this.isLocked || epoch !== this.epoch || this.native !== native) return;
 		this.nativeBusy = false;
 		if (result === 'ok') {
 			this.unlock();

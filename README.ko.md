@@ -21,8 +21,8 @@ Touch ID, Windows Hello, 지문으로 여는 Obsidian. 화면 잠금이며 암�
 
 | 플랫폼 | 해제 방법 | 실제 기기 확인 |
 |---|---|---|
-| macOS | Touch ID(창은 Mac 로그인 암호도 받음), 비밀번호 | 릴리스마다 확인. |
-| Windows 11 | Windows Hello(창은 Windows PIN도 받음), 비밀번호 | 릴리스마다 확인. |
+| macOS | Touch ID(창은 Mac 로그인 암호도 받음, 끌 수 있음), 비밀번호 | 릴리스마다 확인. |
+| Windows 11 | Windows Hello(창은 Windows PIN도 받음, 끌 수 있음), 비밀번호 | 릴리스마다 확인. |
 | Android | [도우미 앱](#android-지문)을 통한 지문(선택), 비밀번호 | 릴리스마다 확인. |
 | Linux | 비밀번호, fprintd 지문(실험적, 지문이 등록되어 있으면 기본 켜짐) | **없음.** 컨테이너 자동 시험만 했고 **지문 기능은 실제 기기에서 돌려 본 적이 없습니다.** |
 | iOS | [직접 빌드하는 도우미 앱](#ios-face-id)을 통한 Face ID·Touch ID, 비밀번호 | iPhone에서 확인. iPad와 Touch ID는 시험하지 않음. |

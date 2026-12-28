@@ -21,8 +21,8 @@ The maintainer checks released versions on real Windows, macOS, iOS and Android 
 
 | Platform | Unlock methods | Real-device checks |
 |---|---|---|
-| macOS | Touch ID (the dialog also accepts the Mac login password), password | Each release. |
-| Windows 11 | Windows Hello (the dialog also accepts the Windows PIN), password | Each release. |
+| macOS | Touch ID (the dialog also accepts the Mac login password; can be turned off), password | Each release. |
+| Windows 11 | Windows Hello (the dialog also accepts the Windows PIN; can be turned off), password | Each release. |
 | Android | Fingerprint through a [helper app](#android-fingerprint) (optional), password | Each release. |
 | Linux | Password; fingerprint through fprintd (experimental, on by default when a finger is enrolled) | **None.** Automated container tests only; **the fingerprint option has never run on real hardware.** |
 | iOS | Face ID or Touch ID through a [helper app you build yourself](#ios-face-id), password | On an iPhone. Not iPads or Touch ID. |

@@ -92,6 +92,12 @@ export const en = {
 		'Not in use on this computer: no fingerprint reader with a finger enrolled for your account was found. Restart Obsidian after enrolling one.',
 	'settings.linuxFp.desc':
 		'Offers your fingerprint on the lock screen when fprintd is installed and a finger is enrolled. Any finger enrolled for your user account can open the vault, and a fingerprint is a weaker method than your password. While Obsidian waits (up to 30 seconds), sudo and the screen lock cannot use the sensor; leaving the window stops the wait. Untested on real hardware, and not available inside Flatpak. On by default; turn it off if it causes problems. The password always works. This switch is for this device only and is not synced.',
+	'settings.touchId.name': 'Unlock with Touch ID (this computer)',
+	'settings.touchId.desc':
+		'The Touch ID dialog also accepts the Mac login password, so whoever knows that can open the vault. Turn this off to open it with the backup password only. Then a forgotten password cannot be replaced with Touch ID on this computer. To change this, set a backup password and type it first. Saved on this device, not synced.',
+	'settings.hello.name': 'Unlock with Windows Hello (this computer)',
+	'settings.hello.desc':
+		'Windows Hello also accepts the Windows PIN, so whoever knows that can open the vault. Turn this off to open it with the backup password only. Then a forgotten password cannot be replaced with Windows Hello on this computer. To change this, set a backup password and type it first. Saved on this device, not synced.',
 	'settings.password.name': 'Backup password',
 	'settings.password.desc':
 		'Used when Touch ID, Windows Hello, or fingerprint (Android) is not available. The lock turns on only after you set one. With Sync, it also applies to devices that receive the plugin data and have Bitjang turned on. Files are not encrypted.',
