@@ -2,7 +2,7 @@
 
 ## Fingerprint Lock
 
-`src/platform/hello-script.ts` (and therefore the built `main.js`) contains Windows Hello interop code adapted from "Fingerprint Lock", <https://github.com/alexpazzy/obsidian-fingerprint> (`native/WindowsHelloAuth.ps1`), used under the MIT License:
+`src/platform/hello-script.ts` (and therefore the built `main.js`) and `docs/windows-hello-check.ps1` contain Windows Hello interop code adapted from "Fingerprint Lock", <https://github.com/alexpazzy/obsidian-fingerprint> (`native/WindowsHelloAuth.ps1`), used under the MIT License:
 
 ```
 MIT License
