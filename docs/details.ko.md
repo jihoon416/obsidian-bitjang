@@ -82,7 +82,8 @@ io.github.jihoon416.bitjang
 - `window.open` 감싸기(원래 호출은 막지 않음)와 전달된 입력 이벤트의 `isRelayed` 표시: 설정·플러그인 탐색·팝아웃 창 찾기.
 - Obsidian의 시작 스냅샷을 `styles.css`가 비움. 휴대폰 스니펫은 `mod-loading` 클래스를 씀.
 - 잠긴 동안 `document.title`을 `Obsidian`으로 고정. 덮개 스타일은 `styles.css`가 `onload` 뒤에야 로드되므로 `!important` 인라인.
-- Android·iOS에서 Capacitor가 내는 `pause`(iOS는 `resume`도) 이벤트: 도우미 앱이 열렸거나 벗어났는지 알아냄.
+- Android·iOS에서 Capacitor가 내는 `pause`, `resume` 이벤트: 도우미 앱이 열렸거나 벗어났는지 알아냄.
+- Android에서는 도우미 링크를 숨긴 프레임에서 엶: Obsidian 1.16 휴대폰 화면은 페이지가 이동을 시작하면 설정 창을 닫음.
 
 ## 알려진 한계
 

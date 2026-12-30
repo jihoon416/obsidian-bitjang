@@ -82,7 +82,8 @@ Mostly in `src/platform/internals.ts`, `styles.css` and `src/title-guard.ts`; ch
 - A wrapper around `window.open` (never blocks the call) and the `isRelayed` flag on forwarded input events: to find settings, plugin browser and pop-out windows.
 - Obsidian's start-up snapshot, blanked by `styles.css`; the `mod-loading` class used by the phone snippet.
 - `document.title` is forced to `Obsidian` while locked. The cover's styles are inline with `!important` because `styles.css` loads only after `onload`.
-- On Android and iOS, the `pause` (and on iOS `resume`) event that Capacitor fires, to notice that the helper app opened or was left.
+- On Android and iOS, the `pause` and `resume` events that Capacitor fires, to notice that the helper app opened or was left.
+- On Android the helper's link is opened in a hidden frame: Obsidian 1.16 closes settings on a phone when the page itself starts to navigate.
 
 ## Known limitations
 
