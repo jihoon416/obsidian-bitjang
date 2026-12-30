@@ -225,3 +225,36 @@ test('on Android the helper is called without navigating the page', () => {
 	assert.match(frames[0]?.src ?? '', /^bitjang-helper:\/\/unlock\?v=1&n=[0-9a-f]{32}&vault=vault$/);
 	helper.roundTrip.cancel();
 });
+
+// Android: at start-up a `focus` can arrive while the helper is in front.
+test('on Android only `resume` tells that the helper is gone', () => {
+	const listeners = new Map<string, () => void>();
+	const timers: number[] = [];
+	const doc = {
+		createElement: () => ({ src: '', remove: () => undefined }),
+		documentElement: { appendChild: () => undefined },
+	};
+	const app = {
+		workspace: { containerEl: { doc } },
+		vault: { getName: () => 'vault' },
+		loadLocalStorage: () => null,
+		saveLocalStorage: () => undefined,
+	} as unknown as ConstructorParameters<typeof PhoneHelper>[0];
+	Object.assign(window, { setTimeout: (_: () => void, ms: number) => timers.push(ms) });
+	const helper = new PhoneHelper(app, companion);
+	helper.register(
+		{
+			register: () => undefined,
+			registerObsidianProtocolHandler: () => undefined,
+			registerDomEvent: (_: unknown, type: string, run: () => void) => void listeners.set(type, run),
+		} as unknown as Parameters<typeof helper.register>[0],
+		() => undefined,
+	);
+	assert.deepEqual([...listeners.keys()].sort(), ['pause', 'resume']);
+	void helper.roundTrip.authenticate();
+	listeners.get('pause')?.();
+	assert.deepEqual(timers, [3000]);
+	listeners.get('resume')?.();
+	assert.deepEqual(timers, [3000, 1000]);
+	helper.roundTrip.cancel();
+});
