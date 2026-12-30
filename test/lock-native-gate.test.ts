@@ -49,6 +49,8 @@ Object.assign(globalThis, {
 });
 
 const { LockScreen } = await import('../src/lock-screen.ts');
+const { PhoneHelper } = await import('../src/phone-helper.ts');
+const { companion } = await import('../src/helper-companion.ts');
 const { default: BitjangPlugin } = await import('../src/main.ts');
 
 type Deps = ConstructorParameters<typeof LockScreen>[0];
@@ -199,4 +201,27 @@ test('the input listeners of a new window are added again after it was written',
 	await Promise.resolve();
 	assert.equal(page.count(), all);
 	for (const cleanup of undo) cleanup();
+});
+
+// `location.assign` fires `beforeunload`, on which Obsidian 1.16 closes the settings
+// sheet and the connect dialog in it.
+test('on Android the helper is called without navigating the page', () => {
+	const frames: { src: string }[] = [];
+	const doc = {
+		createElement: () => ({ src: '', remove: () => undefined }),
+		documentElement: { appendChild: (frame: { src: string }) => void frames.push(frame) },
+	};
+	const app = {
+		workspace: { containerEl: { doc } },
+		vault: { getName: () => 'vault' },
+		loadLocalStorage: () => null,
+		saveLocalStorage: () => undefined,
+	} as unknown as ConstructorParameters<typeof PhoneHelper>[0];
+	const assigned: string[] = [];
+	Object.assign(window, { location: { assign: (url: string) => void assigned.push(url) }, setTimeout: () => 1 });
+	const helper = new PhoneHelper(app, companion);
+	void helper.roundTrip.authenticate();
+	assert.equal(assigned.length, 0);
+	assert.match(frames[0]?.src ?? '', /^bitjang-helper:\/\/unlock\?v=1&n=[0-9a-f]{32}&vault=vault$/);
+	helper.roundTrip.cancel();
 });
