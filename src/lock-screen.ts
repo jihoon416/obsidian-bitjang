@@ -1,10 +1,10 @@
-import { Platform, Scope, type App } from 'obsidian';
+import { Platform, Scope, setIcon, type App } from 'obsidian';
 import { t } from './i18n.ts';
 import { waitSecondsLeft } from './logic.ts';
 import { addRevealButton, maskPasswords } from './reveal.ts';
 import type { NativeAuth } from './native-auth.ts';
 import { platformText } from './platform-text.ts';
-import { markCoversNativeChrome, watchPopupInput, wrapWindowOpen } from './platform/internals.ts';
+import { frameButton, markCoversNativeChrome, watchPopupInput, wrapWindowOpen } from './platform/internals.ts';
 import { guardTitle } from './title-guard.ts';
 
 const LOCKED_TITLE = 'Obsidian';
@@ -26,6 +26,59 @@ const ESSENTIAL_STYLES: Record<string, string> = {
 	visibility: 'visible',
 	opacity: '1',
 };
+
+// The layout of the first frame, before styles.css: without it the form sits in
+// the top left corner for a moment. Not `!important`, and no `display` on the
+// form (it would override `hidden`) or `align-items` (see styles.css).
+const FIRST_FRAME_PANEL: Record<string, string> = {
+	width: '100%',
+	'max-width': '20rem',
+	margin: 'auto',
+	'text-align': 'center',
+};
+
+// The field for password managers: there, but not seen.
+const UNSEEN_FIELD: Record<string, string> = {
+	position: 'absolute',
+	width: '1px',
+	height: '1px',
+	opacity: '0',
+	'pointer-events': 'none',
+};
+
+// Also not from styles.css: without `no-drag`, the title bar under the cover
+// takes the clicks as a drag of the window.
+const WINDOW_BUTTONS: Record<string, string> = {
+	position: 'fixed',
+	top: '0',
+	right: '0',
+	display: 'flex',
+	'-webkit-app-region': 'no-drag',
+};
+
+function setStyles(element: HTMLElement, styles: Record<string, string>): void {
+	for (const [name, value] of Object.entries(styles)) element.style.setProperty(name, value);
+}
+
+/** Minimize and close, in place of Obsidian's own that the cover hides. */
+function addWindowButtons(doc: Document, panel: HTMLElement): void {
+	if (panel.querySelector('.bitjang-window')) return;
+	const kinds = (['minimize', 'close'] as const).filter((kind) => frameButton(doc, kind));
+	if (kinds.length === 0) return;
+	// Last in the panel: the keyboard reaches them after the ways to unlock.
+	const bar = add(panel, 'div', { class: 'bitjang-window' });
+	setStyles(bar, WINDOW_BUTTONS);
+	for (const kind of kinds) {
+		const label = t(kind === 'minimize' ? 'lock.minimizeWindow' : 'lock.closeWindow');
+		const button = add(bar, 'button', { type: 'button', class: `bitjang-window-${kind}`, 'aria-label': label });
+		setIcon(button, kind === 'minimize' ? 'minus' : 'x');
+		button.addEventListener('click', () => frameButton(doc, kind)?.click());
+		// A held Enter must not close the window.
+		button.addEventListener('keydown', (event) => {
+			if (event.repeat) event.preventDefault();
+		});
+	}
+}
 
 export interface LockScreenDeps {
 	app: App;
@@ -223,13 +276,14 @@ export class LockScreen {
 			'aria-modal': 'true',
 			'aria-labelledby': 'bitjang-title',
 		});
+		setStyles(panel, FIRST_FRAME_PANEL);
 		add(panel, 'h2', { id: 'bitjang-title' }, t('lock.title'));
 		// Above the field: a phone's keyboard covers what is below it.
 		const status = add(panel, 'p', { class: 'bitjang-status', role: 'status' });
 		const countdown = add(panel, 'p', { class: 'bitjang-countdown', 'aria-hidden': 'true' });
 		const form = add(panel, 'form');
 		// Lets password managers offer autofill.
-		add(form, 'input', {
+		const username = add(form, 'input', {
 			type: 'text',
 			name: 'username',
 			autocomplete: 'username',
@@ -239,6 +293,7 @@ export class LockScreen {
 			'aria-hidden': 'true',
 			class: 'bitjang-username',
 		});
+		setStyles(username, UNSEEN_FIELD);
 		const password = add(form, 'input', {
 			type: 'password',
 			name: 'password',
@@ -281,6 +336,7 @@ export class LockScreen {
 			disposers: [],
 		};
 		this.addNativeButton(doc, cover);
+		addWindowButtons(doc, panel);
 		// Registered before the DOM is touched, so `unlock` can undo a partial cover.
 		this.covers.set(doc, cover);
 
@@ -322,6 +378,8 @@ export class LockScreen {
 		// Modals, menus and notices added later; the cover itself if something removes it.
 		const bodyObserver = new MutationObserver((mutations) => {
 			for (const mutation of mutations) mutation.addedNodes.forEach(makeInert);
+			// A window covered as it opened gets its title bar afterwards.
+			addWindowButtons(doc, panel);
 			if (root.parentNode !== body) body.appendChild(root);
 			raise();
 		});

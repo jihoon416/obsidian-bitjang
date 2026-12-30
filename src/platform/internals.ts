@@ -51,6 +51,15 @@ export function nativeHandleOf(win: Window): string | null {
 	}
 }
 
+/**
+ * The minimize or close button that Obsidian draws itself (Windows and Linux,
+ * unless the window uses the system's frame), or null. A cover hides it; clicking
+ * it from code still works while it is inert.
+ */
+export function frameButton(doc: Document, kind: 'minimize' | 'close'): HTMLElement | null {
+	return doc.querySelector<HTMLElement>(`.titlebar-button.mod-${kind}`);
+}
+
 type OpenWindow = (this: void, ...args: Parameters<Window['open']>) => Window | null;
 
 /**

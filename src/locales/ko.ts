@@ -7,6 +7,8 @@ export const ko: Messages = {
 
 	'lock.checking': '확인 중…',
 	'lock.title': '잠겨 있습니다',
+	'lock.minimizeWindow': '창 최소화',
+	'lock.closeWindow': '창 닫기',
 	'lock.passwordLabel': '비밀번호',
 	'lock.unlock': '잠금 해제',
 	'lock.forgotSummary': '비밀번호를 잊었다면',

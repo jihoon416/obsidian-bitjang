@@ -10,6 +10,8 @@ export const en = {
 
 	'lock.checking': 'Checking…',
 	'lock.title': 'Locked',
+	'lock.minimizeWindow': 'Minimize window',
+	'lock.closeWindow': 'Close window',
 	'lock.passwordLabel': 'Password',
 	'lock.unlock': 'Unlock',
 	'lock.forgotSummary': 'Forgot your password?',
