@@ -1747,6 +1747,39 @@ async function main() {
 		check('LINUX', 'cleaned up: switch off', (await p.eval(`${plugin}.linuxFingerprint`)) === false, null);
 	});
 
+	await section('WINDOW', async () => {
+		await writeData(PW);
+		await relockByReload();
+		const ours = (kind) => `document.querySelector('.bitjang .bitjang-window-${kind}')`;
+		const native = (kind) => `document.querySelector('.titlebar-button.mod-${kind}')`;
+		const frame = await p.eval(`({minimize: !!${native('minimize')}, close: !!${native('close')}})`);
+		check('WINDOW', 'Obsidian draws its own window buttons here', frame.minimize && frame.close, frame);
+		const hit = (kind) => p.eval(`(()=>{const b=${ours(kind)}; if(!b) return null; const r=b.getBoundingClientRect(); const top=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return {hit: !!top && (top===b || b.contains(top)), drag: b.closest('.bitjang-window').style.getPropertyValue('-webkit-app-region'), label: b.getAttribute('aria-label')}})()`);
+		for (const [kind, label] of [['minimize', '창 최소화'], ['close', '창 닫기']]) {
+			const h = await hit(kind);
+			check('WINDOW', `${kind}: the cover's button is on top, not a drag area`, h?.hit === true && h.drag === 'no-drag' && h.label === label, h);
+			// A copy without Obsidian's handler takes the button's place, so that the window stays.
+			await p.eval(`(()=>{window.__agWindow=0; window.__agReal=${native(kind)}; const copy=__agReal.cloneNode(true); copy.addEventListener('click',()=>window.__agWindow++); __agReal.replaceWith(copy); return true})()`);
+			await p.click(ours(kind));
+			await sleep(200);
+			check('WINDOW', `${kind}: a click reaches Obsidian's button under the cover, which stays`, (await p.eval(`window.__agWindow`)) === 1 && locked(await state()));
+			await p.eval(`${native(kind)}.replaceWith(window.__agReal); true`);
+		}
+		// The first frame of a cold start: the plugin's styles.css is not loaded yet.
+		const first = await p.eval(`(()=>{const sheets=[...document.querySelectorAll('style')].filter(e=>e.textContent.includes('.bitjang-panel')); sheets.forEach(e=>e.disabled=true);
+			const r=document.querySelector('.bitjang-panel').getBoundingClientRect(); const u=getComputedStyle(document.querySelector('.bitjang-username'));
+			const out={sheets:sheets.length, left:r.left, right:innerWidth-r.right, width:r.width, username:u.opacity, position:u.position}; sheets.forEach(e=>e.disabled=false); return out})()`);
+		check('WINDOW', 'without styles.css the panel is centred and the username field unseen', first.sheets > 0 && Math.abs(first.left - first.right) < 20 && first.width <= 400 && first.username === '0' && first.position === 'absolute', first);
+		// A note can carry the same classes: not one of Obsidian's buttons.
+		await unlock();
+		await p.eval(`window.__agMoved=${native('close')}; window.__agHome=__agMoved.parentElement; __agMoved.remove(); const fake=document.createElement('a'); fake.className='titlebar-button mod-close agfake'; document.querySelector('.workspace').append(fake); app.plugins.plugins.bitjang.lockNow(true); true`);
+		await sleep(200);
+		check('WINDOW', 'an element with these classes elsewhere in the page gets no button', (await p.eval(`!!document.querySelector('.bitjang') && !document.querySelector('.bitjang-window-close')`)) === true);
+		await p.eval(`document.querySelector('.agfake').remove(); __agHome.append(__agMoved); true`);
+		await unlock();
+		check('WINDOW', 'unlocked: the added buttons are gone', !(await p.eval(`!!document.querySelector('.bitjang-window')`)));
+	});
+
 	await section('A16', async () => {
 		installBuild('B');
 		await writeData('vault-b-pass', 'B');
