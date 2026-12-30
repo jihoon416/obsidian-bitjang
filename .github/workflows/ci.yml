@@ -43,6 +43,12 @@ jobs:
             echo "network API found in src" >&2
             exit 1
           fi
+          # Node's network modules, reachable through `require` on desktop. A name
+          # put together from pieces is not caught; review is what covers that.
+          if grep -rnE "[\`'\"](node:)?(http|https|http2|net|tls|dns|dgram)(/promises)?[\`'\"]" src; then
+            echo "Node network module found in src" >&2
+            exit 1
+          fi
       - name: No network APIs in the Android helper app
         run: |
           # A missing folder or file fails: grep would count it as "no match".
@@ -75,4 +81,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The same JDK as the release build (release.yml).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
       - run: sh android/build.sh unsigned
