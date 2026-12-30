@@ -139,6 +139,12 @@ jobs:
             echo "network API found in src" >&2
             exit 1
           fi
+          # Node's network modules, reachable through `require` on desktop. A name
+          # put together from pieces is not caught; review is what covers that.
+          if grep -rnE "[\`'\"](node:)?(http|https|http2|net|tls|dns|dgram)(/promises)?[\`'\"]" src; then
+            echo "Node network module found in src" >&2
+            exit 1
+          fi
       - name: No network APIs in the Android helper app
         run: |
           # A missing folder or file fails: grep would count it as "no match".
