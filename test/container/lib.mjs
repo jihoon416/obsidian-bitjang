@@ -9,9 +9,14 @@ import { PRELUDE } from './prelude.mjs';
 
 export { sleep };
 const APP = '/opt/obsidian/obsidian';
+// Which Obsidian `up` provisioned (AG_OBSIDIAN in provision.sh).
+const COMBOS = {
+	'1.16': { electron: '45.3.4', app: '1.16.2' },
+	'1.15': { electron: '33.3.2', app: '1.15.1' },
+};
+export const EXPECT = COMBOS[fs.readFileSync('/opt/obsidian-asar/combo', 'utf8').trim()];
 // The app code the installer loads from the user-data dir, as an in-app update would leave it.
-const ASAR = '/opt/obsidian-asar/obsidian-1.15.1.asar';
-export const EXPECT = { electron: '33.3.2', app: '1.15.1' };
+const ASAR = `/opt/obsidian-asar/obsidian-${EXPECT.app}.asar`;
 export const ROOT = '/work/e2e';
 export const BUILD = '/work/in/build';
 export const SCREENS = '/work/out';
@@ -188,7 +193,7 @@ export class Page {
 	}
 }
 
-/** Aborts unless this really is installer 1.8.4 (Electron 33) running the 1.15.1 asar. Needs an unlocked window. */
+/** Aborts unless this really is the provisioned installer and app (EXPECT). Needs an unlocked window. */
 export async function assertVersions(page) {
 	const title = await page.waitFor(`/Obsidian \\d+\\.\\d+\\.\\d+/.test(document.title) && document.title`, 30_000);
 	const versions = JSON.parse(await page.eval(`JSON.stringify(process.versions)`));
