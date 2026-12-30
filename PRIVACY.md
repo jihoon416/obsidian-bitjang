@@ -3,7 +3,7 @@
 ## English
 
 **Bitjang (plugin for Obsidian) and Bitjang for Obsidian (Android helper app)**
-Effective date: 2026-12-21
+Effective date: 2026-12-29
 Developer: Jihoon Seo. Contact: open an issue at <https://github.com/jihoon416/obsidian-bitjang/issues> with the bug report form, also for questions (do not put private information in a public issue). For security problems, use the private report form at <https://github.com/jihoon416/obsidian-bitjang/security/advisories/new>.
 
 Unofficial software. Not affiliated with, endorsed by, or sponsored by Obsidian.
@@ -41,7 +41,7 @@ The iOS helper in `ios/`, which you build yourself, follows the same rule: no da
 ## 한국어
 
 **Bitjang(빗장, Obsidian 플러그인)과 Obsidian용 빗장(Android 도우미 앱)**
-시행일: 2026-12-21
+시행일: 2026-12-29
 개발자: Jihoon Seo. 연락처: <https://github.com/jihoon416/obsidian-bitjang/issues>에 버그 신고 양식으로 이슈를 열어 주세요. 질문도 같은 양식을 씁니다(공개 이슈에 개인 정보를 적지 마세요). 보안 문제는 비공개 신고 양식 <https://github.com/jihoon416/obsidian-bitjang/security/advisories/new>를 쓰세요.
 
 비공식 소프트웨어입니다. Obsidian과 제휴·후원·승인 관계가 없습니다.

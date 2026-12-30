@@ -20,6 +20,7 @@ A screen lock for the whole Obsidian window of one vault. It is not encryption. 
 |---|---|---|
 | Person at a locked screen (keyboard, mouse, touch) | Yes | Cover over every window, rest of the UI inert, shortcuts captured (`src/lock-screen.ts`). The container test suite (`test/container`, run by hand, not part of CI) checks this. |
 | Person reading files with another program, or copying the vault or disk | **No** | No encryption. Biggest source of misunderstanding; kept first in the README table. |
+| Person at a computer left unlocked with the vault open, also after it woke from sleep or an OS screen lock was opened | Only after the auto-lock time | Sleep and the OS screen lock do not lock the vault. It locks once the auto-lock time has passed since the last input in Obsidian, checked when the window is back and at the first input (`checkIdle` in `src/main.ts`), and never with auto lock off. **Lock now** or the OS screen lock covers stepping away. |
 | Anyone who can disable the plugin: Restricted mode, deleting the plugin folder, developer tools | No | Documented in the README. |
 | Another running plugin while unlocked, `obsidian://` links, CLI, widgets, Local REST API | No | These do not go through the lock screen. |
 | Person at a locked phone using Obsidian's own entry points from outside: Quick Settings tiles, `obsidian://new` | **No** | On an Android emulator, `obsidian://new` and the New note and Daily tiles created files behind the cover, and the Quick capture tile's setup screen (an Android screen of Obsidian, which a plugin cannot cover) listed folder and note names. |
@@ -75,6 +76,7 @@ Encrypting notes, protecting against a compromised operating system, protecting 
 |---|---|---|
 | 잠긴 화면 앞의 사람(키보드·마우스·터치) | 예 | 모든 창을 덮고 나머지 화면은 비활성, 단축키 가로챔(`src/lock-screen.ts`). 컨테이너 자동 시험(`test/container`, CI가 아니라 손으로 실행)이 이 동작을 확인합니다. |
 | 다른 프로그램으로 파일을 읽거나 보관함·디스크를 복사하는 사람 | **아니오** | 암호화가 없습니다. 가장 큰 오해 지점이라 README 표 맨 위에 둡니다. |
+| 보관함을 연 채 잠그지 않고 둔 컴퓨터 앞의 사람(절전에서 깨우거나 OS 화면 잠금을 푼 뒤 포함) | 자동 잠금 시간이 지난 뒤에만 | 절전과 OS 화면 잠금은 보관함을 잠그지 않습니다. Obsidian에서 마지막으로 입력한 때부터 자동 잠금 시간이 지나면 잠기며, 창으로 돌아올 때와 첫 입력에서도 확인합니다(`src/main.ts`의 `checkIdle`). 자동 잠금을 끄면 잠기지 않습니다. 자리를 비울 때는 **지금 잠그기**나 OS 화면 잠금을 쓰세요. |
 | 플러그인을 끌 수 있는 사람(제한 모드, 폴더 삭제, 개발자 도구) | 아니오 | README에 적혀 있습니다. |
 | 잠금이 풀린 상태의 다른 플러그인, `obsidian://`, CLI, 위젯, Local REST API | 아니오 | 잠금 화면을 거치지 않습니다. |
 | 잠긴 휴대폰에서 Obsidian의 바깥 진입점(빠른 설정 타일, `obsidian://new`)을 쓰는 사람 | **아니오** | Android 에뮬레이터에서 `obsidian://new`와 New note·Daily 타일이 덮개 뒤에서 파일을 만들었고, 빠른 캡처 타일의 설정 화면(Obsidian의 Android 화면이라 플러그인이 덮을 수 없음)에 폴더·노트 이름이 나열되었습니다. |
