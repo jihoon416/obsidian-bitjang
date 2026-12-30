@@ -1759,7 +1759,7 @@ async function main() {
 			const h = await hit(kind);
 			check('WINDOW', `${kind}: the cover's button is on top, not a drag area`, h?.hit === true && h.drag === 'no-drag' && h.label === label, h);
 			// A copy without Obsidian's handler takes the button's place, so that the window stays.
-			await p.eval(`window.__agWindow=0; const real=${native(kind)}; const copy=real.cloneNode(true); copy.addEventListener('click',()=>window.__agWindow++); real.replaceWith(copy); window.__agReal=real; true`);
+			await p.eval(`(()=>{window.__agWindow=0; window.__agReal=${native(kind)}; const copy=__agReal.cloneNode(true); copy.addEventListener('click',()=>window.__agWindow++); __agReal.replaceWith(copy); return true})()`);
 			await p.click(ours(kind));
 			await sleep(200);
 			check('WINDOW', `${kind}: a click reaches Obsidian's button under the cover, which stays`, (await p.eval(`window.__agWindow`)) === 1 && locked(await state()));
