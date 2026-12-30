@@ -11,6 +11,7 @@
 #
 # macOS uses Docker Desktop and an arm64 container. On Linux the local daemon is used and
 # the container has the machine's own architecture (arm64 or amd64).
+# AG_OBSIDIAN=1.15, for `up`, tests the older Obsidian instead of 1.16 (see provision.sh).
 # AG_CA_BUNDLE=<file>, for `up` behind a TLS-intercepting proxy, is trusted by the
 # downloads inside the container.
 set -euo pipefail
@@ -104,7 +105,7 @@ up)
 		docker cp -L "$AG_CA_BUNDLE" "$cid:/work/ca.crt"
 		ca=(-e CURL_CA_BUNDLE=/work/ca.crt)
 	fi
-	docker exec ${ca[@]+"${ca[@]}"} "$cid" bash /work/in/harness/provision.sh
+	docker exec -e AG_OBSIDIAN="${AG_OBSIDIAN:-1.16}" ${ca[@]+"${ca[@]}"} "$cid" bash /work/in/harness/provision.sh
 	docker network disconnect "$NET" "$cid"
 	docker inspect --format '{{json .NetworkSettings.Networks}}' "$cid" | tee "$AG_STAGE/networks-after-disconnect.txt"
 	trap - EXIT
