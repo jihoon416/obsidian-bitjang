@@ -267,3 +267,31 @@ export function dismissNativeSurfaces(app: App, documents: Iterable<Document>): 
 	});
 	closeSettings(app);
 }
+
+/**
+ * Opens a link of another app (Android) without navigating the page. On phones
+ * Obsidian 1.16 closes a native sheet (settings, and a dialog opened from there)
+ * on the window's `beforeunload`, which `location.assign` fires although the page
+ * stays. A frame's navigation does not fire it, and Android hands its link to the
+ * same handler. The frame is left in place until the next link or `remove`.
+ */
+export function linkOpener(doc: () => Document): { open(url: string): void; remove(): void } {
+	let frame: HTMLIFrameElement | null = null;
+	const remove = () => {
+		frame?.remove();
+		frame = null;
+	};
+	return {
+		open: (url) => {
+			// A new one each time: the same address set again loads nothing.
+			remove();
+			const page = doc();
+			frame = page.createElement('iframe');
+			frame.hidden = true;
+			frame.src = url;
+			// Not in the body: the lock screen makes what is added there inert.
+			page.documentElement.appendChild(frame);
+		},
+		remove,
+	};
+}

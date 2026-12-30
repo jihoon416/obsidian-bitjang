@@ -13,7 +13,7 @@ import { KeyOffer, PAIRING_URL, type OfferResult } from './helper-companion.ts';
 import { t, type MessageKey } from './i18n.ts';
 import { platformText } from './platform-text.ts';
 import type { NativeAuth } from './native-auth.ts';
-import { snippetSwitch } from './platform/internals.ts';
+import { linkOpener, snippetSwitch } from './platform/internals.ts';
 
 // `saveLocalStorage` is per vault and per device, and Sync never sees it.
 const CONFIG_KEY = 'bitjang-helper';
@@ -53,6 +53,7 @@ export class PhoneHelper {
 	readonly kind: HelperKind;
 	readonly roundTrip: HelperRoundTrip;
 	private readonly app: App;
+	private readonly links = linkOpener(() => this.app.workspace.containerEl.doc);
 	private setup: HelperSetupModal | null = null;
 	private setupOpenedAt = 0;
 
@@ -64,13 +65,19 @@ export class PhoneHelper {
 			savePending: (pending) => app.saveLocalStorage(PENDING_KEY, pending),
 			key: () => this.config()?.key ?? null,
 			vault: () => app.vault.getName(),
-			// Android and iOS hand an unknown scheme to the app that registered it.
-			open: (url) => window.location.assign(url),
+			open: (url) => this.openLink(url),
 			setTimer: (run, ms) => window.setTimeout(run, ms),
 			clearTimer: (id) => window.clearTimeout(id),
 			now: () => Date.now(),
 			...(Platform.isIosApp ? { openTimeoutMs: IOS_OPEN_TIMEOUT_MS, returnGraceMs: IOS_RETURN_GRACE_MS } : {}),
 		});
+	}
+
+	/** Android and iOS hand an unknown scheme to the app that registered it. */
+	openLink(url: string): void {
+		// Not on iOS: nothing there is known to need the other way.
+		if (Platform.isIosApp) window.location.assign(url);
+		else this.links.open(url);
 	}
 
 	openSetup(onEnabled: () => void): void {
@@ -138,6 +145,7 @@ export class PhoneHelper {
 
 	/** Must be called from `onload`: the answer can be what started the app. */
 	register(plugin: Plugin, onVerified: () => void): void {
+		plugin.register(() => this.links.remove());
 		plugin.registerObsidianProtocolHandler(PROTOCOL_ACTION, (params) => {
 			// A key on offer is not an answer to a call: only the open dialog takes it.
 			if (params['op'] === 'offer') {
@@ -204,7 +212,7 @@ class HelperSetupModal extends Modal {
 		el.createEl('p', { text: platformText('helper.modal.how') });
 		// Only on a tap. Another app may claim the scheme: see docs/threat-model.md.
 		el.createEl('button', { text: t('helper.modal.open'), cls: 'mod-cta bitjang-open' }).addEventListener('click', () => {
-			window.location.assign(PAIRING_URL);
+			this.helper.openLink(PAIRING_URL);
 		});
 		const status = el.createEl('p', { attr: { role: 'status' } });
 		// Filled when a key is there. No keyboard is needed.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dismissNativeSurfaces, holdNativeNotices, markCoversNativeChrome } from '../src/platform/internals.ts';
+import { dismissNativeSurfaces, holdNativeNotices, linkOpener, markCoversNativeChrome } from '../src/platform/internals.ts';
 
 type App = Parameters<typeof dismissNativeSurfaces>[0];
 
@@ -130,4 +130,31 @@ test('notices and an open iPhone search field are moved back into the page', () 
 	dismissNativeSurfaces(app, []);
 	dismissNativeSurfaces(app, []);
 	assert.deepEqual(restored, ['notices', 'notices', 'search', 'notices']);
+});
+
+test('a link of another app is opened in a frame, not by leaving the page', () => {
+	const added: Record<string, unknown>[] = [];
+	const removed: unknown[] = [];
+	const doc = {
+		createElement: (tag: string) => {
+			const element = { tag, hidden: false, src: '', remove: () => void removed.push(element) };
+			return element;
+		},
+		documentElement: { appendChild: (element: Record<string, unknown>) => void added.push(element) },
+	} as unknown as Document;
+	const links = linkOpener(() => doc);
+	links.open('bitjang-helper://pair');
+	// The same address again needs a new frame, or nothing is loaded.
+	links.open('bitjang-helper://pair');
+	assert.deepEqual(
+		added.map(({ tag, hidden, src }) => ({ tag, hidden, src })),
+		[
+			{ tag: 'iframe', hidden: true, src: 'bitjang-helper://pair' },
+			{ tag: 'iframe', hidden: true, src: 'bitjang-helper://pair' },
+		],
+	);
+	assert.deepEqual(removed, [added[0]]);
+	links.remove();
+	links.remove();
+	assert.deepEqual(removed, added);
 });
