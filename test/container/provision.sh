@@ -61,7 +61,7 @@ esac
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
-	ca-certificates curl xz-utils procps \
+	ca-certificates curl xz-utils procps libatomic1 \
 	xvfb xauth openbox fonts-nanum \
 	libgtk-3-0 libnss3 libasound2 libgbm1 libxss1 libxtst6 libdrm2 libxkbcommon0 \
 	libxshmfence1 libatk-bridge2.0-0 libcups2 libsecret-1-0
