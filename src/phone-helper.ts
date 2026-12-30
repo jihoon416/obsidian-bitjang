@@ -160,20 +160,22 @@ export class PhoneHelper {
 				if (result === 'ok') onVerified();
 			});
 		});
-		// Capacitor fires `pause` on the document when another window covers the app
-		// and the window gets `focus` when it is gone. `visibilityState` does not change.
+		// Capacitor fires `pause` and `resume` on the document with the activity:
+		// covered by another window (the helper), and in front again.
 		const doc = this.app.workspace.containerEl.doc;
 		plugin.registerDomEvent(doc, 'pause', () => this.roundTrip.left());
-		plugin.registerDomEvent(window, 'focus', () => this.roundTrip.returned());
+		plugin.registerDomEvent(doc, 'resume', () => this.roundTrip.returned());
+		// Not `focus` on Android: Obsidian also sends one for Capacitor's app state,
+		// which at start-up can arrive while the helper is already in front.
 		// iOS shows the helper in place of this app, so the app is hidden and shown
 		// again. The answer arrives between those events and `resume`, or before all
 		// of them after a new start; `returned` only starts a short wait for it.
 		if (Platform.isIosApp) {
+			plugin.registerDomEvent(window, 'focus', () => this.roundTrip.returned());
 			plugin.registerDomEvent(doc, 'visibilitychange', () => {
 				if (doc.visibilityState === 'hidden') this.roundTrip.left();
 				else this.roundTrip.returned();
 			});
-			plugin.registerDomEvent(doc, 'resume', () => this.roundTrip.returned());
 		}
 	}
 }
