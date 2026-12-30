@@ -90,7 +90,7 @@ Mostly in `src/platform/internals.ts`, `styles.css` and `src/title-guard.ts`; ch
 - On Android without the startup snippet, the last note can be visible before the plugin loads. Setting "Default file to open" to an empty note helps.
 - Putting the computer to sleep or locking its screen does not lock the vault by itself. It locks once the auto-lock time has passed since your last input in Obsidian, and not at all with auto lock off. When you step away, use **Lock now** or lock the computer's screen.
 - Another app can open a fingerprint dialog or send an `obsidian://` link that dismisses it. Without a valid signature the vault stays locked.
-- On Windows and Linux, where Obsidian draws the window buttons itself, the lock screen has its own minimize and close buttons (tried on Linux, not yet on Windows). Maximize stays covered while locked.
+- On Windows and Linux, where Obsidian draws the window buttons itself, the lock screen has its own minimize and close buttons (tried on Linux and Windows). Maximize stays covered while locked.
 - A pop-out window's title in the task switcher can show a note name for a moment.
 - Turning the plugin on or reloading it while a password is set closes an open settings window. Already open plugin or theme browser windows are covered only from your first mouse move or key press in them.
 - On macOS, unlocking with the password while the Touch ID dialog is open leaves the dialog; cancel it by hand.
