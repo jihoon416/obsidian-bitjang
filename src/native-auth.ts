@@ -18,6 +18,13 @@ export interface NativeAuth {
 	messages?: { waiting: string; denied: string; unavailable: string; busy?: string };
 	/** Unfold the password form after any failure, not only after `unavailable`. */
 	openPasswordOnFailure?: boolean;
+	/** A way to set this up anew, offered on the lock screen next to the password. */
+	reconnect?: {
+		/** Asked right after a failed call: was it one that only a new setup mends? */
+		offered(): boolean;
+		/** Only after the right password has just unlocked the screen. */
+		run(): void;
+	};
 }
 
 /** Node modules, loaded only on demand so that mobile never touches them. */

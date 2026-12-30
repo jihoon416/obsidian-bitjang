@@ -63,7 +63,7 @@ async function submit(page, pw, { insert = false } = {}) {
 	if (insert) await page.send('Input.insertText', { text: pw });
 	else await page.type(pw);
 	await page.key('Enter');
-	await page.waitFor(`!document.querySelector('.bitjang') || !['', '확인 중…'].includes(document.querySelector('.bitjang-status').textContent)`);
+	await page.waitFor(`!document.querySelector('.bitjang') || !['', '확인 중…', 'Checking…'].includes(document.querySelector('.bitjang-status').textContent)`);
 	await sleep(200);
 }
 const unlock = async (page = p) => {
@@ -1529,6 +1529,34 @@ async function main() {
 		await away(100);
 		check('GRACE', 'dialog closed: relocks again', locked(await state()), await state());
 		await unlock();
+
+		// "Unlock and reconnect" (phones), with a stand-in for the helper.
+		const voided = `${plugin}.screen.setNative({ label: 'helper', authenticate: async () => 'denied', cancel() {}, cancelEndsPrompt: true, openPasswordOnFailure: true, reconnect: { offered: () => true, run: () => { globalThis.__reconnects++ } } }); ${plugin}.screen.runNative(window)`;
+		const button = `document.querySelector('.bitjang-reconnect')`;
+		const offer = async () => {
+			await p.eval(`globalThis.__reconnects ??= 0; ${plugin}.screen.lock(); ${voided}; true`);
+			await sleep(300);
+		};
+		const count = () => p.eval(`globalThis.__reconnects`);
+		await offer();
+		check('RECONNECT', 'after a void key the button and its note are shown', await p.eval(`${button}.offsetHeight > 0 && document.querySelector('.bitjang-reconnect-note').offsetHeight > 0`), await state());
+		await p.click(PW_INPUT);
+		await p.type(PW);
+		await p.key('Enter');
+		await sleep(2000);
+		check('RECONNECT', 'Enter only unlocks', open(await state()) && (await count()) === 0, await count());
+		await offer();
+		await p.click(PW_INPUT);
+		await p.type('wrong password');
+		await p.click(button);
+		await sleep(2000);
+		check('RECONNECT', 'a wrong password neither unlocks nor connects', locked(await state()) && (await count()) === 0, await count());
+		await p.click(PW_INPUT);
+		await p.type(PW);
+		await p.click(button);
+		await sleep(2000);
+		check('RECONNECT', 'the button unlocks and then connects, once', open(await state()) && (await count()) === 1, await count());
+		await p.eval(`${plugin}.screen.setNative(null); true`);
 		await p.eval(`${plugin}.setRelockGraceSeconds(300)`);
 		await away(120_000);
 		check('GRACE', '5 min: away 2 min stays open', open(await state()), await state());

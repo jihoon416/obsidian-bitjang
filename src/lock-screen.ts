@@ -110,6 +110,9 @@ interface Cover {
 	form: HTMLFormElement;
 	password: HTMLInputElement;
 	submit: HTMLButtonElement;
+	/** Unlocks with the password and then sets the device's authentication up anew. */
+	reconnect: HTMLButtonElement;
+	reconnectNote: HTMLElement;
 	/** Both null where the device has no authentication of its own. */
 	nativeButton: HTMLButtonElement | null;
 	passwordToggle: HTMLButtonElement | null;
@@ -162,6 +165,8 @@ export class LockScreen {
 	private nativeBusy = false;
 	/** Only matters next to a device button: without one the password form is always shown. */
 	private passwordOpen = false;
+	/** The last call of this lock failed in a way that setting up anew mends. */
+	private reconnectOffered = false;
 	private message = '';
 	/** Styles the message as an error, not only by colour. */
 	private messageIsError = false;
@@ -190,6 +195,7 @@ export class LockScreen {
 	/** The cover goes up before native authentication is detected; this makes it the primary way in. */
 	setNative(native: NativeAuth | null): void {
 		this.native = native;
+		this.reconnectOffered = false;
 		// It may arrive late (Linux): a password being typed stays in view and focused.
 		const typing = Array.from(this.covers.values()).some((cover) => cover.password.value !== '');
 		if (typing) this.passwordOpen = true;
@@ -215,6 +221,7 @@ export class LockScreen {
 		this.verifying = false;
 		this.nativeBusy = false;
 		this.passwordOpen = false;
+		this.reconnectOffered = false;
 		this.setMessage('');
 		this.cover(this.mainDocument);
 		for (const doc of this.deps.documents()) this.tryCover(doc);
@@ -305,6 +312,9 @@ export class LockScreen {
 		});
 		addRevealButton(password);
 		const submit = add(form, 'button', { type: 'submit', class: 'mod-cta' }, t('lock.unlock'));
+		// Not a submit button: Enter always only unlocks.
+		const reconnectNote = add(form, 'p', { class: 'bitjang-reconnect-note' }, platformText('lock.reconnectNote'));
+		const reconnect = add(form, 'button', { type: 'button', class: 'bitjang-reconnect' }, t('lock.reconnect'));
 		const help = add(panel, 'details');
 		add(help, 'summary', {}, t('lock.forgotSummary'));
 		const deviceHelp = add(help, 'p', {}, platformText('lock.forgot.device'));
@@ -328,6 +338,8 @@ export class LockScreen {
 			form,
 			password,
 			submit,
+			reconnect,
+			reconnectNote,
 			nativeButton: null,
 			passwordToggle: null,
 			status,
@@ -345,6 +357,11 @@ export class LockScreen {
 		form.addEventListener('submit', (event) => {
 			event.preventDefault();
 			void this.submit(cover);
+		});
+		reconnect.addEventListener('click', () => void this.submit(cover, this.native?.reconnect));
+		// As on the device button: a held Enter must not press it.
+		reconnect.addEventListener('keydown', (event) => {
+			if (event.repeat) event.preventDefault();
 		});
 
 		cover.disposers.push(() => root.remove());
@@ -508,6 +525,7 @@ export class LockScreen {
 		if (!native || !this.isLocked || this.nativeBusy) return;
 		const epoch = this.epoch;
 		this.nativeBusy = true;
+		this.reconnectOffered = false;
 		this.setMessage(native.messages?.waiting ?? t('lock.checking'));
 		this.render();
 		const result = await native.authenticate(win);
@@ -524,6 +542,7 @@ export class LockScreen {
 				: (native.messages?.unavailable ?? t('lock.nativeUnavailable'));
 		this.setMessage(result === 'busy' ? (native.messages?.busy ?? message) : message, true);
 		if (result === 'unavailable' || native.openPasswordOnFailure) this.passwordOpen = true;
+		this.reconnectOffered = result === 'denied' && native.reconnect?.offered() === true;
 		this.render();
 		// Disabling the button dropped the keyboard focus. Leave it alone if the
 		// user has started on the password meanwhile.
@@ -533,10 +552,16 @@ export class LockScreen {
 		}
 	}
 
-	private async submit(cover: Cover): Promise<void> {
+	/** `reconnect`: what the button pressed asks for after unlocking; never kept. */
+	private async submit(cover: Cover, reconnect?: NativeAuth['reconnect']): Promise<void> {
 		const value = cover.password.value;
 		maskPasswords(cover.password.ownerDocument);
-		if (!value || this.verifying) return;
+		if (!value) {
+			// The button was tapped before anything was typed.
+			if (reconnect) cover.password.focus();
+			return;
+		}
+		if (this.verifying) return;
 		const epoch = this.epoch;
 		this.verifying = true;
 		this.setMessage(t('lock.checking'));
@@ -556,6 +581,11 @@ export class LockScreen {
 		if (ok) {
 			this.deps.passwordAccepted();
 			this.unlock();
+			try {
+				reconnect?.run();
+			} catch (error) {
+				console.error('Bitjang: could not start connecting again', error);
+			}
 			return;
 		}
 		if (waitMs > 0) this.startWait(waitMs);
@@ -604,6 +634,7 @@ export class LockScreen {
 			// Nothing to open with where there is no button for it.
 			cover.deviceHelp.hidden = cover.nativeButton === null;
 			cover.form.hidden = blocked || (cover.nativeButton !== null && !this.passwordOpen);
+			cover.reconnect.hidden = cover.reconnectNote.hidden = !this.reconnectOffered;
 			if (!cover.passwordToggle) continue;
 			cover.passwordToggle.hidden = blocked;
 			cover.passwordToggle.textContent = this.passwordOpen ? t('lock.hidePassword') : t('lock.usePassword');

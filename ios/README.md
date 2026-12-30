@@ -44,7 +44,7 @@ A key that arrives by link is only taken while the connect window is open and af
 ## After 7 days, and when you have to pair again
 
 - When the signing has expired the helper does not open. Obsidian waits a few seconds and offers your password. Install again **over the old app** (do not delete it). The key is expected to survive that and pairing to stay; this has not been confirmed.
-- Pair again after: adding or removing a finger (Touch ID) or setting up Face ID again (Apple documents that the key then stops working; not tried here), creating a new key, installing with another team or bundle identifier, erasing the device or restoring to a new one. Unlock with your password, turn the Face ID unlock off and on in the plugin settings.
+- Pair again after: adding or removing a finger (Touch ID) or setting up Face ID again (Apple documents that the key then stops working; not tried here), creating a new key, installing with another team or bundle identifier, erasing the device or restoring to a new one. Unlock with your password, turn the Face ID unlock off and on in the plugin settings. After a finger or Face ID change, **Unlock and reconnect** on the lock screen does this in one step.
 
 ## Security, and what iOS does not allow
 

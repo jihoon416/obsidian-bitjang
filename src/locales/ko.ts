@@ -11,6 +11,9 @@ export const ko: Messages = {
 	'lock.closeWindow': '창 닫기',
 	'lock.passwordLabel': '비밀번호',
 	'lock.unlock': '잠금 해제',
+	'lock.reconnect': '열고 다시 연결',
+	'lock.reconnectNote':
+		'직접 등록한 지문이 아니면 먼저 휴대폰 설정에서 지우고 화면 잠금(PIN 등)을 바꾸세요. 비밀번호를 입력하고 "열고 다시 연결"을 누르면 연결 창과 도우미 앱이 열립니다. 도우미 앱에서 새 키를 만들고 "이 코드로 연결하기"를 누른 뒤, 연결 창에서 같은 코드를 누르세요.',
 	'lock.forgotSummary': '비밀번호를 잊었다면',
 	'lock.forgot.device':
 		'Touch ID, Windows Hello, 지문으로 열 수 있다면 그것으로 연 뒤 플러그인 설정에서 현재 비밀번호 칸을 비워 두고 새 예비 비밀번호를 정하세요.',
@@ -140,7 +143,7 @@ export const ko: Messages = {
 	'helper.err.no_key':
 		'지문 도우미 앱에 키가 없습니다. 앱을 열어 키를 만들고, 비밀번호로 연 뒤 설정에서 지문을 끄고 다시 연결하세요.',
 	'helper.err.key_invalidated':
-		'지문이 새로 등록되어 키를 더 쓸 수 없습니다. 지문 도우미 앱을 열어 새 키를 만들고, 비밀번호로 연 뒤 설정에서 지문을 끄고 다시 연결하세요.',
+		'지문이 새로 등록되어 키를 더 쓸 수 없습니다. 잠금 화면의 "열고 다시 연결"을 쓰거나, 설정에서 지문을 끄고 다시 연결하세요. 도우미 앱에서 새 키를 만들어야 합니다.',
 	'helper.err.version': '지문 도우미 앱과 플러그인의 버전이 맞지 않습니다. 둘 다 새 버전으로 바꾸고 비밀번호를 입력하세요.',
 	'helper.err.unsupported': '지문 도우미 앱이 서명하지 못했습니다. 비밀번호를 입력하세요.',
 	'helper.err.bad_answer': '지문 도우미 앱의 서명이 맞지 않습니다. 비밀번호로 연 뒤 설정에서 지문을 끄고 다시 연결하세요.',
@@ -174,6 +177,8 @@ export const ko: Messages = {
 	'helper.modal.notPaired': '연결하지 않았습니다. 도우미 앱에서 공개키를 다시 복사하세요.',
 
 	// The same texts on iOS (platform-text.ts).
+	'lock.reconnectNote.ios':
+		'Face ID·Touch ID를 직접 바꾼 것이 아니면 먼저 iOS 설정을 확인하고 기기 암호를 바꾸세요. 비밀번호를 입력하고 "열고 다시 연결"을 누르면 연결 창과 도우미 앱이 열립니다. 도우미 앱에서 새 키를 만들고 "이 코드로 연결하기"를 누른 뒤, 연결 창에서 같은 코드를 누르세요.',
 	'lock.forgot.device.ios': 'Face ID나 Touch ID가 아직 되면 그것으로 열고 플러그인 설정에서 현재 비밀번호 칸을 비워 두고 새 예비 비밀번호를 정하세요.',
 	'settings.password.proof.ios': '바꾸려면 현재 비밀번호를 입력하거나, 그 칸을 비워 두고 Face ID나 Touch ID로 확인하세요.',
 	'lock.unreadable.device.ios': '이 기기에 Face ID나 Touch ID가 연결돼 있으면 그것으로 열고, 플러그인 설정에서 새 예비 비밀번호를 정하세요.',
@@ -193,7 +198,7 @@ export const ko: Messages = {
 	'helper.err.lockout.ios': '시도가 너무 많아 Face ID·Touch ID가 꺼졌습니다. 기기를 잠갔다가 암호를 입력하거나, 여기에 비밀번호를 입력하세요.',
 	'helper.err.none_enrolled.ios': '이 기기에 Face ID·Touch ID가 설정돼 있지 않습니다. 비밀번호를 입력하세요.',
 	'helper.err.no_key.ios': '도우미 앱에 키가 없습니다. 앱을 열어 키를 만든 뒤, 비밀번호로 열고 설정에서 Face ID 해제를 껐다가 다시 연결하세요.',
-	'helper.err.key_invalidated.ios': 'Face ID·Touch ID를 다시 설정했거나 바꿔서 키를 더 쓸 수 없습니다. 도우미 앱에서 새 키를 만든 뒤, 비밀번호로 열고 설정에서 Face ID 해제를 껐다가 다시 연결하세요.',
+	'helper.err.key_invalidated.ios': 'Face ID·Touch ID를 다시 설정했거나 바꿔서 키를 더 쓸 수 없습니다. 잠금 화면의 "열고 다시 연결"을 쓰거나, 설정에서 Face ID 해제를 껐다가 다시 연결하세요. 도우미 앱에서 새 키를 만들어야 합니다.',
 	'helper.err.unsupported.ios': '도우미 앱이 서명하지 못했습니다. 앱의 Face ID 사용이 허용돼 있는지 확인하거나 비밀번호를 입력하세요.',
 	'helper.modal.title.ios': 'Face ID 해제 설정',
 	'helper.modal.intro.ios': '도우미 앱은 얼굴이나 지문을 확인하고 결과에 서명하는 별도의 iOS 앱입니다. App Store에 없으며 Mac의 Xcode로 직접 빌드합니다. 이 플러그인은 앱을 내려받거나 설치하지 않습니다.',

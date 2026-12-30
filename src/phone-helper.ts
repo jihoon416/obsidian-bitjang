@@ -123,7 +123,8 @@ export class PhoneHelper {
 		this.app.saveLocalStorage(CONFIG_KEY, config);
 	}
 
-	native(): NativeAuth {
+	/** `changed`: the helper was disconnected or connected; the caller asks for this anew. */
+	native(changed: () => void): NativeAuth {
 		const { roundTrip } = this;
 		return {
 			label: platformText('helper.button'),
@@ -140,6 +141,17 @@ export class PhoneHelper {
 			},
 			// No retry by itself: repeated failures can lock the whole phone.
 			openPasswordOnFailure: true,
+			reconnect: {
+				// Also from an unsigned answer, so it only offers: the password is what counts.
+				offered: () => roundTrip.failure === 'key_invalidated',
+				run: () => {
+					// The old key is of no use. Disconnected, the dialog holds off the relock.
+					this.save(null);
+					changed();
+					this.openSetup(changed);
+					this.openLink(PAIRING_URL);
+				},
+			},
 		};
 	}
 
