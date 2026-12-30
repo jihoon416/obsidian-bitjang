@@ -20,6 +20,7 @@ pnpm run build
 ## Pull requests
 
 - Say which platforms you tested on a real device and which you did not. The README states per-platform status only for what was actually tried.
+- A change to what `PRIVACY.md` says also changes its effective date, in both languages.
 - Keep user-facing text in English with sentence case, and update the Korean strings and `README.ko.md` if you change it.
 - Do not add network access, telemetry, or anything that downloads or installs code.
 - Do not report security problems in a public issue; see [SECURITY.md](SECURITY.md).

@@ -225,6 +225,7 @@ test('on Android the helper is called without navigating the page', () => {
 	assert.match(frames[0]?.src ?? '', /^bitjang-helper:\/\/unlock\?v=1&n=[0-9a-f]{32}&vault=vault$/);
 	helper.roundTrip.cancel();
 });
+<<<<<<< HEAD
 
 // Android: at start-up a `focus` can arrive while the helper is in front.
 test('on Android only `resume` tells that the helper is gone', () => {
@@ -258,3 +259,5 @@ test('on Android only `resume` tells that the helper is gone', () => {
 	assert.deepEqual(timers, [3000, 1000]);
 	helper.roundTrip.cancel();
 });
+=======
+>>>>>>> origin/main

@@ -14,7 +14,7 @@
 		"version": "node version-bump.mjs && git add manifest.json versions.json"
 	},
 	"license": "MIT",
-	"packageManager": "pnpm@12.30.1",
+	"packageManager": "pnpm@12.31.0",
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
 		"@types/node": "^26.6.12",

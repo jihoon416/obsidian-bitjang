@@ -201,7 +201,9 @@ export default class BitjangPlugin extends Plugin {
 		} catch (error) {
 			console.error('Bitjang: device authentication is not available', error);
 		}
-		// Only the Android app shows the last note while it loads. Not awaited.
+		// Added in the Android app only. By its code Obsidian 1.16.2 draws the last
+		// note on the iPhone too (not checked on a device); there the README gives
+		// the steps to add the snippet by hand. Not awaited.
 		if (Platform.isAndroidApp) {
 			this.startupSnippet.create().catch((error: unknown) => {
 				console.error('Bitjang: could not add the start-up snippet', error);
