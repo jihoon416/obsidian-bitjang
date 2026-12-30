@@ -104,6 +104,17 @@
 	color: var(--text-muted);
 }
 
+.bitjang-panel .bitjang-window button:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+/* The first rule takes away the shadow that would show the keyboard focus. */
+.bitjang-panel .bitjang-window button:focus-visible {
+	outline: 2px solid var(--background-modifier-border-focus);
+	outline-offset: -2px;
+}
+
 .bitjang-panel input.bitjang-username {
 	position: absolute;
 	width: 1px;

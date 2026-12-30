@@ -73,6 +73,8 @@ function addWindowButtons(doc: Document, panel: HTMLElement): void {
 		const button = add(bar, 'button', { type: 'button', class: `bitjang-window-${kind}`, 'aria-label': label });
 		setIcon(button, kind === 'minimize' ? 'minus' : 'x');
 		button.addEventListener('click', () => frameButton(doc, kind)?.click());
+		// Keeps the focus where it was: typing after the window is back goes on.
+		button.addEventListener('mousedown', (event) => event.preventDefault());
 		// A held Enter must not close the window.
 		button.addEventListener('keydown', (event) => {
 			if (event.repeat) event.preventDefault();
