@@ -35,7 +35,7 @@ export class BitjangSettingTab extends PluginSettingTab {
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const helper: SettingDefinitionItem[] = this.plugin.helper ? [this.helperSetting()] : [];
-		// The snippet only has an effect where the app shows the last note while it loads.
+		// The switch is offered on Android only; on the iPhone the snippet is added by hand (README).
 		const startupCss: SettingDefinitionItem[] = Platform.isAndroidApp ? [this.startupCssSetting()] : [];
 		// Experimental: Linux desktop only, with a way to turn it off.
 		const linuxFingerprint: SettingDefinitionItem[] =
