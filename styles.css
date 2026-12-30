@@ -123,6 +123,11 @@
 	pointer-events: none;
 }
 
+/* Apart from the help for a forgotten password that follows the form. */
+.bitjang-panel .bitjang-reconnect {
+	margin-bottom: var(--size-4-3);
+}
+
 .bitjang-reconnect-note {
 	font-size: var(--font-ui-small);
 	color: var(--text-muted);

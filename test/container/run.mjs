@@ -63,7 +63,7 @@ async function submit(page, pw, { insert = false } = {}) {
 	if (insert) await page.send('Input.insertText', { text: pw });
 	else await page.type(pw);
 	await page.key('Enter');
-	await page.waitFor(`!document.querySelector('.bitjang') || !['', '확인 중…'].includes(document.querySelector('.bitjang-status').textContent)`);
+	await page.waitFor(`!document.querySelector('.bitjang') || !['', '확인 중…', 'Checking…'].includes(document.querySelector('.bitjang-status').textContent)`);
 	await sleep(200);
 }
 const unlock = async (page = p) => {
