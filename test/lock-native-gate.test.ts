@@ -258,3 +258,118 @@ test('on Android only `resume` tells that the helper is gone', () => {
 	assert.deepEqual(timers, [3000, 1000]);
 	helper.roundTrip.cancel();
 });
+
+const fakeCover = (value: string) =>
+	({ password: { value, ownerDocument: { querySelectorAll: () => [] }, focus: () => undefined } }) as never;
+
+function reconnectScreen(verify: () => Promise<{ ok: boolean; waitMs: number }>) {
+	const order: string[] = [];
+	const deps = {
+		app: { workspace: { containerEl: { doc: {} } } },
+		documents: () => [],
+		unlocked: () => void order.push('unlocked'),
+		passwordAccepted: () => undefined,
+		passwordUnreadable: () => false,
+		dismissNative: () => undefined,
+		holdNativeNotices: () => () => undefined,
+		verify,
+	} as unknown as Deps;
+	const lock = new LockScreen(deps);
+	lock.cover = () => undefined;
+	lock.lock();
+	const submit = (cover: never, reconnect?: { offered(): boolean; run(): void }) =>
+		(lock as unknown as { submit(cover: never, reconnect?: object): Promise<void> }).submit(cover, reconnect);
+	const reconnect = { offered: () => true, run: () => void order.push('reconnect') };
+	return { lock, order, submit, reconnect };
+}
+
+test('connecting again runs once, only after the right password has unlocked', async () => {
+	const { lock, order, submit, reconnect } = reconnectScreen(async () => ({ ok: true, waitMs: 0 }));
+	await submit(fakeCover(''), reconnect);
+	assert.deepEqual(order, []);
+	await submit(fakeCover('password'), reconnect);
+	assert.deepEqual(order, ['unlocked', 'reconnect']);
+	// Nothing is kept: a later plain unlock does not connect.
+	lock.lock();
+	await submit(fakeCover('password'));
+	assert.deepEqual(order, ['unlocked', 'reconnect', 'unlocked']);
+	lock.unlock();
+});
+
+test('a wrong password or a relock during the check does not connect again', async () => {
+	const wrong = reconnectScreen(async () => ({ ok: false, waitMs: 0 }));
+	await wrong.submit(fakeCover('password'), wrong.reconnect);
+	assert.deepEqual(wrong.order, []);
+	assert.equal(wrong.lock.locked, true);
+	wrong.lock.unlock();
+
+	let answer: (result: { ok: boolean; waitMs: number }) => void = () => undefined;
+	const late = reconnectScreen(() => new Promise((resolve) => (answer = resolve)));
+	const submitted = late.submit(fakeCover('password'), late.reconnect);
+	late.lock.unlock();
+	late.lock.lock();
+	late.order.length = 0;
+	answer({ ok: true, waitMs: 0 });
+	await submitted;
+	assert.deepEqual(late.order, []);
+	assert.equal(late.lock.locked, true);
+	late.lock.unlock();
+});
+
+test('connecting again is offered only right after such a failure, and not after a relock', async () => {
+	const { lock, reconnect } = reconnectScreen(async () => ({ ok: true, waitMs: 0 }));
+	const offered = () => (lock as unknown as { reconnectOffered: boolean }).reconnectOffered;
+	let result: 'denied' | 'unavailable' = 'denied';
+	let mends = true;
+	lock.setNative({
+		label: 'Unlock with fingerprint',
+		authenticate: async () => result,
+		cancel: () => undefined,
+		cancelEndsPrompt: true,
+		reconnect: { ...reconnect, offered: () => mends },
+	});
+	const win = { document: {} } as unknown as Window;
+	await lock.runNative(win);
+	assert.equal(offered(), true);
+	mends = false;
+	await lock.runNative(win);
+	assert.equal(offered(), false);
+	mends = true;
+	result = 'unavailable';
+	await lock.runNative(win);
+	assert.equal(offered(), false);
+	result = 'denied';
+	await lock.runNative(win);
+	lock.unlock();
+	lock.lock();
+	assert.equal(offered(), false);
+	lock.unlock();
+});
+
+test('only a void key offers it; it disconnects before the dialog holds off the relock', async () => {
+	let config: unknown = { key: Buffer.alloc(91).toString('base64url'), enabled: true };
+	const doc = {
+		createElement: () => ({ src: '', remove: () => undefined }),
+		documentElement: { appendChild: () => undefined },
+	};
+	const app = {
+		workspace: { containerEl: { doc } },
+		vault: { getName: () => 'vault' },
+		loadLocalStorage: (key: string) => (key === 'bitjang-helper' ? config : null),
+		saveLocalStorage: (key: string, value: unknown) => void (key === 'bitjang-helper' && (config = value)),
+	} as unknown as ConstructorParameters<typeof PhoneHelper>[0];
+	const helper = new PhoneHelper(app, companion);
+	const order: string[] = [];
+	helper.openSetup = () => void order.push(`dialog enabled=${helper.enabled}`);
+	helper.openLink = (url) => void order.push(url);
+	const { reconnect } = helper.native(() => void order.push(`changed enabled=${helper.enabled}`));
+	for (const failure of [null, 'cancel', 'no_key', 'bad_answer', 'lockout'] as const) {
+		helper.roundTrip.failure = failure;
+		assert.equal(reconnect?.offered(), false);
+	}
+	helper.roundTrip.failure = 'key_invalidated';
+	assert.equal(reconnect?.offered(), true);
+	assert.equal(helper.enabled, true);
+	reconnect?.run();
+	assert.deepEqual(order, ['changed enabled=false', 'dialog enabled=false', 'bitjang-helper://pair']);
+});

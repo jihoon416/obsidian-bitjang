@@ -14,6 +14,9 @@ export const en = {
 	'lock.closeWindow': 'Close window',
 	'lock.passwordLabel': 'Password',
 	'lock.unlock': 'Unlock',
+	'lock.reconnect': 'Unlock and reconnect',
+	'lock.reconnectNote':
+		'If you did not add the fingerprint yourself, first remove it in the phone settings and change your screen lock (PIN). Type your password and tap “Unlock and reconnect”: the connect window and the helper app open. Create a new key in the helper app, tap “Connect with this code”, then tap the same code in the connect window.',
 	'lock.forgotSummary': 'Forgot your password?',
 	'lock.forgot.device':
 		'If Touch ID, Windows Hello, or your fingerprint still works, unlock with it and set a new backup password in the plugin settings, leaving the current password empty.',
@@ -146,7 +149,7 @@ export const en = {
 	'helper.err.no_key':
 		'The helper app has no key. Open the app and create one, then unlock with your password and turn fingerprint off and on again in settings.',
 	'helper.err.key_invalidated':
-		'A new fingerprint was enrolled, so the key can no longer be used. Open the helper app and create a new key, then unlock with your password and turn fingerprint off and on again in settings.',
+		'A new fingerprint was added, so the key can no longer be used. Use “Unlock and reconnect” on the lock screen, or turn fingerprint unlock off in settings and connect again. Create a new key in the helper app.',
 	'helper.err.version': 'The helper app and the plugin versions do not match. Update both, then enter your password.',
 	'helper.err.unsupported': 'The helper app could not sign. Enter your password.',
 	'helper.err.bad_answer':
@@ -181,6 +184,8 @@ export const en = {
 	'helper.modal.notPaired': 'Not connected. Copy the public key again from the helper app.',
 
 	// The same texts on iOS (platform-text.ts).
+	'lock.reconnectNote.ios':
+		'If you did not change Face ID or Touch ID yourself, first check them in iOS Settings and change your passcode. Type your password and tap “Unlock and reconnect”: the connect window and the helper app open. Create a new key in the helper app, tap “Connect with this code”, then tap the same code in the connect window.',
 	'lock.forgot.device.ios': 'If Face ID or Touch ID still works, unlock with it and set a new backup password in the plugin settings, leaving the current password empty.',
 	'settings.password.proof.ios': 'To change it, type the current password, or leave that field empty and confirm with Face ID or Touch ID.',
 	'lock.unreadable.device.ios': 'Unlock with Face ID or Touch ID if it is set up on this device, then set a new backup password in the plugin settings.',
@@ -200,7 +205,7 @@ export const en = {
 	'helper.err.lockout.ios': 'Face ID or Touch ID is turned off after too many attempts. Lock the device and enter its passcode, or enter your password here.',
 	'helper.err.none_enrolled.ios': 'Face ID or Touch ID is not set up on this device. Enter your password.',
 	'helper.err.no_key.ios': 'The helper app has no key. Open the app and create one, then unlock with your password and turn Face ID unlock off and on again in settings.',
-	'helper.err.key_invalidated.ios': 'Face ID or Touch ID was set up again or changed, so the key can no longer be used. Open the helper app and create a new key, then unlock with your password and turn Face ID unlock off and on again in settings.',
+	'helper.err.key_invalidated.ios': 'Face ID or Touch ID was set up again or changed, so the key can no longer be used. Use “Unlock and reconnect” on the lock screen, or turn Face ID unlock off in settings and connect again. Create a new key in the helper app.',
 	'helper.err.unsupported.ios': 'The helper app could not sign. Check that it may use Face ID, or enter your password.',
 	'helper.modal.title.ios': 'Set up Face ID unlock',
 	'helper.modal.intro.ios': 'The helper app is a separate iOS app that checks your face or fingerprint and signs the result. It is not on the App Store: you build it on a Mac with Xcode. This plugin does not download or install it.',

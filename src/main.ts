@@ -398,7 +398,7 @@ export default class BitjangPlugin extends Plugin {
 
 	/** After pairing, or after it was turned off. */
 	setHelperNative(): void {
-		this.native = this.helper?.enabled ? this.helper.native() : null;
+		this.native = this.helper?.enabled ? this.helper.native(() => this.setHelperNative()) : null;
 		this.screen.setNative(this.native);
 	}
 

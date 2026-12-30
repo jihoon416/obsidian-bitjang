@@ -119,7 +119,7 @@ Finish within 2 minutes of opening the connect window, or unlock and start again
 
 > **If an app chooser appears, stop**: another app handles `bitjang-helper` links. Remove it and pair again. The plugin cannot prove that the helper is genuine or detect an imitation, so install it only from a source you trust. An app imitating it could catch the "Open" button and, if you pick its code, unlock without your fingerprint; to avoid that, open the helper from the app list. ([threat model](docs/threat-model.md))
 
-**Afterwards:** several wrong fingerprints can lock the phone itself. A newly enrolled fingerprint, or clearing or reinstalling the helper, ends the key: see [Recovery](#recovery). The plugin cannot revoke the key of a lost phone; use the phone's remote wipe and change the password.
+**Afterwards:** several wrong fingerprints can lock the phone itself. A newly enrolled fingerprint, or clearing or reinstalling the helper, ends the key: see [Recovery](#recovery). After a new fingerprint, the lock screen offers **Unlock and reconnect**. The plugin cannot revoke the key of a lost phone; use the phone's remote wipe and change the password.
 
 ## iOS Face ID
 
@@ -146,8 +146,9 @@ Then restart Obsidian. A new device is not locked until it has synced and you ha
 | Forgot the password, computer without it (or with it turned off in the settings) | Delete `<config folder>/plugins/bitjang/data.json` (warning below). |
 | Forgot the password, phone without it | Set a new one on a device with biometric unlock (or on a computer after deleting `data.json`); Sync carries it to the lock screen. |
 | "The saved password cannot be read" | `data.json` is damaged or from a newer version, and **the vault stays locked on purpose**. Unlock with biometrics and set a new password, update the plugin, or quit Obsidian and restore or delete `data.json`. |
+| A new fingerprint or Face ID change ended the key | Remove any fingerprint you do not know. On the lock screen, type the password, tap **Unlock and reconnect**, create a new key in the helper app and connect. If the button is not there (for example after closing the connect window), turn the unlock off in the settings, if it is on, and connect again. |
+| The helper app was cleared or reinstalled | Create a new key in the helper app, unlock with your password, then turn the unlock off and connect again in the settings. |
 | The iOS helper stopped opening (7 days) | Unlock with your password and [install it again over the old app](ios/README.md#after-7-days-and-when-you-have-to-pair-again). |
-| Fingerprints or Face ID changed, or the helper was cleared or reinstalled | Create a new key in the helper, unlock with your password, turn the unlock off and pair again. |
 | Android, none of the above | Vault in shared storage: delete the plugin folder with a file manager. **Vault in the Obsidian app's private storage: only clearing the app's data works, and unsynced notes are lost.** |
 | The plugin is broken on a computer | Quit Obsidian and delete the `plugins/bitjang` folder. |
 

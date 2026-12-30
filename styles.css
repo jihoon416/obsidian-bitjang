@@ -123,6 +123,11 @@
 	pointer-events: none;
 }
 
+.bitjang-reconnect-note {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
 .bitjang-status {
 	min-height: 1.5em;
 	color: var(--text-muted);
